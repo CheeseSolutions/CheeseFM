@@ -61,7 +61,10 @@ public sealed class AccentTheme
         FadeTo(target);
     }
 
-    private static (byte R, byte G, byte B)? Pick(string path)
+    private static (byte R, byte G, byte B)? Pick(string path) => CoverPixels(path) is { } buf ? CoverPalette.Accent(buf) : null;
+
+    /// <summary>A cover shrunk to 48 pixels wide as RGBA bytes, for picking colours from; null when it cannot be read.</summary>
+    internal static byte[]? CoverPixels(string path)
     {
         try
         {
@@ -75,7 +78,7 @@ public sealed class AccentTheme
             finally { handle.Free(); }
             if (bmp.Format is not { } f || f == PixelFormats.Bgra8888)
                 for (int i = 0; i + 3 < buf.Length; i += 4) (buf[i], buf[i + 2]) = (buf[i + 2], buf[i]);
-            return CoverPalette.Accent(buf);
+            return buf;
         }
         catch (Exception ex)
         {

@@ -49,6 +49,46 @@ public static class CoverPalette
         return ((byte)Math.Round(rr * 255), (byte)Math.Round(gg * 255), (byte)Math.Round(bb * 255));
     }
 
+    /// <summary>
+    /// The colours of a lyric video made from a cover: the cover's strongest colour, a second one that differs
+    /// from it (the cover's own when it has one, otherwise a neighbour on the colour wheel), a near-white for
+    /// plain words and a dark tone for the backdrop. All are kept readable on the dark stage.
+    /// </summary>
+    public static StagePalette Palette(ReadOnlySpan<byte> rgba)
+    {
+        if (Accent(rgba) is not { } accent) return StagePalette.Default;
+        var (hue, sat, _) = Hsl(accent.R / 255.0, accent.G / 255.0, accent.B / 255.0);
+
+        // The strongest colour at least 50 degrees away from the first.
+        const int buckets = 24;
+        Span<double> weight = stackalloc double[buckets];
+        Span<double> sumR = stackalloc double[buckets], sumG = stackalloc double[buckets], sumB = stackalloc double[buckets];
+        double near = 0;
+        for (int i = 0; i + 3 < rgba.Length; i += 4)
+        {
+            if (rgba[i + 3] < 128) continue;
+            double r = rgba[i] / 255.0, g = rgba[i + 1] / 255.0, b = rgba[i + 2] / 255.0;
+            var (h, s, v) = Hsv(r, g, b);
+            if (s < 0.25 || v < 0.2) continue;
+            double w = s * s * (1 - Math.Abs(v - 0.7));
+            double apart = Math.Abs(h - hue);
+            if (apart > 180) apart = 360 - apart;
+            if (apart < 50) { near += w; continue; }
+            int k = (int)(h / 360 * buckets) % buckets;
+            weight[k] += w;
+            sumR[k] += r * w; sumG[k] += g * w; sumB[k] += b * w;
+        }
+        int best = 0;
+        for (int k = 1; k < buckets; k++) if (weight[k] > weight[best]) best = k;
+
+        double secondHue, secondSat;
+        if (weight[best] > near * 0.12 && weight[best] > 0)
+            (secondHue, secondSat, _) = Hsl(sumR[best] / weight[best], sumG[best] / weight[best], sumB[best] / weight[best]);
+        else
+            (secondHue, secondSat) = ((hue + 40) % 360, sat);
+        return StagePalette.From(hue, sat, secondHue, secondSat);
+    }
+
     private static (double H, double S, double V) Hsv(double r, double g, double b)
     {
         double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), d = max - min;
@@ -76,5 +116,32 @@ public static class CoverPalette
             < 240 => (0.0, x, c), < 300 => (x, 0.0, c), _ => (c, 0.0, x),
         };
         return (r + m, g + m, b + m);
+    }
+}
+
+/// <summary>A colour, 8 bits per channel.</summary>
+public readonly record struct Rgb(byte R, byte G, byte B);
+
+/// <summary>
+/// The colours of the kinetic lyrics stage. <see cref="Ink"/> is for plain words, <see cref="Primary"/> and
+/// <see cref="Secondary"/> for the words that matter, <see cref="Wash"/> for the glow behind everything.
+/// </summary>
+public readonly record struct StagePalette(Rgb Ink, Rgb Primary, Rgb Secondary, Rgb Wash)
+{
+    /// <summary>For songs without a cover, or with a colourless one: the app's own accent.</summary>
+    public static readonly StagePalette Default = From(344, 0.69, 24, 0.75);
+
+    public static StagePalette From(double hue, double saturation, double secondHue, double secondSaturation)
+    {
+        static Rgb Make(double h, double s, double l)
+        {
+            var (r, g, b) = CoverPalette.FromHsl((h % 360 + 360) % 360, Math.Clamp(s, 0, 1), l);
+            return new Rgb((byte)Math.Round(r * 255), (byte)Math.Round(g * 255), (byte)Math.Round(b * 255));
+        }
+        return new StagePalette(
+            Ink: Make(hue, 0.3, 0.96),
+            Primary: Make(hue, Math.Clamp(saturation, 0.5, 0.9), 0.68),
+            Secondary: Make(secondHue, Math.Clamp(secondSaturation, 0.45, 0.85), 0.74),
+            Wash: Make(hue, Math.Clamp(saturation, 0.35, 0.7), 0.3));
     }
 }

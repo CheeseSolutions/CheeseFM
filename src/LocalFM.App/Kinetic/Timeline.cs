@@ -1,6 +1,7 @@
 namespace LocalFM.App.Kinetic;
 
-/// <summary>How a scene arranges and moves its words.</summary>
+/// <summary>How a scene arranges and moves its words. The first <see cref="TemplateInfo.LineTemplates"/> are
+/// the ones a lyric line can get.</summary>
 public enum Template
 {
     /// <summary>A poster block: rows of words, each row stretched to the same width.</summary>
@@ -11,8 +12,24 @@ public enum Template
     Cascade,
     /// <summary>The word that matters most very large, the rest small around it.</summary>
     Contrast,
+    /// <summary>A poster block set at an angle, words slamming in.</summary>
+    Tilt,
+    /// <summary>Typed out letter by letter, with a cursor.</summary>
+    Typewriter,
+    /// <summary>Two rows that slide in from opposite sides.</summary>
+    Split,
+    /// <summary>Rows that fold down into place, hinged at their top edge.</summary>
+    Fold,
     /// <summary>Song title and artist, shown while nobody sings.</summary>
     Title,
+    /// <summary>The title, large and faint, breathing with the music through an instrumental passage.</summary>
+    Ambient,
+}
+
+public static class TemplateInfo
+{
+    /// <summary>How many templates, counted from the first, a lyric line can get.</summary>
+    public const int LineTemplates = 8;
 }
 
 /// <summary>
@@ -35,14 +52,29 @@ public sealed class Scene
     public ulong Seed { get; init; }
     /// <summary>The lyric line this came from, -1 for none.</summary>
     public int Line { get; init; } = -1;
+    /// <summary>The typefaces for headline words and for running words.</summary>
+    public KineticFont DisplayFont { get; init; } = KineticFont.Anton;
+    public KineticFont BodyFont { get; init; } = KineticFont.ArchivoBlack;
+    public MotionStyle Motion { get; init; }
+    /// <summary>Part of a passage that comes back in the song.</summary>
+    public bool Chorus { get; init; }
+    /// <summary>Which of the palette's two colours marks the words that matter here: 0 or 1.</summary>
+    public int Colour { get; init; }
+    /// <summary>Degrees the whole scene is turned by.</summary>
+    public float Angle { get; init; }
+    /// <summary>How much the stage shakes on the beat here, 0..1.</summary>
+    public float Shake { get; init; }
+    public bool Glow { get; init; } = true;
 }
 
 /// <summary>A whole song as scenes in time order. Scenes do not overlap; between them the stage is empty.</summary>
-public sealed class Timeline(Scene[] scenes)
+public sealed class Timeline(Scene[] scenes, StylePack? style = null)
 {
     public static readonly Timeline Empty = new([]);
 
     public Scene[] Scenes { get; } = scenes;
+    /// <summary>The look the song was given.</summary>
+    public StylePack Style { get; } = style ?? StylePack.Poster;
 
     /// <summary>The scene on stage at <paramref name="seconds"/>, or -1.</summary>
     public int SceneAt(double seconds)

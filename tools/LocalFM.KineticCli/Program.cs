@@ -17,13 +17,13 @@ using Microsoft.Data.Sqlite;
 //                                                        into one, hides when the second starts, and checks
 //                                                        where the aligner puts its first word
 //   LocalFM.KineticCli dump <file> [--csv]               the analysed curves, one row per 10 ms
-//   LocalFM.KineticCli timeline <file> <lyrics.lrc> [title]   the scenes the director makes of a song
+//   LocalFM.KineticCli timeline <file> <lyrics.lrc> [title] [--genre G]   the look and the scenes the director makes of a song
 // "eval" hides the word times, lets the aligner work from the line times alone, and compares.
 // Add --verbose to see every measured word.
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-var plain = args.Where((a, i) => !a.StartsWith("--") && (i == 0 || args[i - 1] is not ("--bpm" or "--limit" or "--library"))).ToList();
+var plain = args.Where((a, i) => !a.StartsWith("--") && (i == 0 || args[i - 1] is not ("--bpm" or "--limit" or "--library" or "--genre"))).ToList();
 string? Option(string name) => args.SkipWhile(a => a != name).Skip(1).FirstOrDefault();
 
 switch (plain.FirstOrDefault())
@@ -133,9 +133,14 @@ switch (plain.FirstOrDefault())
         var sheet = Lrc.Parse(text, text.Contains('<') ? LyricsFormat.EnhancedLrc : LyricsFormat.Lrc);
         string title = plain.Count == 4 ? plain[3] : Path.GetFileNameWithoutExtension(plain[1]);
         var aligned = WordAligner.Align(sheet, features, LyricLanguages.For(null), title);
-        foreach (var scene in Director.Direct(aligned, features, title, null, Director.Seed(title)).Scenes)
-            Console.WriteLine($"{scene.Start,7:0.00}-{scene.End,7:0.00} {scene.Template,-9} {scene.Intensity:0.00}  "
-                + string.Join(" ", scene.Words.Select(w => $"{w.Text}({w.Emphasis:0.00}{(w.Flags.HasFlag(WordFlags.Hook) ? " hook" : "")}{(w.Flags.HasFlag(WordFlags.Hold) ? " hold" : "")})")));
+        var language = LyricLanguages.For(null);
+        string[] genres = Option("--genre") is { } genre ? [genre] : [];
+        var style = StyleResolver.Resolve(new StyleInputs(genres, null, features, StyleResolver.Moods(aligned, language), Director.Seed(title)));
+        Console.WriteLine($"look: {style.Name} ({style.Display} / {style.Body}, {style.Motion})");
+        // A * marks the words picked out in colour.
+        foreach (var scene in Director.Direct(aligned, features, title, null, Director.Seed(title), style).Scenes)
+            Console.WriteLine($"{scene.Start,7:0.00}-{scene.End,7:0.00} {scene.Template,-10} {(scene.Chorus ? "chorus" : "      ")} {scene.Intensity:0.00}  "
+                + string.Join(" ", scene.Words.Select(w => $"{w.Text}{(w.Flags.HasFlag(WordFlags.Accent) ? "*" : "")}({w.Emphasis:0.00})")));
         return 0;
     }
     case "eval" when plain.Count == 3:

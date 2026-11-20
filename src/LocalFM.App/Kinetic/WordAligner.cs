@@ -20,6 +20,8 @@ public enum WordFlags
     LineEnd = 1 << 7,
     /// <summary>No start was heard for this word; its time is spread between its neighbours.</summary>
     Guessed = 1 << 8,
+    /// <summary>Picked out in colour on stage. Set by the director, not the aligner.</summary>
+    Accent = 1 << 9,
 }
 
 /// <summary>A word with the time it is sung (seconds) and how much it should stand out (0..1).</summary>

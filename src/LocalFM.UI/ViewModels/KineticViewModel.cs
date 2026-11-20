@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LocalFM.App.Kinetic;
+using LocalFM.App.Visuals;
 using LocalFM.Core;
 using LocalFM.Metadata;
 using LocalFM.UI.Controls;
@@ -69,11 +70,34 @@ public sealed partial class KineticViewModel : ObservableObject
         double delay = _host.Player.OutputLatency.TotalSeconds + correction;
         _ = Task.Run(() =>
         {
-            IReadOnlyList<LyricLine> lines = view is { Synced: true } ? view.Lines : [];
-            var aligned = WordAligner.Align(lines, features, LyricLanguages.For(view?.Data.Language), track.Title);
-            var timeline = Director.Direct(aligned, features, track.Title, track.Artist, Director.Seed($"{track.Artist}|{track.Title}"));
-            var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay);
-            Dispatcher.UIThread.Post(() => { if (!cts.IsCancellationRequested) Snapshot = snapshot; });
+            try
+            {
+                IReadOnlyList<LyricLine> lines = view is { Synced: true } ? view.Lines : [];
+                var language = LyricLanguages.For(view?.Data.Language);
+                var aligned = WordAligner.Align(lines, features, language, track.Title);
+                ulong seed = Director.Seed($"{track.Artist}|{track.Title}");
+
+                // The look: from the genre, the year, how the song sounds and what it is about.
+                List<string> genres;
+                try { genres = _host.Queries.Genres(track); }
+                catch (Microsoft.Data.Sqlite.SqliteException) { genres = []; }
+                int? year = track.Date is { Length: >= 4 } date && int.TryParse(date.AsSpan(0, 4), out int y) ? y : null;
+                var style = StyleResolver.Resolve(new StyleInputs(genres, year, features, StyleResolver.Moods(aligned, language), seed));
+                // For trying a look by hand: LOCALFM_KINETIC_STYLE=Terminal and so on.
+                if (Environment.GetEnvironmentVariable("LOCALFM_KINETIC_STYLE") is { Length: > 0 } forced
+                    && StylePack.All.FirstOrDefault(p => p.Name.Equals(forced, StringComparison.OrdinalIgnoreCase)) is { } wanted)
+                    style = wanted;
+                var palette = track.CoverPath is { } cover && AccentTheme.CoverPixels(cover) is { } pixels
+                    ? CoverPalette.Palette(pixels) : StagePalette.Default;
+
+                var timeline = Director.Direct(aligned, features, track.Title, track.Artist, seed, style);
+                var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay, palette);
+                Dispatcher.UIThread.Post(() => { if (!cts.IsCancellationRequested) Snapshot = snapshot; });
+            }
+            catch (Exception e)
+            {
+                Log.Warn("Kinetic", $"Could not prepare the lyrics of \"{track.Title}\"", e);
+            }
         });
     }
 }

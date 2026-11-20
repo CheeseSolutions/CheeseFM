@@ -93,8 +93,7 @@
         </Border>
         <!-- Kinetic lyrics (experimental): the whole view is their stage; cover and titles move to a corner -->
         <c:KineticLyrics IsVisible="{Binding KineticShown}" Active="{Binding KineticShown}" Source="{Binding Host.Player}"
-                         Scene="{Binding Kinetic.Snapshot}" Debug="{Binding Kinetic.Debug}"
-                         AccentBrush="{StaticResource Accent}" IsHitTestVisible="False" />
+                         Scene="{Binding Kinetic.Snapshot}" Debug="{Binding Kinetic.Debug}" IsHitTestVisible="False" />
         <Grid RowDefinitions="Auto,*,Auto" Margin="32,18,32,24">
           <!-- Closed with the same player-bar button that opened it (or V / Esc) -->
           <Grid ColumnDefinitions="*,Auto,Auto">

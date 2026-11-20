@@ -202,6 +202,17 @@ public sealed class LibraryQueries(Database db, ImageStore images)
         return double.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out double bpm) && bpm > 0 ? bpm : null;
     }
 
+    /// <summary>The genres known for a track: its recording's, its album's and its artist's.</summary>
+    public List<string> Genres(TrackInfo track)
+    {
+        using var c = db.Open();
+        return c.Query("""
+            SELECT DISTINCT g.name FROM entity_genre eg JOIN genre g ON g.id = eg.genre_id
+            WHERE eg.entity_id IN ($1, $2)
+               OR (eg.entity_type = 'artist' AND eg.entity_id IN (SELECT id FROM artist WHERE name IN ($3, $4)))
+            """, r => r.GetString(0), track.RecordingId, track.ReleaseId, track.Artist ?? "", track.AlbumArtist ?? "");
+    }
+
     /// <summary>All artist names, for autocomplete.</summary>
     public List<string> ArtistNames()
     {
