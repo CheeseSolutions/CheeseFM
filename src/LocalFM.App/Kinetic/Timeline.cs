@@ -1,0 +1,58 @@
+namespace LocalFM.App.Kinetic;
+
+/// <summary>How a scene arranges and moves its words.</summary>
+public enum Template
+{
+    /// <summary>A poster block: rows of words, each row stretched to the same width.</summary>
+    Stack,
+    /// <summary>One word at a time, huge, each replacing the last.</summary>
+    Punch,
+    /// <summary>Words stepping down and to the right, sliding in.</summary>
+    Cascade,
+    /// <summary>The word that matters most very large, the rest small around it.</summary>
+    Contrast,
+    /// <summary>Song title and artist, shown while nobody sings.</summary>
+    Title,
+}
+
+/// <summary>
+/// One word on stage. <see cref="Timed"/> says its time can be trusted to the tenth of a second, so it may
+/// hit hard exactly then; otherwise it arrives softly, in order, at about the right moment.
+/// </summary>
+public readonly record struct WordCue(string Text, double Start, double End, float Emphasis, WordFlags Flags, bool Timed);
+
+/// <summary>What is on stage between two moments: usually one lyric line.</summary>
+public sealed class Scene
+{
+    public required Template Template { get; init; }
+    /// <summary>When the scene takes the stage (a little before its first word) and when it has left.</summary>
+    public required double Start { get; init; }
+    public required double End { get; init; }
+    public required WordCue[] Words { get; init; }
+    /// <summary>How intense the music is here, 0..1.</summary>
+    public float Intensity { get; init; }
+    /// <summary>Fixed per scene, for the small random choices of layout and motion.</summary>
+    public ulong Seed { get; init; }
+    /// <summary>The lyric line this came from, -1 for none.</summary>
+    public int Line { get; init; } = -1;
+}
+
+/// <summary>A whole song as scenes in time order. Scenes do not overlap; between them the stage is empty.</summary>
+public sealed class Timeline(Scene[] scenes)
+{
+    public static readonly Timeline Empty = new([]);
+
+    public Scene[] Scenes { get; } = scenes;
+
+    /// <summary>The scene on stage at <paramref name="seconds"/>, or -1.</summary>
+    public int SceneAt(double seconds)
+    {
+        int lo = 0, hi = Scenes.Length - 1, found = -1;
+        while (lo <= hi)
+        {
+            int mid = (lo + hi) >> 1;
+            if (Scenes[mid].Start <= seconds) { found = mid; lo = mid + 1; } else hi = mid - 1;
+        }
+        return found >= 0 && seconds < Scenes[found].End ? found : -1;
+    }
+}

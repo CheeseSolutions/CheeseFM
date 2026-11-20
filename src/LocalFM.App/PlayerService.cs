@@ -50,6 +50,8 @@ public sealed class PlayerService : IDisposable
     public TimeSpan Position => _resume is { } r && _engine.State == PlaybackState.Stopped ? r.Position : _engine.Position;
     public TimeSpan? Duration => _engine.Duration ?? (Current?.Track.DurationMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null);
     public QueueItem? Current { get { lock (_gate) return Queue.Current; } }
+    /// <summary>What plays after the current item as things stand, if anything.</summary>
+    public QueueItem? Upcoming { get { lock (_gate) return Queue.PeekNext(); } }
     public ReplayGainMode ReplayGain { get; set; } = ReplayGainMode.Album;
     public IReadOnlyList<TrackInfo> SessionHistory { get { lock (_gate) return [.. _session]; } }
 

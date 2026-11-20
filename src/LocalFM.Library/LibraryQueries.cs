@@ -186,6 +186,22 @@ public sealed class LibraryQueries(Database db, ImageStore images)
         return c.QuerySingle($"{TrackSelect} WHERE t.id = $1", MapTrack, trackId);
     }
 
+    /// <summary>The hash of a file's audio content: the same for every copy of the same audio, whatever its tags.</summary>
+    public string? AudioHash(Ulid fileId)
+    {
+        using var c = db.Open();
+        return c.Scalar<string>("SELECT audio_hash FROM audio_file WHERE id = $1", fileId);
+    }
+
+    /// <summary>The tempo the file's tags gave for a recording, if any.</summary>
+    public double? Bpm(Ulid recordingId)
+    {
+        using var c = db.Open();
+        string? value = c.Scalar<string>(
+            "SELECT value FROM attribute WHERE entity_type = 'recording' AND entity_id = $1 AND key = 'bpm' LIMIT 1", recordingId);
+        return double.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out double bpm) && bpm > 0 ? bpm : null;
+    }
+
     /// <summary>All artist names, for autocomplete.</summary>
     public List<string> ArtistNames()
     {

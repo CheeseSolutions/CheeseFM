@@ -65,6 +65,9 @@ thousands of items, very long names, missing data (no cover, no year, no artist)
 ## 6. Visual polish and motion
 - Restraint: one strong effect per screen at most. Effects that draw text twice, outlines on text, per-letter
   wipes or busy gradients read as glitches (the user rejected a per-letter karaoke wipe for exactly this).
+  The one exception is the experimental kinetic lyrics visualizer ("Lyrics" in the now-playing view): it is
+  opt-in and loud on purpose. Judge it on legibility, words staying on stage and clear of the header and the
+  cover block, and nothing strobing; the rest of the screen around it still follows this rule.
 - Highlight = change the colour the app already uses for "current" (Muted → Text), with a short fade (~200 ms).
 - Visualizers and animations: smooth (no jitter between frames), draw nothing on silence, stop when hidden.
 - Contrast between layers is visible but soft (Surface steps), hover states are visible on every interactive element.

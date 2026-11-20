@@ -16,6 +16,10 @@
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Velopack" />
+    <!-- Both already ship with Avalonia (its Skia renderer); named here because the kinetic lyrics draw with them
+         directly, at the versions Avalonia uses, so an Avalonia upgrade that moves them fails loudly. -->
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="HarfBuzzSharp" />
   </ItemGroup>
   <!-- Distro packages (deb, rpm, AUR, Flatpak) are updated by the system: -p:LocalFMUpdater=false compiles the
        Velopack updater out and leaves a "new version available" notice (docs/release.md). -->
@@ -34,6 +38,7 @@
   </Target>
   <ItemGroup>
     <AvaloniaResource Include="Assets\icon.png" />
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\LocalFM.App\LocalFM.App.csproj" />

@@ -1,4 +1,5 @@
 using LocalFM.App;
+using LocalFM.App.Kinetic;
 using LocalFM.Core;
 using LocalFM.Ingest;
 using LocalFM.Library;
@@ -44,6 +45,7 @@ public sealed class AppHost : IDisposable
         Player = new PlayerService(Engine, History, Queries);
         Sound = SoundSettings.Load(History);
         Player.ApplySound(Sound);
+        Kinetic = new KineticAnalysisService(Player, Queries, new FeatureCache(Paths.KineticCacheDir));
         Log.Info("Session", $"Audio: {Engine.OutputDescription}");
         Log.Info("Session", $"Sound: EQ {(Sound.EqEnabled ? $"on ({Sound.Preset}, preamp {Sound.EffectivePreampDb:+0.#;-0.#;0} dB)" : "off")}, " +
                             $"crossfade {Sound.CrossfadeSeconds:0.#} s, gapless albums {(Sound.GaplessAlbums ? "on" : "off")}, ReplayGain {Sound.ReplayGain}");
@@ -96,6 +98,8 @@ public sealed class AppHost : IDisposable
     public ImportService Import { get; }
     public PlaybackEngine Engine { get; }
     public PlayerService Player { get; }
+    /// <summary>Audio analysis for the kinetic lyrics; idle unless that visualizer is on screen.</summary>
+    public KineticAnalysisService Kinetic { get; }
     public string? StartupWarning { get; }
 
     private readonly CancellationTokenSource _shutdown = new();
@@ -156,6 +160,7 @@ public sealed class AppHost : IDisposable
         try { Vibe.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); } catch { }
         Import.Dispose();
         Watcher.Dispose();
+        Kinetic.Dispose();
         Player.Dispose();
         Engine.Dispose();
         Db.Dispose();

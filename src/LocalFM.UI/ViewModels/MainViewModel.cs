@@ -48,6 +48,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (e.PropertyName == nameof(NowPlayingViewModel.CoverPath)) _ = Theme.CoverChangedAsync(NowPlaying.CoverPath);
         };
         Lyrics = new LyricsViewModel(host);
+        Kinetic = new KineticViewModel(host, Lyrics);
         Vibe = new VibeViewModel(this);
         Updater = new UpdaterViewModel(new UpdaterHost(this), CreateUpdateService(), AppInfo.Version);
         // One side panel at a time: lyrics, the vibe, or What's new.
@@ -131,7 +132,22 @@ public sealed partial class MainViewModel : ObservableObject
     private const string VisualizerKey = "ui.visualizer";
     private const string CoverColoursKey = "ui.coverTheme";
 
-    public IReadOnlyList<VisualizerMode> VisualizerModes { get; } = [VisualizerMode.Spectrum, VisualizerMode.Mirror, VisualizerMode.Wave, VisualizerMode.Off];
+    public IReadOnlyList<VisualizerMode> VisualizerModes { get; } = [VisualizerMode.Spectrum, VisualizerMode.Mirror, VisualizerMode.Wave, VisualizerMode.Lyrics, VisualizerMode.Off];
+
+    /// <summary>The kinetic lyrics (experimental) are the chosen visualizer: they take over the whole view.</summary>
+    public bool KineticMode => VisualizerMode == VisualizerMode.Lyrics;
+    /// <summary>The kinetic lyrics stage is on screen.</summary>
+    public bool KineticShown => NowPlayingOpen && KineticMode;
+    public KineticViewModel Kinetic { get; }
+
+    partial void OnNowPlayingOpenChanged(bool value) => KineticChanged();
+
+    private void KineticChanged()
+    {
+        OnPropertyChanged(nameof(KineticMode));
+        OnPropertyChanged(nameof(KineticShown));
+        Kinetic.Visible = KineticShown;
+    }
 
     /// <summary>The large now-playing view with the visualizer.</summary>
     [ObservableProperty] private bool _nowPlayingOpen;
@@ -141,7 +157,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand] private void ToggleNowPlaying() => NowPlayingOpen = !NowPlayingOpen;
 
-    partial void OnVisualizerModeChanged(VisualizerMode value) => _ = Host.History.SetAsync(VisualizerKey, value.ToString());
+    partial void OnVisualizerModeChanged(VisualizerMode value)
+    {
+        _ = Host.History.SetAsync(VisualizerKey, value.ToString());
+        KineticChanged();
+    }
 
     partial void OnCoverColoursChanged(bool value)
     {

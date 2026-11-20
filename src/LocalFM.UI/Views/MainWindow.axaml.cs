@@ -17,6 +17,13 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         WindowChrome.MakeBorderless(this);
+        // The now-playing header holds a title, a chip and five visualizer choices: when the view gets narrow
+        // (small window, lyrics panel open) the words give way before the controls overlap.
+        NowPlayingView.SizeChanged += (_, e) =>
+        {
+            NowPlayingTitle.IsVisible = e.NewSize.Width >= 760;
+            CoverColoursLabel.IsVisible = e.NewSize.Width >= 620;
+        };
         WindowChrome.TitleBar(this, TitleBar);
         WindowChrome.ResizeGrips(this, RootPanel);
         WindowChrome.Outline(this, Frame);
@@ -185,6 +192,8 @@ public partial class MainWindow : Window
             case Key.Left: vm.NowPlaying.SeekBy(-5, "key Left"); break;
             case Key.L: vm.ToggleLyricsCommand.Execute(null); break;
             case Key.V: vm.ToggleNowPlayingCommand.Execute(null); break;
+            // Timing aids for the kinetic lyrics, while they are on stage.
+            case Key.D when vm.KineticShown: vm.Kinetic.Debug = !vm.Kinetic.Debug; break;
             case Key.Escape when vm.Vibe.IsOpen: vm.Vibe.IsOpen = false; break;
             case Key.Escape when vm.Lyrics.IsOpen: vm.Lyrics.IsOpen = false; break;
             case Key.Escape when vm.NowPlayingOpen: vm.NowPlayingOpen = false; break;
@@ -286,6 +295,7 @@ public partial class MainWindow : Window
             {
                 v4.NowPlayingOpen = true;
                 if (Enum.TryParse<LocalFM.UI.Controls.VisualizerMode>(np, out var mode)) v4.VisualizerMode = mode;
+                if (Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_KINETIC_DEBUG") == "1") v4.Kinetic.Debug = true;
             }
             int wait = int.TryParse(Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_WAIT"), out int w) ? w : 2500;
             await Task.Delay(wait); // let pages, covers and lookups finish
