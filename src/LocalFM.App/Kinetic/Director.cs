@@ -24,9 +24,13 @@ public static class Director
     }
 
     /// <param name="calm">Gentler motion: every look moves smoothly, nothing shakes, tilts are halved.</param>
-    public static Timeline Direct(AlignedLyrics lyrics, TrackFeatures? features, string? title, string? artist, ulong seed, StylePack? style = null, bool calm = false)
+    /// <param name="everyTwist">For looking at the twists: every line gets all it can have, not about half of them.</param>
+    /// <param name="only">For looking at one arrangement: every line gets it, whether it suits the line or not.</param>
+    public static Timeline Direct(AlignedLyrics lyrics, TrackFeatures? features, string? title, string? artist, ulong seed, StylePack? style = null, bool calm = false, Template? only = null, ILyricLanguage? language = null, bool everyTwist = false)
     {
         var pack = style ?? StylePack.Poster;
+        language ??= LyricLanguages.For(null);
+        Span<char> buffer = stackalloc char[64];
         var scenes = new List<Scene>();
         var lines = lyrics.Lines;
         var chosen = new Dictionary<string, Template>(StringComparer.Ordinal);
@@ -41,6 +45,28 @@ public static class Director
             if (lines[i].Words.Length >= 2) seen[keys[i]] = seen.GetValueOrDefault(keys[i]) + 1;
         }
 
+        // The refrain's picture: the first thing in it (or in the title) that there is a picture of. The same
+        // one every time the refrain comes round.
+        var backdrop = Symbol.None;
+        int titleWords = 0;
+        for (int i = 0; i < lines.Length && backdrop == Symbol.None; i++)
+        {
+            if (seen.GetValueOrDefault(keys[i]) < 2) continue;
+            foreach (var w in lines[i].Words)
+            {
+                backdrop = language.Symbol(LyricText.Bare(lines[i].Text.AsSpan(w.CharStart, w.CharLength), buffer));
+                if (backdrop != Symbol.None) break;
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(title))
+            foreach (var t in LyricText.Words(title))
+            {
+                var bare = LyricText.Bare(title.AsSpan(t.CharStart, t.CharLength), buffer);
+                if (bare.Length >= 3 && !language.IsStopWord(bare)) titleWords++;
+                if (backdrop == Symbol.None) backdrop = language.Symbol(bare);
+            }
+        var floods = new List<(double Start, double End)>();
+
         double firstStart = lines.Length > 0 ? lines[0].Start : double.MaxValue;
         bool hasTitle = !string.IsNullOrWhiteSpace(title);
         if (hasTitle && lines.Length == 0)
@@ -53,7 +79,7 @@ public static class Director
         else if (hasTitle && firstStart > 4)
             scenes.Add(TitleScene(Template.Title, title!, artist, 0.4, firstStart - LeadIn - 0.4, seed, pack, calm));
 
-        int passage = 0;
+        int passage = 0, movedFor = -1;
         bool lastChorus = false;
         double lastEnd = double.MinValue;
         for (int i = 0; i < lines.Length; i++)
@@ -79,7 +105,7 @@ public static class Director
             ulong lineSeed = Mix(seed ^ (ulong)(line.Index + 1) * 0x9E3779B97F4A7C15);
             if (!chosen.TryGetValue(keys[i], out var template))
             {
-                template = Choose(line, intensity, previous, lineSeed, pack);
+                template = only is { } forced && (int)forced < TemplateInfo.LineTemplates ? forced : Choose(line, intensity, previous, lineSeed, pack);
                 chosen[keys[i]] = template;
             }
             previous = template;
@@ -106,8 +132,24 @@ public static class Director
                 bool standsOut = w == top && words.Length >= 3 && word.Emphasis - sum / words.Length >= 0.08f;
                 if (!backing && (flags.HasFlag(WordFlags.Hook) || word.Emphasis >= 0.6f || (!stop && (standsOut || chorus))))
                     flags |= WordFlags.Accent;
-                words[w] = new WordCue(upper ? text.ToUpperInvariant() : text, word.Start, word.End, word.Emphasis, flags, !line.LineLevel);
+                words[w] = new WordCue(upper ? text.ToUpperInvariant() : text, word.Start, word.End, word.Emphasis, flags, !line.LineLevel)
+                {
+                    Tint = backing ? null : language.Colour(LyricText.Bare(line.Text.AsSpan(word.CharStart, word.CharLength), buffer)),
+                };
             }
+            double hit = Dress(words, line, template, chorus || everyTwist, sceneSeed, pack, language, titleWords, calm);
+
+            // A refrain floods the backdrop with the song's colour; refrain lines close together are one flood.
+            if (chorus)
+            {
+                if (floods.Count > 0 && start - floods[^1].End <= PassageGap) floods[^1] = (floods[^1].Start, end);
+                else floods.Add((start, end));
+            }
+            // Fading is the plain way to leave; a little under half of the scenes leave in one of the look's
+            // own ways. Whatever follows straight after arrives the same way.
+            var exit = calm || pack.Exits.Length == 0 || Unit(sceneSeed, 15) < 0.55f
+                ? SceneExit.Fade : pack.Exits[Math.Min(pack.Exits.Length - 1, (int)(Unit(sceneSeed, 16) * pack.Exits.Length))];
+            var enter = scenes.Count > 0 && scenes[^1].Line >= 0 && start - scenes[^1].End < 0.05 ? scenes[^1].Exit : SceneExit.Fade;
             scenes.Add(new Scene
             {
                 Template = template, Start = start, End = end, Words = words, Intensity = intensity,
@@ -117,15 +159,91 @@ public static class Director
                 Chorus = chorus, Colour = chorus ? 0 : passage % 2,
                 Angle = template == Template.Tilt ? (Unit(sceneSeed, 1) < 0.5f ? -1 : 1) * (3 + 3 * Unit(sceneSeed, 2)) * (calm ? 0.5f : 1) : 0,
                 Shake = calm ? 0 : pack.Shake * intensity,
+                Exit = exit, Enter = enter, Hit = hit,
+                // A new part of the song opens with one camera move; a part that returns gets the same one.
+                Move = passage != movedFor ? (CameraMove)(1 + Math.Min(3, (int)(Unit(sceneSeed, 7) * 4))) : CameraMove.None,
             });
+            movedFor = passage;
         }
 
         // An outro without words.
         if (hasTitle && features is not null && scenes.Count > 0 && scenes[^1].Template != Template.Title
             && features.Duration - scenes[^1].End > AmbientGap)
             scenes.Add(TitleScene(Template.Ambient, title!, null, scenes[^1].End + 0.6, features.Duration - 0.5, seed, pack, calm));
-        return new Timeline([.. scenes], pack);
+        return new Timeline([.. scenes], pack) { Floods = [.. floods], Backdrop = floods.Count > 0 ? backdrop : Symbol.None };
     }
+
+    /// <summary>
+    /// The twists of a scene: one word may act out what it means, the keyword may change its type, one word
+    /// may get its picture. Refrains always get theirs; other lines about half the time, so that they stay
+    /// twists. Returns when the song's title is sung in this line (NaN when it is not).
+    /// </summary>
+    private static double Dress(WordCue[] words, AlignedLine line, Template template, bool chorus, ulong seed, StylePack pack,
+        ILyricLanguage language, int titleWords, bool calm)
+    {
+        Span<char> buffer = stackalloc char[64];
+        // Typed text stays plain: its letters appear one by one, and nothing else should happen to them.
+        bool plain = template == Template.Typewriter;
+        int n = words.Length;
+
+        int acting = -1, pictured = -1, keyword = -1, hooks = 0;
+        var act = WordEffect.None;
+        float actingWeight = 0;
+        double firstHook = double.NaN;
+        for (int w = 0; w < n; w++)
+        {
+            var flags = words[w].Flags;
+            if (flags.HasFlag(WordFlags.Backing)) continue;
+            var word = line.Words[w];
+            var bare = LyricText.Bare(line.Text.AsSpan(word.CharStart, word.CharLength), buffer);
+            if (flags.HasFlag(WordFlags.Hook)) { hooks++; if (double.IsNaN(firstHook)) firstHook = words[w].Start; }
+
+            var effect = language.Effect(bare);
+            // Shouted beats meant: "FIRE!" swells rather than burns.
+            if (flags.HasFlag(WordFlags.Exclaim) && (flags.HasFlag(WordFlags.Caps) || n <= 2) && !flags.HasFlag(WordFlags.Stop)) effect = WordEffect.Shout;
+            // "Love" and "heart" are in every other song: when a line has a rarer word too, that one acts.
+            float weight = words[w].Emphasis - (effect == WordEffect.Heartbeat ? 0.5f : 0);
+            if (effect != WordEffect.None && pack.Allows(effect) && (acting < 0 || weight > actingWeight)) { acting = w; act = effect; actingWeight = weight; }
+
+            if (language.Symbol(bare) != Symbol.None && (pictured < 0 || words[w].Emphasis > words[pictured].Emphasis)) pictured = w;
+            if (flags.HasFlag(WordFlags.Accent) && (keyword < 0 || words[w].Emphasis > words[keyword].Emphasis)) keyword = w;
+        }
+
+        if (plain) return double.NaN;
+        if (acting >= 0 && (chorus || Unit(seed, 11) < 0.5f)) words[acting] = words[acting] with { Effect = act };
+        else acting = -1;
+
+        // A word said again in the line trails copies of itself.
+        for (int w = 1; w < n; w++)
+        {
+            if (w == acting || words[w].Flags.HasFlag(WordFlags.Backing) || words[w].Flags.HasFlag(WordFlags.Stop)) continue;
+            for (int v = 0; v < w; v++)
+                if (!words[v].Flags.HasFlag(WordFlags.Backing) && Bare(words[v].Text).Equals(Bare(words[w].Text), StringComparison.OrdinalIgnoreCase))
+                {
+                    words[w] = words[w] with { Effect = WordEffect.Echo };
+                    break;
+                }
+        }
+
+        if (pictured >= 0 && (chorus || Unit(seed, 14) < 0.5f))
+        {
+            var word = line.Words[pictured];
+            words[pictured] = words[pictured] with { Symbol = language.Symbol(LyricText.Bare(line.Text.AsSpan(word.CharStart, word.CharLength), buffer)) };
+        }
+
+        if (keyword >= 0 && keyword != acting && pack.Types.Length > 0 && Unit(seed, 12) < (chorus ? 0.6f : 0.3f))
+        {
+            var type = pack.Types[Math.Min(pack.Types.Length - 1, (int)(Unit(seed, 13) * pack.Types.Length))];
+            // Another typeface changes how wide the word is: only where words sit in plain rows, and only
+            // when the look has two faces.
+            bool rows = template is Template.Stack or Template.Tilt or Template.Split or Template.Fold or Template.Cascade;
+            if (type == KeywordType.SecondFace && (!rows || pack.Display == pack.Body)) type = KeywordType.Underline;
+            words[keyword] = words[keyword] with { Type = type };
+        }
+        return !calm && titleWords > 0 && hooks >= titleWords ? firstHook : double.NaN;
+    }
+
+    private static ReadOnlySpan<char> Bare(string word) => word.AsSpan().Trim(",.!?;:'\"");
 
     private static Scene TitleScene(Template template, string title, string? artist, double start, double end, ulong seed, StylePack pack, bool calm)
     {
@@ -168,6 +286,11 @@ public static class Director
         weights[(int)Template.Typewriter] = n >= 3 ? 0.7f : 0.2f;
         weights[(int)Template.Split] = n is >= 4 and <= 10 ? 0.7f + 0.5f * intensity : 0;
         weights[(int)Template.Fold] = n is >= 2 and <= 9 ? 1.1f - 0.4f * intensity : 0;
+        // Text on its side is slower to read: only for lines short enough to take in at a glance.
+        int longest = 0;
+        foreach (var w in line.Words) longest = Math.Max(longest, w.CharLength);
+        weights[(int)Template.Spine] = n is >= 3 and <= 7 ? 0.45f + 0.5f * intensity : 0;
+        weights[(int)Template.Pillars] = n is >= 2 and <= 4 && longest <= 8 ? 0.5f + 0.4f * intensity : 0;
         for (int i = 0; i < weights.Length; i++) weights[i] *= pack.Weight((Template)i);
 
         if (previous is { } p && (int)p < weights.Length)

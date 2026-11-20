@@ -23,7 +23,7 @@ using Microsoft.Data.Sqlite;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-var plain = args.Where((a, i) => !a.StartsWith("--") && (i == 0 || args[i - 1] is not ("--bpm" or "--limit" or "--library" or "--genre"))).ToList();
+var plain = args.Where((a, i) => !a.StartsWith("--") && (i == 0 || args[i - 1] is not ("--bpm" or "--limit" or "--library" or "--genre" or "--line-window" or "--line-span" or "--line-clarity"))).ToList();
 string? Option(string name) => args.SkipWhile(a => a != name).Skip(1).FirstOrDefault();
 
 switch (plain.FirstOrDefault())
@@ -60,24 +60,58 @@ switch (plain.FirstOrDefault())
     }
     case "probe" when Option("--library") is { } library:
     {
-        // What the analysed curves do around the moments singing is known to start (the sheet's line times),
-        // averaged over every line of every track: a detector that hears sung starts shows a bump at 0.
+        // What the analysed curves do around the moments singing is known to start (the sheet's line times,
+        // moved by the shift the aligner finds for the sheet), averaged over every line of every track: a
+        // detector that hears sung starts shows a bump at 0. --no-shift leaves the sheets where they are;
+        // --lines also tries the correction of single lines (--line-window, --line-span, --line-clarity).
         int limit = int.TryParse(Option("--limit"), out int l) ? l : 50;
+        bool noShift = args.Contains("--no-shift");
         const int bins = 41; // -1 s .. +1 s in 50 ms steps
         var vocalOnset = new double[bins];
         var fullOnset = new double[bins];
         var level = new double[bins];
-        int lines = 0;
+        int lines = 0, shifted = 0, tracks = 0, corrected = 0, correctable = 0, decoys = 0, decoyHits = 0;
+        var nudges = new List<double>();
+        bool correctLines = args.Contains("--lines");
         foreach (var (path, content, title, bpm) in Tracks(library, "lrc", limit))
         {
             if (!File.Exists(path)) continue;
             var (f, _) = Analyze(path, bpm);
+            var sheet = Lrc.Parse(content, LyricsFormat.Lrc);
+            var probeOptions = new AlignOptions { FindSheetShift = !noShift, CorrectLines = correctLines };
+            if (double.TryParse(Option("--line-window"), CultureInfo.InvariantCulture, out double lw)) probeOptions = probeOptions with { LineWindow = lw };
+            if (double.TryParse(Option("--line-span"), CultureInfo.InvariantCulture, out double ls)) probeOptions = probeOptions with { LineSpan = ls };
+            if (double.TryParse(Option("--line-clarity"), CultureInfo.InvariantCulture, out double lc)) probeOptions = probeOptions with { LineClarity = lc };
+            var aligned = WordAligner.Align(sheet, f, LyricLanguages.For(null), title, probeOptions);
+            double shift = aligned.Offset;
+            var starts = aligned.Lines.ToDictionary(a => a.Index, a => a.Start);
+            tracks++;
+            if (shift != 0) shifted++;
+            // The same rule at moments that are not line starts (the sheet moved by 1.7 s) says how often it
+            // moves a line onto something that only happens to be there.
+            int ownCorrected = 0;
+            foreach (var a in aligned.Lines)
+            {
+                double nudge = a.Start - (sheet[a.Index].Time!.Value.TotalSeconds + shift);
+                if (Math.Abs(nudge) > 1e-6) { corrected++; ownCorrected++; nudges.Add(Math.Abs(nudge)); }
+            }
+            if (ownCorrected > 0)
+            {
+                correctable += aligned.Lines.Length;
+                var decoy = sheet.Select(x => x with { Time = x.Time is { } time ? time + TimeSpan.FromSeconds(1.7) : null }).ToList();
+                foreach (var a in WordAligner.Align(decoy, f, LyricLanguages.For(null), title, probeOptions with { SheetShift = shift }).Lines)
+                {
+                    decoys++;
+                    if (Math.Abs(a.Start - (decoy[a.Index].Time!.Value.TotalSeconds + shift)) > 1e-6) decoyHits++;
+                }
+            }
             var own = new double[bins];
             int ownLines = 0;
-            foreach (var line in Lrc.Parse(content, LyricsFormat.Lrc))
+            for (int index = 0; index < sheet.Count; index++)
             {
+                var line = sheet[index];
                 if (line.Text.Length == 0) continue;
-                double t = line.Time!.Value.TotalSeconds;
+                double t = starts.TryGetValue(index, out double moved) ? moved : line.Time!.Value.TotalSeconds + shift;
                 for (int b = 0; b < bins; b++)
                 {
                     double from = t + (b - bins / 2) * 0.05 - 0.025;
@@ -90,16 +124,54 @@ switch (plain.FirstOrDefault())
                 lines++; ownLines++;
             }
             int best = Array.IndexOf(own, own.Max());
-            Console.WriteLine($"{(title.Length > 28 ? title[..28] : title),-28} peak at {(best - bins / 2) * 50,5} ms, {own.Max() / Math.Max(1e-9, own.Average()):0.00}x the average, {ownLines} lines");
+            Console.WriteLine($"{(title.Length > 28 ? title[..28] : title),-28} sheet moved {shift * 1000,5:+0;-0;0} ms, {ownCorrected,2} lines corrected, peak at {(best - bins / 2) * 50,5} ms, {own.Max() / Math.Max(1e-9, own.Average()):0.00}x the average, {ownLines} lines");
         }
-        double Bump(double[] c) => (c[bins / 2] + c[bins / 2 + 1] + c[bins / 2 + 2]) / 3 / ((c[..12].Sum() + c[^8..].Sum()) / 20);
+        // Before a line the singer usually breathes; after it come the line's other syllables.
+        double At(double[] c) => (c[bins / 2 - 1] + c[bins / 2] + c[bins / 2 + 1]) / 3;
+        double Before(double[] c) => At(c) / (c[10..18].Sum() / 8);
+        double After(double[] c) => At(c) / (c[23..41].Sum() / 18);
         Console.WriteLine();
-        Console.WriteLine($"At the line start against 0.4-1 s away: sung starts {Bump(vocalOnset):0.00}x, any starts {Bump(fullOnset):0.00}x");
+        Console.WriteLine($"{shifted} of {tracks} sheets moved.");
+        nudges.Sort();
+        if (correctLines) Console.WriteLine($"Lines corrected: {100.0 * corrected / Math.Max(1, correctable):0}% (median {(nudges.Count > 0 ? nudges[nudges.Count / 2] * 1000 : 0):0} ms); the same rule at moments 1.7 s off: {100.0 * decoyHits / Math.Max(1, decoys):0}%");
+        Console.WriteLine($"Sung starts at the line start: {Before(vocalOnset):0.00}x the 0.5-0.15 s before, {After(vocalOnset):0.00}x the 0.15-1 s after");
+        Console.WriteLine($"Any starts at the line start:  {Before(fullOnset):0.00}x the 0.5-0.15 s before, {After(fullOnset):0.00}x the 0.15-1 s after");
         Console.WriteLine($"Voice level 0.5 s after against 0.5 s before: {level[bins / 2 + 10] / level[bins / 2 - 10]:0.00}x");
         if (!args.Contains("--verbose")) return 0;
         Console.WriteLine("  lag ms | sung starts | any starts | voice level");
         for (int b = 0; b < bins; b++)
             Console.WriteLine($"  {(b - bins / 2) * 50,6} | {vocalOnset[b] / lines,11:0.000} | {fullOnset[b] / lines,10:0.000} | {level[b] / lines,11:0.000}");
+        return 0;
+    }
+    case "shift" when Option("--library") is { } library:
+    {
+        // How well each sheet fits its audio at shifts far beyond what the aligner looks for (+-30 s): a
+        // sheet made for another version of the song (a video with an intro, another edit) shows up here.
+        int limit = int.TryParse(Option("--limit"), out int l) ? l : 50;
+        foreach (var (path, content, title, bpm) in Tracks(library, "lrc", limit))
+        {
+            if (!File.Exists(path)) continue;
+            var (f, _) = Analyze(path, bpm);
+            var sheet = Lrc.Parse(content, LyricsFormat.Lrc).Where(x => x.Text.Length > 0 && x.Time is not null).Select(x => x.Time!.Value.TotalSeconds).ToList();
+            var level = f.CentreLevel;
+            int span = (int)Math.Round(0.4 / f.FastStep), reach = (int)Math.Round(30 / f.FastStep);
+            var prefix = new long[level.Length + 1];
+            for (int i = 0; i < level.Length; i++) prefix[i + 1] = prefix[i] + level[i];
+            float Rise(int k) => k - span < 0 || k + span > level.Length ? 0 : Math.Max(0, (prefix[k + span] - prefix[k]) - (prefix[k] - prefix[k - span])) / (65535f * span);
+            var score = new double[2 * reach + 1];
+            for (int s = -reach; s <= reach; s++)
+                foreach (double t in sheet) score[s + reach] += Rise((int)Math.Round(t / f.FastStep) + s);
+            var smooth = new double[score.Length];
+            for (int i = 2; i < score.Length - 2; i++) smooth[i] = (score[i - 2] + score[i - 1] + score[i] + score[i + 1] + score[i + 2]) / 5;
+            var sorted = smooth.Order().ToArray();
+            double median = sorted[sorted.Length / 2], spread = sorted[sorted.Length * 3 / 4] - sorted[sorted.Length / 4] + 1e-9;
+            int best = Array.IndexOf(smooth, smooth.Max());
+            // The best shift outside a second around the first, for comparison.
+            double second = 0; int secondAt = 0;
+            for (int i = 0; i < smooth.Length; i++) if (Math.Abs(i - best) > 100 && smooth[i] > second) { second = smooth[i]; secondAt = i; }
+            double last = sheet.Count > 0 ? sheet[^1] : 0;
+            Console.WriteLine($"{(title.Length > 28 ? title[..28] : title),-28} best {(best - reach) * f.FastStep,7:+0.00;-0.00} s ({(smooth[best] - median) / spread,4:0.0} spreads), next {(secondAt - reach) * f.FastStep,7:+0.00;-0.00} s ({(second - median) / spread,4:0.0}), at 0: {(smooth[reach] - median) / spread,4:0.0}   audio {f.Duration,5:0} s, last line {last,5:0} s");
+        }
         return 0;
     }
     case "eval" when Option("--library") is { } library:

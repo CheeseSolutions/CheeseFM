@@ -20,8 +20,26 @@ LINES = [
     "Neon words",
 ]
 
-def synth(word_timed):
-    random.seed(9 if word_timed else 5)
+# A song that has something for every twist: words that act out what they mean, a refrain with a picture,
+# backing vocals in brackets, a shouted word, a word said twice, a colour.
+EFFECT_LINES = [
+    "Heart of fire burning bright",
+    "Cold as ice in the winter",
+    "Tears fall like rain (like rain)",
+    "In the dark of the night",
+    "We fly so high (so high)",
+    "Falling for you",
+    "Heart of fire burning bright",
+    "My world is broken",
+    "Run run through the gold",
+    "Whisper my name",
+    "FIRE!",
+    "Heart of fire burning bright",
+    "So tough so tough",
+]
+
+def synth(word_timed, lines=LINES, seed=None):
+    random.seed(seed if seed is not None else 9 if word_timed else 5)
     n = rate * seconds
     left = array.array('f', [0.0]) * n
     right = array.array('f', [0.0]) * n
@@ -36,9 +54,10 @@ def synth(word_timed):
             left[a + i] += v; right[a + i] += v
         t += 0.5
     pitches = [233, 277, 208, 311, 262, 349] if word_timed else [220, 262, 196, 294, 247, 330]
+    if lines is not LINES: pitches = [247, 294, 220, 330, 277, 370]
     lrc = []
     start = 5.0
-    for k, text in enumerate(LINES):
+    for k, text in enumerate(lines):
         words = text.split()
         step = 0.5 if len(words) <= 3 else 0.33
         times = [start + i * step for i in range(len(words))]
@@ -78,8 +97,9 @@ def png(size=300):
         return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
     return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(rows))) + chunk(b'IEND', b'')
 
-def write(path, title, album, word_timed, lyrics=True):
-    left, right, lrc = synth(word_timed)
+def write(path, title, album, word_timed, lyrics=True, lines=LINES, seed=None):
+    left, right, lrc = synth(word_timed, lines, seed)
+    if lines is not LINES: print(title + ':\n' + lrc)
     if not lyrics:
         # Another song as far as the library can tell: the same notes, quieter on one side.
         for i in range(len(left)): left[i] *= 0.6
@@ -108,4 +128,6 @@ write(os.path.join(out_dir, 'line', 'line.wav'), 'Endless Highway', 'Line Timed'
 write(os.path.join(out_dir, 'word', 'word.wav'), 'Neon Words', 'Word Timed', True)
 os.makedirs(os.path.join(out_dir, 'none'), exist_ok=True)
 write(os.path.join(out_dir, 'none', 'none.wav'), 'Quiet Hours', 'No Lyrics', False, lyrics=False)
+os.makedirs(os.path.join(out_dir, 'effects'), exist_ok=True)
+write(os.path.join(out_dir, 'effects', 'effects.wav'), 'Heart of Fire', 'Effects', True, lines=EFFECT_LINES, seed=21)
 print('ok')

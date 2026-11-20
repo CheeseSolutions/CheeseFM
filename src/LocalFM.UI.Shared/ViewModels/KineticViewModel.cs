@@ -91,14 +91,20 @@ public sealed partial class KineticViewModel : ObservableObject
             return;
         }
         var view = _lyrics.View;
-        // Without lyrics that carry times there is nothing to animate but the title: say why.
-        Status = view is { Synced: true } ? null
+        // Timing that runs past the end of the song was made for another version: animating it would put
+        // every line in the wrong place.
+        bool timed = view is { Synced: true };
+        bool otherVersion = timed && track.DurationMs is { } length && Lrclib.RunsPast(view!.Lines, TimeSpan.FromMilliseconds(length));
+        // Without lyrics that carry usable times there is nothing to animate but the title: say why.
+        Status = otherVersion ? "These lyrics are timed for another version"
+            : timed ? null
             : view is not null ? "These lyrics have no timing"
             : _lyrics.Status is { Length: > 0 } ? "No lyrics for this song" : null;
 
         var features = _host.Kinetic.TryGet(track.FileId);
         bool calm = Calm;
         if (_built == (track.FileId, view, features, calm) && Snapshot is not null) return;
+
         _built = (track.FileId, view, features, calm);
 
         _cts?.Cancel();
@@ -109,7 +115,7 @@ public sealed partial class KineticViewModel : ObservableObject
         {
             try
             {
-                IReadOnlyList<LyricLine> lines = view is { Synced: true } ? view.Lines : [];
+                IReadOnlyList<LyricLine> lines = view is { Synced: true } && !otherVersion ? view.Lines : [];
                 var language = LyricLanguages.For(view?.Data.Language);
                 var aligned = WordAligner.Align(lines, features, language, track.Title);
                 ulong seed = Director.Seed($"{track.Artist}|{track.Title}");
@@ -127,7 +133,11 @@ public sealed partial class KineticViewModel : ObservableObject
                 var palette = track.CoverPath is { } cover && AccentTheme.CoverPixels(cover) is { } pixels
                     ? CoverPalette.Palette(pixels) : StagePalette.Default;
 
-                var timeline = Director.Direct(aligned, features, track.Title, track.Artist, seed, style, calm);
+                // For looking at one arrangement: LOCALFM_KINETIC_TEMPLATE=Spine and so on.
+                Template? only = Enum.TryParse(Environment.GetEnvironmentVariable("LOCALFM_KINETIC_TEMPLATE"), true, out Template arrangement) && Enum.IsDefined(arrangement) ? arrangement : null;
+                // LOCALFM_KINETIC_TWISTS=1: every line gets all the twists it can have.
+                bool everyTwist = Environment.GetEnvironmentVariable("LOCALFM_KINETIC_TWISTS") == "1";
+                var timeline = Director.Direct(aligned, features, track.Title, track.Artist, seed, style, calm, only, language, everyTwist);
                 var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay, palette, calm);
                 Dispatcher.UIThread.Post(() => { if (!cts.IsCancellationRequested) Snapshot = snapshot; });
             }

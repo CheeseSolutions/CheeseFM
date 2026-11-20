@@ -35,6 +35,15 @@ public interface ILyricLanguage
 
     /// <summary>Themes the word suggests, for picking colours and motion.</summary>
     LyricMood Mood(ReadOnlySpan<char> word);
+
+    /// <summary>What the word could act out on stage ("fire" burns), or None.</summary>
+    WordEffect Effect(ReadOnlySpan<char> word) => WordEffect.None;
+
+    /// <summary>The picture that goes with the word ("heart"), or None.</summary>
+    Symbol Symbol(ReadOnlySpan<char> word) => Kinetic.Symbol.None;
+
+    /// <summary>The colour the word names ("gold"), in a shade that reads on a dark stage.</summary>
+    Visuals.Rgb? Colour(ReadOnlySpan<char> word) => null;
 }
 
 public static class LyricLanguages

@@ -12,8 +12,24 @@ public interface ITextMeasurer
 /// <summary>
 /// Where a word rests on stage: left edge and baseline in pixels, and the size it is set in. <see cref="Row"/>
 /// counts rows from the top; <see cref="Big"/> marks the headline word of a scene that has one.
+/// <see cref="Rotation"/> turns the word about its centre, in degrees clockwise: -90 reads from the bottom up.
+/// X and Baseline describe the word before it is turned. <see cref="Behind"/> marks a backing vocal taken out
+/// of the line: it is drawn large and faint behind the other words, and dies away like an echo.
 /// </summary>
-public readonly record struct Placement(float X, float Baseline, float Size, float Width, int Font, int Row = 0, bool Big = false);
+public readonly record struct Placement(float X, float Baseline, float Size, float Width, int Font, int Row = 0, bool Big = false, float Rotation = 0, bool Behind = false)
+{
+    /// <summary>The box the word takes up on stage once turned. <paramref name="capHeight"/> is the font's
+    /// capital height as a fraction of its size.</summary>
+    public (float Left, float Top, float Right, float Bottom) Bounds(float capHeight)
+    {
+        float halfWidth = Width / 2, halfHeight = Size * capHeight / 2;
+        float centreX = X + halfWidth, centreY = Baseline - halfHeight;
+        double angle = Rotation * Math.PI / 180;
+        float cos = (float)Math.Abs(Math.Cos(angle)), sin = (float)Math.Abs(Math.Sin(angle));
+        float reachX = cos * halfWidth + sin * halfHeight, reachY = sin * halfWidth + cos * halfHeight;
+        return (centreX - reachX, centreY - reachY, centreX + reachX, centreY + reachY);
+    }
+}
 
 /// <summary>
 /// Turns a scene into positions for a stage of a given size. The director does not know the stage or the
@@ -35,6 +51,57 @@ public static class SceneLayout
 
         // The loud face for headlines, the plainer one for running words.
         int display = (int)scene.DisplayFont, body = (int)scene.BodyFont;
+        _display = display;
+        _body = body;
+
+        // Backing vocals (the words in brackets) leave the line and go behind it, unless the line is nothing else.
+        int backing = 0;
+        if (scene.Line >= 0)
+            foreach (var w in words) if (w.Flags.HasFlag(WordFlags.Backing)) backing++;
+        if (backing > 0 && backing < words.Length)
+        {
+            var front = new WordCue[words.Length - backing];
+            var behind = new WordCue[backing];
+            for (int i = 0, f = 0, b = 0; i < words.Length; i++)
+                if (words[i].Flags.HasFlag(WordFlags.Backing)) behind[b++] = words[i]; else front[f++] = words[i];
+            var frontPlaces = new Placement[front.Length];
+            var behindPlaces = new Placement[backing];
+            Arrange(scene, front, area, display, body, m, frontPlaces);
+            Echoes(behind, area, body, m, behindPlaces);
+            for (int i = 0, f = 0, b = 0; i < words.Length; i++)
+                result[i] = words[i].Flags.HasFlag(WordFlags.Backing) ? behindPlaces[b++] : frontPlaces[f++];
+            return result;
+        }
+        Arrange(scene, words, area, display, body, m, result);
+        return result;
+    }
+
+    // The scene's two typefaces, for the keyword that is set in the other one. (Layout runs on one thread at a
+    // time per stage; the tests run several at once.)
+    [ThreadStatic] private static int _display, _body;
+
+    /// <summary>The face a word is set in when its row is set in <paramref name="font"/>.</summary>
+    private static int Face(in WordCue word, int font) =>
+        word.Type != KeywordType.SecondFace || _display == _body ? font : font == _display ? _body : _display;
+
+    /// <summary>The backing vocals as one or two large rows across the middle, behind the line.</summary>
+    private static void Echoes(WordCue[] words, Area area, int font, ITextMeasurer m, Placement[] into)
+    {
+        var ends = Rows(words, 0, words.Length, words.Length <= 3 ? 1 : 2);
+        float cap = m.CapHeight(font), widest = 0;
+        for (int r = 0, start = 0; r < ends.Length; start = ends[r], r++) widest = Math.Max(widest, RowWidth(words, start, ends[r], font, 1, m));
+        float size = Math.Min(area.Width * 0.96f / widest, area.Height * 0.4f / (cap * ends.Length));
+        float pitch = size * cap * 1.25f, y = area.CentreY - pitch * ends.Length / 2 + size * cap * 1.125f;
+        for (int r = 0, start = 0; r < ends.Length; start = ends[r], r++)
+        {
+            float w = RowWidth(words, start, ends[r], font, size, m);
+            SetRow(words, start, ends[r], area.CentreX - w / 2, y + r * pitch, font, size, m, into, r);
+        }
+        for (int i = 0; i < into.Length; i++) into[i] = into[i] with { Behind = true };
+    }
+
+    private static void Arrange(Scene scene, WordCue[] words, Area area, int display, int body, ITextMeasurer m, Placement[] result)
+    {
         switch (scene.Template)
         {
             case Template.Punch: Punch(words, area, display, m, result); break;
@@ -43,12 +110,13 @@ public static class SceneLayout
             case Template.Title: Title(words, area, display, body, m, result); break;
             case Template.Typewriter: Typewriter(words, area, body, m, result); break;
             case Template.Split: Split(words, area, display, m, result); break;
+            case Template.Spine: Spine(words, area, display, m, result); break;
+            case Template.Pillars: Pillars(words, area, display, m, result); break;
             // Turned on stage: leave room for the corners.
             case Template.Tilt: Stack(words, 0, words.Length, Inset(area, 0.84f), display, m, result); break;
             case Template.Ambient: Stack(words, 0, words.Length, Inset(area, 0.9f), display, m, result); break;
             default: Stack(words, 0, words.Length, area, display, m, result); break;
         }
-        return result;
     }
 
     private readonly record struct Area(float X, float Y, float Width, float Height)
@@ -66,7 +134,7 @@ public static class SceneLayout
     private static float RowWidth(WordCue[] words, int from, int to, int font, float size, ITextMeasurer m)
     {
         float w = 0;
-        for (int i = from; i < to; i++) w += m.Width(words[i].Text, font, size);
+        for (int i = from; i < to; i++) w += m.Width(words[i].Text, Face(words[i], font), size);
         return w + Space(m, font, size) * Math.Max(0, to - from - 1);
     }
 
@@ -76,8 +144,9 @@ public static class SceneLayout
         float space = Space(m, font, size);
         for (int i = from; i < to; i++)
         {
-            float w = m.Width(words[i].Text, font, size);
-            into[i] = new Placement(x, baseline, size, w, font, row);
+            int face = Face(words[i], font);
+            float w = m.Width(words[i].Text, face, size);
+            into[i] = new Placement(x, baseline, size, w, face, row);
             x += w + space;
         }
     }
@@ -247,5 +316,58 @@ public static class SceneLayout
         float left = area.CentreX - span * size / 2, top = area.CentreY - total / 2;
         SetRow(words, 0, ends[0], left, top + size * cap, font, size, m, into, 0);
         SetRow(words, ends[0], words.Length, left + (span - lower) * size, top + total, font, size, m, into, 1);
+    }
+
+    /// <summary>
+    /// One word on its side as a tall column, the other words a poster block beside it. The column is the
+    /// first word (at the left), unless that is a small connecting word: then the last word, at the right.
+    /// Either way the line still reads from left to right.
+    /// </summary>
+    private static void Spine(WordCue[] words, Area area, int font, ITextMeasurer m, Placement[] into)
+    {
+        int n = words.Length;
+        if (n < 2) { Stack(words, 0, n, area, font, m, into); return; }
+        bool atLeft = !words[0].Flags.HasFlag(WordFlags.Stop);
+        int spine = atLeft ? 0 : n - 1, from = atLeft ? 1 : 0, to = atLeft ? n : n - 1;
+        float cap = m.CapHeight(font);
+        float reserve = area.Width * 0.27f;
+        Stack(words, from, to, new Area(atLeft ? area.X + reserve : area.X, area.Y, area.Width - reserve, area.Height), font, m, into);
+        float left = float.MaxValue, right = float.MinValue, top = float.MaxValue, bottom = float.MinValue;
+        for (int i = from; i < to; i++)
+        {
+            left = Math.Min(left, into[i].X);
+            right = Math.Max(right, into[i].X + into[i].Width);
+            top = Math.Min(top, into[i].Baseline - into[i].Size * cap);
+            bottom = Math.Max(bottom, into[i].Baseline);
+        }
+        // As long as the block is tall where that fits; never thicker than a fifth of the stage, and never so
+        // short that it reads as a caption.
+        float unit = m.Width(words[spine].Text, font, 1);
+        float thickest = area.Width * 0.2f / cap, longestFit = area.Height * 0.94f / unit;
+        float size = Math.Min(Math.Min(Math.Max((bottom - top) / unit, area.Height * 0.5f / unit), longestFit), thickest);
+        float thick = size * cap, length = unit * size, gap = thick * 0.3f;
+        float total = thick + gap + (right - left), start = area.CentreX - total / 2;
+        float shift = (atLeft ? start + thick + gap : start) - left;
+        for (int i = from; i < to; i++) into[i] = into[i] with { X = into[i].X + shift };
+        float centreX = atLeft ? start + thick / 2 : start + total - thick / 2, centreY = (top + bottom) / 2;
+        into[spine] = new Placement(centreX - length / 2, centreY + thick / 2, size, length, font, 0, true, -90);
+    }
+
+    /// <summary>Every word on its side, standing next to each other from left to right, feet on one line.</summary>
+    private static void Pillars(WordCue[] words, Area area, int font, ITextMeasurer m, Placement[] into)
+    {
+        int n = words.Length;
+        float cap = m.CapHeight(font), longest = 0;
+        for (int i = 0; i < n; i++) longest = Math.Max(longest, m.Width(words[i].Text, font, 1));
+        const float between = 0.4f;
+        float size = Math.Min(area.Height * 0.92f / longest, Math.Min(area.Width * 0.86f / (cap * (n + (n - 1) * between)), area.Height * 0.36f / cap));
+        float thick = size * cap, pitch = thick * (1 + between);
+        float x = area.CentreX - (n * thick + (n - 1) * thick * between) / 2, foot = area.CentreY + longest * size / 2;
+        for (int i = 0; i < n; i++)
+        {
+            float length = m.Width(words[i].Text, font, size);
+            float centreX = x + thick / 2 + i * pitch, centreY = foot - length / 2;
+            into[i] = new Placement(centreX - length / 2, centreY + thick / 2, size, length, font, i, false, -90);
+        }
     }
 }

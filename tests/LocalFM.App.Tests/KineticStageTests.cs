@@ -110,13 +110,193 @@ public class KineticStageTests
                     var p = places[i];
                     string what = $"{scene.Template} \"{scene.Words[i].Text}\" at {width}x{height}: {p}";
                     Assert.True(p.Size > 4, what);
-                    Assert.True(p.X >= 0 && p.X + p.Width <= width + 0.5f, what);
-                    Assert.True(p.Baseline - p.Size * 0.7f >= 0 && p.Baseline <= height, what);
+                    var box = p.Bounds(measurer.CapHeight(p.Font));
+                    Assert.True(box.Left >= 0 && box.Right <= width + 0.5f, what);
+                    Assert.True(box.Top >= 0 && box.Bottom <= height, what);
                 }
             }
         }
         // Between them the looks use every arrangement a line can get.
         for (int i = 0; i < TemplateInfo.LineTemplates; i++) Assert.Contains((Template)i, used);
+    }
+
+    private const string Twists = """
+        [00:05.00]Heart of fire burning bright
+        [00:08.00]Cold as ice in the winter
+        [00:11.00]Tears fall like rain (like rain)
+        [00:14.00]My world is broken
+        [00:17.00]Heart of fire burning bright
+        [00:20.00]Run run through the gold
+        [00:23.00]FIRE!
+        [00:26.00]Heart of fire burning bright
+        """;
+
+    private static Timeline DirectTwists(StylePack style, ulong seed = 3, bool calm = false, bool every = true)
+    {
+        var lines = Lrc.Parse(Twists, LyricsFormat.Lrc);
+        var aligned = WordAligner.Align(lines, null, EnglishLyricLanguage.Instance, "Heart of Fire");
+        return Director.Direct(aligned, null, "Heart of Fire", "Test Band", seed, style, calm, everyTwist: every);
+    }
+
+    [Fact]
+    public void Words_act_out_what_they_mean_one_to_a_scene()
+    {
+        var english = EnglishLyricLanguage.Instance;
+        Assert.Equal(WordEffect.Fire, english.Effect("burning"));
+        Assert.Equal(WordEffect.None, english.Effect("table"));
+        Assert.Equal(Symbol.Heart, english.Symbol("heart"));
+        Assert.NotNull(english.Colour("gold"));
+
+        var scenes = DirectTwists(StylePack.Poster).Scenes.Where(s => s.Line >= 0 && s.Template != Template.Typewriter).ToList();
+        foreach (var scene in scenes)
+            Assert.True(scene.Words.Count(w => w.Effect is not (WordEffect.None or WordEffect.Echo)) <= 1, $"line {scene.Line} has several words acting");
+        // The rarer word acts, not "heart"; the shouted word shouts; the word said again trails copies; "gold" is gold.
+        var refrain = scenes.Where(s => s.Line == 0).ToList();
+        if (refrain.Count > 0) Assert.Contains(refrain[0].Words, w => w.Effect == WordEffect.Fire);
+        Assert.All(scenes.Where(s => s.Line == 6), s => Assert.Equal(WordEffect.Shout, s.Words[0].Effect));
+        Assert.All(scenes.Where(s => s.Line == 5), s =>
+        {
+            Assert.Contains(s.Words, w => w.Effect == WordEffect.Echo || w.Effect == WordEffect.Streak);
+            Assert.NotNull(s.Words[^1].Tint);
+        });
+        // A refrain always looks the same.
+        var again = DirectTwists(StylePack.Poster).Scenes.Where(s => s.Line is 0 or 4 or 7).ToList();
+        Assert.All(again, s => Assert.Equal(again[0].Words.Select(w => (w.Effect, w.Type, w.Symbol)), s.Words.Select(w => (w.Effect, w.Type, w.Symbol))));
+
+        // A quiet look leaves the rough ones out.
+        Assert.DoesNotContain(DirectTwists(StylePack.Editorial).Scenes.SelectMany(s => s.Words), w => w.Effect is WordEffect.Shatter or WordEffect.Shout or WordEffect.Streak);
+        // Without the switch that shows everything, some lines stay plain.
+        Assert.Contains(Enumerable.Range(1, 12).SelectMany(seed => DirectTwists(StylePack.Poster, (ulong)seed, every: false).Scenes).Where(s => s.Line is 1 or 3),
+            s => s.Words.All(w => w.Effect == WordEffect.None));
+    }
+
+    [Fact]
+    public void Backing_vocals_go_behind_the_line()
+    {
+        var measurer = new FixedWidth();
+        foreach (var style in StylePack.All)
+        {
+            var scene = DirectTwists(style).Scenes.First(s => s.Line == 2);
+            var places = SceneLayout.Layout(scene, 1330, 840, measurer);
+            for (int i = 0; i < places.Length; i++)
+            {
+                Assert.Equal(scene.Words[i].Flags.HasFlag(WordFlags.Backing), places[i].Behind);
+                var box = places[i].Bounds(0.7f);
+                Assert.True(box.Left >= 0 && box.Right <= 1330 && box.Top >= 0 && box.Bottom <= 840, $"{style.Name} {scene.Template} \"{scene.Words[i].Text}\"");
+            }
+            Assert.Equal(2, places.Count(p => p.Behind));
+            // Before it is sung an echo is not there; it comes, and has died away again two seconds on.
+            int echo = Array.FindIndex(places, p => p.Behind);
+            double sung = scene.Words[echo].Start;
+            Assert.Equal(0, Motion.Pose(scene, echo, places[echo], sung - 0.1, 0).Alpha);
+            if (scene.End > sung + 0.5) Assert.True(Motion.Pose(scene, echo, places[echo], sung + 0.4, 0).Alpha > 0.5f);
+        }
+    }
+
+    [Fact]
+    public void A_refrain_floods_the_stage_and_scenes_arrive_the_way_the_last_one_left()
+    {
+        var timeline = DirectTwists(StylePack.Grotesk);
+        Assert.Equal(Symbol.Heart, timeline.Backdrop);
+        var refrain = timeline.Scenes.First(s => s.Line == 0);
+        Assert.Equal(1, timeline.Flood((refrain.Start + refrain.End) / 2));
+        Assert.Equal(0, timeline.Flood(timeline.Scenes.First(s => s.Line == 1).End - 0.1));
+
+        var seen = new HashSet<SceneExit>();
+        foreach (var style in StylePack.All)
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var scenes = DirectTwists(style, seed).Scenes;
+            for (int i = 0; i < scenes.Length; i++)
+            {
+                var scene = scenes[i];
+                seen.Add(scene.Exit);
+                Assert.True(scene.Exit == SceneExit.Fade || style.Exits.Contains(scene.Exit));
+                if (i > 0 && scene.Line >= 0 && scenes[i - 1].Line >= 0 && scene.Start - scenes[i - 1].End < 0.05) Assert.Equal(scenes[i - 1].Exit, scene.Enter);
+                // Standing, a scene is untouched by how it came or will go.
+                double middle = (scene.Start + scene.End) / 2;
+                if (scene.End - scene.Start > 1.2) Assert.Equal(new TransitionPose(0, 1, 1, 0, 1), Motion.Transition(scene, middle));
+                Assert.InRange(Motion.Transition(scene, scene.End - 0.01).Scale, 0.5f, 2f);
+            }
+            Assert.All(DirectTwists(style, seed, calm: true).Scenes, s => { Assert.Equal(SceneExit.Fade, s.Exit); Assert.True(double.IsNaN(s.Hit)); });
+        }
+        Assert.True(seen.Count >= 6, $"only {string.Join(", ", seen)}");
+        // The title is sung in the refrain: the camera answers.
+        Assert.False(double.IsNaN(refrain.Hit));
+    }
+
+    private static IEnumerable<Scene> ScenesOf(Template template) =>
+        Enumerable.Range(1, 40).SelectMany(seed => Direct((ulong)seed, StylePack.Heavy).Scenes).Where(s => s.Template == template);
+
+    [Fact]
+    public void A_spine_turns_one_word_on_its_side_next_to_the_block()
+    {
+        var measurer = new FixedWidth();
+        int seen = 0;
+        foreach (var scene in ScenesOf(Template.Spine))
+        {
+            seen++;
+            var places = SceneLayout.Layout(scene, 1330, 840, measurer);
+            var turned = Enumerable.Range(0, places.Length).Where(i => places[i].Rotation != 0).ToList();
+            int only = Assert.Single(turned);
+            Assert.Equal(-90, places[only].Rotation);
+            // The line still reads from left to right: a first word stands left of the block, a last word right.
+            Assert.True(only == 0 || only == places.Length - 1);
+            var spine = places[only].Bounds(0.7f);
+            Assert.True(spine.Bottom - spine.Top > spine.Right - spine.Left, "the turned word is taller than wide");
+            for (int i = 0; i < places.Length; i++)
+            {
+                if (i == only) continue;
+                var box = places[i].Bounds(0.7f);
+                Assert.True(only == 0 ? box.Left >= spine.Right : box.Right <= spine.Left, $"\"{scene.Words[i].Text}\" overlaps the turned word");
+            }
+        }
+        Assert.True(seen > 0);
+    }
+
+    [Fact]
+    public void Pillars_stand_side_by_side_without_touching()
+    {
+        var measurer = new FixedWidth();
+        int seen = 0;
+        foreach (var scene in ScenesOf(Template.Pillars))
+        {
+            seen++;
+            Assert.InRange(scene.Words.Length, 2, 4);
+            var places = SceneLayout.Layout(scene, 1330, 840, measurer);
+            float foot = places[0].Bounds(0.7f).Bottom;
+            for (int i = 0; i < places.Length; i++)
+            {
+                Assert.Equal(-90, places[i].Rotation);
+                var box = places[i].Bounds(0.7f);
+                Assert.Equal(foot, box.Bottom, 0.5f);
+                if (i > 0) Assert.True(box.Left > places[i - 1].Bounds(0.7f).Right);
+            }
+        }
+        Assert.True(seen > 0);
+    }
+
+    [Fact]
+    public void The_camera_moves_once_when_a_new_part_of_the_song_opens()
+    {
+        var scenes = Direct().Scenes.Where(s => s.Line >= 0).ToList();
+        // The first line opens the song; the line that comes back is a chorus, a part of its own each time.
+        Assert.NotEqual(CameraMove.None, scenes[0].Move);
+        Assert.Equal(scenes[0].Move, scenes.First(s => s.Line == 5).Move);
+        Assert.Contains(scenes, s => s.Move == CameraMove.None);
+
+        foreach (var scene in scenes.Where(s => s.Move != CameraMove.None))
+        {
+            var opening = Motion.Camera(scene, scene.Start, 0);
+            var arrived = Motion.Camera(scene, scene.Start + Motion.MoveLength, 0);
+            Assert.True(Math.Abs(opening.Scale - 1) > 0.05f || Math.Abs(opening.Dx) > 0.03f, $"{scene.Move} does not move");
+            // Arrived: only the slow drift of every scene is left.
+            Assert.Equal(0, arrived.Dx);
+            Assert.InRange(arrived.Scale, 1f, 1.04f);
+            // Never far: the words stay readable while it travels.
+            Assert.InRange(opening.Scale, 0.85f, 1.15f);
+            Assert.InRange(opening.Dx, -0.08f, 0.08f);
+        }
     }
 
     [Fact]

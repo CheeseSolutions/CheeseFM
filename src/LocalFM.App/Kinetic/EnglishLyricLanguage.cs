@@ -32,6 +32,66 @@ public sealed class EnglishLyricLanguage : ILyricLanguage
         (LyricMood.Cold, "cold ice frozen freeze freezing snow winter frost chill shiver numb"),
         (LyricMood.Party, "party dance dancing club tonight drink drinking bass beat floor dj rock roll loud music sing singing"));
 
+    private static readonly FrozenDictionary<string, WordEffect> Effects = Build(
+        (WordEffect.Fire, "fire flame flames burn burning burned burns blaze ember embers inferno ignite torch hell"),
+        (WordEffect.Frost, "cold ice icy frozen freeze freezing snow winter frost chill shiver numb"),
+        (WordEffect.Rain, "rain raining rains tears cry crying drown drowning storm pour pouring flood"),
+        (WordEffect.Night, "night midnight dark darkness shadow shadows blind"),
+        (WordEffect.Float, "fly flying sky skies high higher wings heaven float floating rise rising"),
+        (WordEffect.Fall, "fall falling fell drop dropped sink sinking crash"),
+        (WordEffect.Shatter, "break breaking broken shatter shattered torn crack cracked destroy smash wreck"),
+        (WordEffect.Heartbeat, "heart hearts heartbeat love loved lover alive"),
+        (WordEffect.Streak, "run running ride riding drive driving fast race rush speed highway"),
+        (WordEffect.Whisper, "whisper whispers quiet silence silent hush softly"));
+
+    private static readonly FrozenDictionary<string, Symbol> Symbols = Build(
+        (Kinetic.Symbol.Flame, "fire flame flames burn burning"),
+        (Kinetic.Symbol.Heart, "heart hearts love lover"),
+        (Kinetic.Symbol.Star, "star stars"),
+        (Kinetic.Symbol.Moon, "moon moonlight midnight night"),
+        (Kinetic.Symbol.Sun, "sun sunshine sunlight morning dawn"),
+        (Kinetic.Symbol.Drop, "rain tears cry water"),
+        (Kinetic.Symbol.Bolt, "thunder lightning electric shock power"),
+        (Kinetic.Symbol.Skull, "dead death die devil poison grave"),
+        (Kinetic.Symbol.Crown, "king queen crown throne"),
+        (Kinetic.Symbol.Road, "road highway street ride"),
+        (Kinetic.Symbol.Wave, "sea ocean wave waves river"),
+        (Kinetic.Symbol.Eye, "eye eyes see watching"),
+        (Kinetic.Symbol.Bird, "bird birds fly wings free freedom"),
+        (Kinetic.Symbol.Flower, "rose roses flower flowers garden"),
+        (Kinetic.Symbol.Key, "key door lock"),
+        (Kinetic.Symbol.Clock, "time clock hour hours forever"),
+        (Kinetic.Symbol.Mountain, "mountain mountains hill hills"),
+        (Kinetic.Symbol.Cloud, "cloud clouds sky heaven"),
+        (Kinetic.Symbol.Diamond, "diamond diamonds gold money rich"),
+        (Kinetic.Symbol.Note, "song songs music sing singing melody"));
+
+    private static readonly FrozenDictionary<string, Visuals.Rgb> Colours = new Dictionary<string, Visuals.Rgb>(StringComparer.Ordinal)
+    {
+        ["red"] = new(239, 68, 68), ["blue"] = new(96, 165, 250), ["green"] = new(74, 222, 128), ["gold"] = new(250, 204, 21),
+        ["golden"] = new(250, 204, 21), ["yellow"] = new(253, 224, 71), ["purple"] = new(192, 132, 252), ["pink"] = new(244, 114, 182),
+        ["silver"] = new(203, 213, 225), ["orange"] = new(251, 146, 60), ["white"] = new(255, 255, 255),
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>The first list a word is in wins.</summary>
+    private static FrozenDictionary<string, T> Build<T>(params (T Value, string Words)[] lists) where T : struct
+    {
+        var map = new Dictionary<string, T>(StringComparer.Ordinal);
+        foreach (var (value, words) in lists)
+            foreach (var w in words.Split(' '))
+                map.TryAdd(w, value);
+        return map.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+
+    public WordEffect Effect(ReadOnlySpan<char> word) =>
+        Effects.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(word, out var effect) ? effect : WordEffect.None;
+
+    public Symbol Symbol(ReadOnlySpan<char> word) =>
+        Symbols.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(word, out var symbol) ? symbol : Kinetic.Symbol.None;
+
+    public Visuals.Rgb? Colour(ReadOnlySpan<char> word) =>
+        Colours.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(word, out var colour) ? colour : null;
+
     private static FrozenDictionary<string, LyricMood> Build(params (LyricMood Mood, string Words)[] lists)
     {
         var map = new Dictionary<string, LyricMood>(StringComparer.Ordinal);

@@ -39,6 +39,15 @@ kin narrow-np-Lyrics-panel "Line Timed" LOCALFM_SNAPSHOT_KINETIC_AT=18 LOCALFM_S
 for look in Poster Heavy Grotesk Marquee Editorial Marker Terminal Soft; do
   kin "np-Lyrics-$look" "Word Timed" LOCALFM_SNAPSHOT_KINETIC_AT=26 LOCALFM_KINETIC_STYLE=$look
 done
+# The arrangements that turn words on their side, each forced onto a line that suits it.
+kin np-Lyrics-Spine   "Word Timed" LOCALFM_SNAPSHOT_KINETIC_AT=27.2 LOCALFM_KINETIC_STYLE=Poster LOCALFM_KINETIC_TEMPLATE=Spine
+kin np-Lyrics-Pillars "Line Timed" LOCALFM_SNAPSHOT_KINETIC_AT=6.5 LOCALFM_KINETIC_STYLE=Heavy LOCALFM_KINETIC_TEMPLATE=Pillars
+# The twists (song "Heart of Fire" from make-kinetic-songs.py, which prints its line times): a word acting out
+# what it means, the refrain's flood and picture, backing vocals behind the line. _TWISTS=1 gives every line its twist.
+fx() { local name=$1 at=$2 look=$3; shift 3; kin "np-Lyrics-fx-$name" "Effects" LOCALFM_SNAPSHOT_KINETIC_AT=$at LOCALFM_KINETIC_STYLE=$look LOCALFM_KINETIC_TWISTS=1 "$@"; }
+fx fire 2.5 Poster;   fx frost 5.85 Marquee LOCALFM_KINETIC_TEMPLATE=Stack;  fx rain 8.8 Marquee;  fx night 12.0 Poster
+fx fly 15.1 Heavy;    fx fall 16.75 Editorial;  fx broken 23.5 Heavy;  fx run 25.2 Poster LOCALFM_KINETIC_TEMPLATE=Stack
+fx whisper 28.5 Soft; fx shout 30.25 Heavy;     fx echo 35.7 Marker;   fx terminal 20.0 Terminal
 shot lyrics       LOCALFM_SNAPSHOT_PAGE=albums LOCALFM_SNAPSHOT_PLAY=1 LOCALFM_SNAPSHOT_LYRICS=1 LOCALFM_SNAPSHOT_WAIT=4000
 shot mini         LOCALFM_SNAPSHOT_PAGE=mini LOCALFM_SNAPSHOT_PLAY=1
 # Smallest allowed window (MinWidth 820 x MinHeight 520): truncation, wrapping, overlap.

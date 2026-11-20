@@ -10,7 +10,7 @@ namespace LocalFM.App.Kinetic;
 public sealed class TrackFeatures
 {
     /// <summary>Bump when the analysis changes, so older cache files are ignored.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
     private const uint Magic = 0x464B464C; // "LFKF"
 
     /// <summary>Length of the audio in seconds.</summary>
@@ -55,6 +55,9 @@ public sealed class TrackFeatures
     public ushort[] OnsetVocal { get; init; } = [];
     /// <summary>Level of sustained centre sound in the voice range: high while someone sings. Fine.</summary>
     public ushort[] Vocal { get; init; } = [];
+    /// <summary>How much sound of any kind the middle of the stereo image carries in the voice range, on a
+    /// linear scale (1 = the track's loudest). Rises when the singer comes in. Fine.</summary>
+    public ushort[] CentreLevel { get; init; } = [];
 
     public float Slow(byte[] curve, double seconds) => Sample(curve, seconds / SlowStep, 255f);
     public float Fast(ushort[] curve, double seconds) => Sample(curve, seconds / FastStep, 65535f);
@@ -108,7 +111,7 @@ public sealed class TrackFeatures
         w.Write(Key); w.Write(Major); w.Write(KeyConfidence);
         w.Write(LoudnessDb); w.Write(DynamicRangeDb);
         foreach (var c in (ReadOnlySpan<byte[]>)[Rms, Kick, Brightness, OnsetFull]) { w.Write(c.Length); w.Write(c); }
-        foreach (var c in (ReadOnlySpan<ushort[]>)[OnsetVocal, Vocal])
+        foreach (var c in (ReadOnlySpan<ushort[]>)[OnsetVocal, Vocal, CentreLevel])
         {
             w.Write(c.Length);
             w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(c.AsSpan()));
@@ -148,7 +151,7 @@ public sealed class TrackFeatures
                 Beats = beats, DownbeatPhase = phase, DownbeatConfidence = phaseConfidence, Key = key, Major = major,
                 KeyConfidence = keyConfidence, LoudnessDb = loudness, DynamicRangeDb = range,
                 Rms = Bytes(), Kick = Bytes(), Brightness = Bytes(), OnsetFull = Bytes(),
-                OnsetVocal = Shorts(), Vocal = Shorts(),
+                OnsetVocal = Shorts(), Vocal = Shorts(), CentreLevel = Shorts(),
             };
         }
         catch (Exception e) when (e is IOException or InvalidDataException or EndOfStreamException or OverflowException)

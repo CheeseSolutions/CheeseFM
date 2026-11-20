@@ -28,6 +28,8 @@ public static class TrackAnalyzer
     internal const double OnsetBias = 0.0;
 
     private const double VoiceLowHz = 200, VoiceHighHz = 4000;
+    private const double VoiceLevelLowHz = 150, VoiceLevelHighHz = 5000;
+    private const int VoiceBands = 24;
 
     public static TrackFeatures Analyze(string path, double? tagBpm, CancellationToken ct)
     {
@@ -69,19 +71,22 @@ public static class TrackAnalyzer
         float beatConfidence = beats.Length >= 8 ? Math.Clamp(pulse / 0.3f, 0, 1) : 0;
         ct.ThrowIfCancellationRequested();
 
-        // NOTE, to be improved: this "where is the voice" detector is not good enough yet to time single
-        // words. Measured on 28 line-timed rock tracks (KineticCli probe / eval --held-out, November 2026):
-        // the sung-start curve is only about 1.25x its background level where lines are known to start, and
-        // words placed from it are a median 0.5 s off. Guitars, bass and snare share the centre and the voice
-        // range with the singer. Until this improves, WordAligner does not use it for line-timed lyrics
-        // (AlignOptions.UseAudioForLineTimed). Judge any change here with those two commands first.
+        // NOTE, to be improved: these "where is the voice" curves are still too weak to time single words.
+        // Measured on 18 line-timed rock tracks (KineticCli probe, November 2026, with each sheet moved by
+        // the shift WordAligner finds): the sung-start curve is 1.75x as high at line starts as just before
+        // them and 1.37x as high as inside the line. Guitars, bass and snare share the centre and the voice
+        // range with the singer. There are no word-timed lyrics for real music to measure against yet, so
+        // WordAligner does not use the curve for line-timed lyrics (AlignOptions.UseAudioForLineTimed).
+        // Judge any change here with the probe first. Tried and not better on that measure: log or square
+        // root compression, a harmonic/percussive split, removing what repeats bar after bar or what sounds
+        // like other moments of the track (REPET), and shorter swells.
         //
-        // The voice: sound in the middle of the stereo image, in the voice range, that holds a pitch and is
-        // not part of what the band repeats bar after bar.
+        // The voice level: sound in the middle of the stereo image, in the voice range, that holds a pitch
+        // and is not part of what the band repeats bar after bar.
         // Drums are short and wide in frequency, so a median along time keeps notes and drops hits.
         int lowBand = spectra.BandOf(VoiceLowHz), highBand = spectra.BandOf(VoiceHighHz);
         int voiceBands = highBand - lowBand;
-        var fresh = NonRepeating(centre, frames, beats, lowBand, voiceBands);
+        var fresh = NonRepeating(centre, frames, beats, lowBand, voiceBands, MelBands);
         var harmonic = new float[frames * voiceBands];
         Span<float> window = stackalloc float[17];
         for (int b = lowBand; b < highBand; b++)
@@ -99,11 +104,6 @@ public static class TrackAnalyzer
             }
             ct.ThrowIfCancellationRequested();
         }
-        // A sung syllable is the voice swelling over several hundredths of a second, in whichever bands its
-        // pitch and vowel put it. Quick band-by-band changes are mostly picked strings; so the bands are
-        // compared 50 ms apart, after a little smoothing along time.
-        const int swell = 5;
-        var onsetVocal = new float[frames];
         var vocal = new float[frames];
         for (int k = 0; k < frames; k++)
         {
@@ -111,19 +111,31 @@ public static class TrackAnalyzer
             for (int b = 0; b < voiceBands; b++) level += harmonic[k * voiceBands + b];
             vocal[k] = level;
         }
+        Smooth(vocal, 5);
+
+        // A sung syllable is the centre swelling over about a tenth of a second, in whichever bands its pitch
+        // and vowel put it: each band is smoothed and compared 100 ms apart. On a linear scale, so that the
+        // loudest thing in the centre (usually the singer) counts most; compressing lets quiet picked strings
+        // and reverb count as much as the voice.
+        const int swell = 10;
+        var linear = CollectionsMarshal.AsSpan(spectra.CentreLinear);
+        var onsetVocal = new float[frames];
         var band = new float[frames];
-        for (int b = 0; b < voiceBands; b++)
+        for (int b = 0; b < VoiceBands; b++)
         {
-            for (int k = 0; k < frames; k++) band[k] = harmonic[k * voiceBands + b];
-            Smooth(band, 5);
+            for (int k = 0; k < frames; k++) band[k] = linear[k * VoiceBands + b];
+            Smooth(band, 9);
             for (int k = swell; k < frames; k++) onsetVocal[k - swell / 2] += MathF.Max(0, band[k] - band[k - swell]);
         }
         RemoveLocalMean(onsetVocal, 51);
-        Smooth(vocal, 5);
 
         var power = spectra.Power.ToArray();
         var kick = spectra.Kick.ToArray();
         var bright = spectra.Bright.ToArray();
+        // Not compressed and not filtered: how much sound the middle of the stereo image carries in the voice
+        // range. Too blunt to find syllables, but when a singer comes back in after a pause this rises more
+        // reliably than anything finer, which is what finding a sheet's shift needs.
+        var centreLevel = spectra.Voice.ToArray();
         float medianPower = Percentile(power, 0.5), loud = Percentile(power, 0.9), quiet = Percentile(power, 0.1);
 
         // Bar start: of every four beats, the one where the kick is usually strongest.
@@ -150,6 +162,7 @@ public static class TrackAnalyzer
         Normalize(onsetFull, 0.995);
         Normalize(onsetVocal, 0.995);
         Normalize(vocal, 0.99);
+        Normalize(centreLevel, 0.995);
 
         return new TrackFeatures
         {
@@ -172,6 +185,7 @@ public static class TrackAnalyzer
             OnsetFull = Coarse(onsetFull, peak: true),
             OnsetVocal = Fine(onsetVocal),
             Vocal = Fine(vocal),
+            CentreLevel = Fine(centreLevel),
         };
     }
 
@@ -183,7 +197,7 @@ public static class TrackAnalyzer
     /// in several bars. So for every moment, look at the same place in the three bars before and after: what
     /// most of them share is backing, and only what rises above it is kept. Without a beat nothing is removed.
     /// </summary>
-    private static float[] NonRepeating(ReadOnlySpan<float> centre, int frames, float[] beats, int lowBand, int voiceBands)
+    private static float[] NonRepeating(ReadOnlySpan<float> centre, int frames, float[] beats, int lowBand, int voiceBands, int stride)
     {
         var result = new float[frames * voiceBands];
         bool repeats = beats.Length >= 16;
@@ -208,10 +222,10 @@ public static class TrackAnalyzer
             }
             for (int b = 0; b < voiceBands; b++)
             {
-                float own = centre[k * MelBands + lowBand + b];
+                float own = centre[k * stride + lowBand + b];
                 if (count < 2) { result[k * voiceBands + b] = own; continue; }
                 values[0] = own;
-                for (int i = 0; i < count; i++) values[i + 1] = centre[twins[i] * MelBands + lowBand + b];
+                for (int i = 0; i < count; i++) values[i + 1] = centre[twins[i] * stride + lowBand + b];
                 var all = values[..(count + 1)];
                 all.Sort();
                 result[k * voiceBands + b] = MathF.Max(0, own - all[count / 2]);
@@ -234,7 +248,10 @@ public static class TrackAnalyzer
 
         /// <summary>Band levels of the whole mix and of its stereo centre, MelBands per frame.</summary>
         public readonly List<float> Full = [], Centre = [];
-        public readonly List<float> Power = [], Kick = [], Bright = [];
+        /// <summary>The stereo centre in the voice range, not compressed: VoiceBands per frame.</summary>
+        public readonly List<float> CentreLinear = [];
+        private readonly int[] _voiceBand = new int[Bins];
+        public readonly List<float> Power = [], Kick = [], Bright = [], Voice = [];
         public readonly double[] Chroma = new double[12];
         public int Frames => Power.Count;
 
@@ -262,6 +279,9 @@ public static class TrackAnalyzer
             for (int k = 0; k < Bins; k++)
             {
                 double hz = k * (double)Rate / N;
+                // Bands of equal width in pitch.
+                _voiceBand[k] = hz is >= VoiceLevelLowHz and < VoiceLevelHighHz
+                    ? Math.Min(VoiceBands - 1, (int)(VoiceBands * Math.Log(hz / VoiceLevelLowHz) / Math.Log(VoiceLevelHighHz / VoiceLevelLowHz))) : -1;
                 _pitchClass[k] = hz is < 65 or > 2000 ? -1 : ((int)Math.Round(12 * Math.Log2(hz / 440) + 69) % 12 + 12) % 12;
             }
         }
@@ -309,7 +329,8 @@ public static class TrackAnalyzer
             _fft.Forward(_windowed, _reR, _imR);
 
             const float scale = 1f / (N / 4); // a full-scale sine reads 1
-            float power = 0, kick = 0, weighted = 0, plain = 0;
+            float power = 0, kick = 0, weighted = 0, plain = 0, voice = 0;
+            Span<float> bands = stackalloc float[VoiceBands];
             for (int k = 0; k < Bins; k++)
             {
                 float lr = _reL[k], li = _imL[k], rr = _reR[k], ri = _imR[k];
@@ -325,6 +346,7 @@ public static class TrackAnalyzer
                 double hz = k * (double)Rate / N;
                 float sq = mag * mag;
                 if (hz >= 60) power += sq;
+                if (_voiceBand[k] >= 0) { voice += _mid[k]; bands[_voiceBand[k]] += _mid[k]; }
                 if (hz is >= 40 and <= 120) kick += sq;
                 if (hz >= 100) { weighted += (float)hz * mag; plain += mag; }
                 if (_pitchClass[k] >= 0) Chroma[_pitchClass[k]] += mag;
@@ -343,6 +365,8 @@ public static class TrackAnalyzer
             }
             Power.Add(power / 3); // mean square of the signal (Hann window, half spectrum)
             Kick.Add(MathF.Sqrt(kick));
+            Voice.Add(voice);
+            foreach (float v in bands) CentreLinear.Add(v);
             float centroid = plain > 1e-6f ? weighted / plain : 300;
             Bright.Add(Math.Clamp(MathF.Log2(centroid / 300) / MathF.Log2(6000f / 300), 0, 1));
         }

@@ -62,11 +62,36 @@ public sealed record AlignOptions
     public bool UseAudioForLineTimed { get; init; }
     /// <summary>Lines scoring below this are animated as a whole.</summary>
     public double Gate { get; init; } = 0.45;
+    /// <summary>
+    /// Whether a sheet timed by line is checked against the audio for being early or late throughout, and
+    /// moved. Measured on real rock tracks (November 2026) most sheets are off by a constant 0.1 to 0.8 s,
+    /// usually early.
+    /// </summary>
+    public bool FindSheetShift { get; init; } = true;
     /// <summary>The largest whole-sheet shift looked for, seconds.</summary>
-    public double MaxOffset { get; init; } = 0.8;
-    /// <summary>How far the best shift must stand out from the others (in spreads) to be believed. Moving a
-    /// whole sheet by mistake is the worst error there is, so this is strict.</summary>
-    public double OffsetClarity { get; init; } = 6;
+    public double MaxOffset { get; init; } = 1.2;
+    /// <summary>How close (seconds) the separate estimates of the shift must be to count as agreeing.</summary>
+    public double OffsetAgreement { get; init; } = 0.12;
+    /// <summary>How far above chance (in standard deviations) the number of lines that start where the voice
+    /// clearly comes in must be, once shifted. Keeps a sheet with few lines, or a track without a clear voice,
+    /// where it is.</summary>
+    public double OffsetSigmas { get; init; } = 2.5;
+    /// <summary>The sheet's shift when it is already known: the search is skipped.</summary>
+    public double? SheetShift { get; init; }
+    /// <summary>
+    /// Whether single lines are then moved onto the place where the voice comes in, when that place is
+    /// clear (sheets are tapped by hand, a tenth or two off from line to line). Only for a sheet whose shift
+    /// could be established. Off: measured on real rock tracks (KineticCli probe --lines, November 2026) the
+    /// rule moves 22% of the lines, but it also fires at 10% of moments that are no line start at all, so
+    /// too many of its moves would be onto something that only happens to be there.
+    /// </summary>
+    public bool CorrectLines { get; init; }
+    /// <summary>The furthest (seconds) a single line is moved.</summary>
+    public double LineWindow { get; init; } = 0.3;
+    /// <summary>The level is compared over this long (seconds) before and after to find the voice coming in.</summary>
+    public double LineSpan { get; init; } = 0.15;
+    /// <summary>How many times larger the rise must be than any other rise around the line start.</summary>
+    public double LineClarity { get; init; } = 2;
     /// <summary>Word-timed lyrics are only nudged, by at most this.</summary>
     public double SnapWindow { get; init; } = 0.06;
     /// <summary>No word is sung faster than this per syllable.</summary>
@@ -85,6 +110,8 @@ public static class WordAligner
         public int Index;
         public string Text = "";
         public double Time, Limit;
+        /// <summary>Seconds this line alone is moved, on top of the whole sheet's shift.</summary>
+        public double Nudge;
         public bool Real;
         public IReadOnlyList<WordTiming> Given = [];
         public LyricToken[] Tokens = [];
@@ -143,7 +170,9 @@ public static class WordAligner
             var strength = new float[n];
             var found = new bool[n];
             float confidence;
-            for (int w = 0; w < n; w++) { start[w] = line.Given[w].Start.TotalSeconds; end[w] = line.Given[w].End.TotalSeconds; }
+            // A sheet found to be early or late moves as a whole, also when its words are not timed from the audio.
+            double moved = audio is not null && !line.Real ? audio.Offset + line.Nudge : 0;
+            for (int w = 0; w < n; w++) { start[w] = line.Given[w].Start.TotalSeconds + moved; end[w] = line.Given[w].End.TotalSeconds + moved; }
 
             bool timedFromAudio = audio is not null && !line.Real && o.UseAudioForLineTimed;
             if (audio is null) confidence = line.Real ? 1 : 0;
@@ -219,7 +248,10 @@ public static class WordAligner
             _vocal = features.Vocal;
 
             var plain = lines.Where(l => !l.Real).ToList();
-            Offset = options.UseAudioForLineTimed && plain.Count >= 8 ? FindOffset(plain) : 0;
+            bool established = false;
+            if (options.SheetShift is { } known) (Offset, established) = (known, true);
+            else if (options.FindSheetShift && plain.Count >= 8) (Offset, established) = FindOffset(plain);
+            if (established && options.CorrectLines) CorrectLines(plain);
 
             // The moments right after a line's time stamp are known singing: they say how strong a sung start
             // and how loud the voice are in this particular mix.
@@ -227,7 +259,7 @@ public static class WordAligner
             var levels = new List<float>();
             foreach (var l in lines)
             {
-                double t = l.Time + (l.Real ? 0 : Offset);
+                double t = l.Time + (l.Real ? 0 : Offset + l.Nudge);
                 onsets.Add(Max(_onset, t - 0.1, t + 0.25));
                 levels.Add(Mean(_vocal, t + 0.05, t + 0.45));
             }
@@ -242,7 +274,7 @@ public static class WordAligner
             var paces = new List<float>();
             foreach (var l in plain)
             {
-                double start = l.Time + Offset;
+                double start = l.Time + Offset + l.Nudge;
                 double sung = SungEnd(start, l.Limit + Offset) - start;
                 if (l.TotalSyllables > 0 && sung > 0.2) paces.Add((float)(sung / l.TotalSyllables));
             }
@@ -278,42 +310,170 @@ public static class WordAligner
         }
 
         /// <summary>
-        /// Lyric sheets are often a little early or late throughout (tapped by hand, or made for another
-        /// release). Tries every shift and keeps the one where the most lines start on a sung start, but only
-        /// when it clearly stands out from the other shifts.
+        /// Lyric sheets are often early or late throughout (tapped by hand, written to be read ahead, or made
+        /// for another release). A line start is the voice coming back in, so the level of the stereo centre
+        /// should rise there. The shift is estimated four ways (the rise measured over 0.4 s and over 0.7 s;
+        /// for each, the shift where the rise is largest on average, and the shift where the most lines sit
+        /// on the clearest rise around them) and is only believed when at least three agree. Moving a whole
+        /// sheet by mistake is the worst error there is.
         /// </summary>
-        private double FindOffset(List<Line> lines)
+        private (double Shift, bool Established) FindOffset(List<Line> lines)
         {
-            int steps = (int)Math.Round(_o.MaxOffset / _dt);
-            var scores = new float[steps * 2 + 1];
-            for (int s = -steps; s <= steps; s++)
+            var level = _f.CentreLevel;
+            if (level.Length == 0) return (0, false);
+            int reach = (int)Math.Round(_o.MaxOffset / _dt), shifts = 2 * reach + 1;
+            var starts = new List<int>();
+            foreach (var l in lines)
             {
-                float sum = 0;
-                foreach (var l in lines)
-                {
-                    double t = l.Time + s * _dt;
-                    sum += Max(_onset, t - 3 * _dt, t + 3 * _dt);
-                }
-                scores[s + steps] = sum;
+                int k = (int)Math.Round(l.Time / _dt);
+                if (k - reach >= 0 && k + reach < level.Length) starts.Add(k);
             }
-            var sorted = (float[])scores.Clone();
-            Array.Sort(sorted);
-            float median = sorted[sorted.Length / 2];
-            var deviations = sorted.Select(v => Math.Abs(v - median)).ToArray();
-            Array.Sort(deviations);
-            float spread = 1.4826f * deviations[deviations.Length / 2] + 1e-6f;
+            if (starts.Count < 8) return (0, false);
 
-            int best = 0;
-            float bestScore = float.MinValue;
-            for (int s = -steps; s <= steps; s++)
+            Span<double> estimates = stackalloc double[4];
+            int count = 0;
+            double most = 0;
+            var average = new double[shifts];
+            var hits = new double[shifts];
+            int window = (int)Math.Round(1 / _dt), near = (int)Math.Round(0.1 / _dt);
+            foreach (double seconds in (ReadOnlySpan<double>)[0.4, 0.7])
             {
-                // Prefer the smaller shift when two are about as good.
-                float score = (scores[s + steps] - median) * (1 - 0.2f * Math.Abs(s) / steps);
-                if (score > bestScore) { bestScore = score; best = s; }
+                var rise = Rise(level, Math.Max(1, (int)Math.Round(seconds / _dt)));
+                var clearest = Clearest(rise, window, near);
+                Array.Clear(average);
+                Array.Clear(hits);
+                foreach (int k in starts)
+                {
+                    for (int s = 0; s < shifts; s++)
+                    {
+                        average[s] += rise[k + s - reach];
+                        if (clearest[k + s - reach]) hits[s]++;
+                    }
+                }
+                estimates[count++] = (Top(average, 2) - reach) * _dt;
+                // Every shift within "near" of the right one counts the same lines: take the middle of them.
+                int byHits = Top(hits, near);
+                estimates[count++] = (byHits - reach) * _dt;
+                most = Math.Max(most, hits[byHits]);
             }
-            double shift = best * _dt;
-            bool clear = (scores[best + steps] - median) / spread >= _o.OffsetClarity && scores[best + steps] > scores[steps] * 1.1f;
-            return clear && Math.Abs(shift) >= 0.04 ? shift : 0;
+            // By chance a line sits on the clearest rise around it this often.
+            double chance = (2.0 * near + 1) / (2 * window + 1), expected = starts.Count * chance;
+            if (most < expected + _o.OffsetSigmas * Math.Sqrt(expected * (1 - chance))) return (0, false);
+
+            // The largest group of estimates that agree, and its middle.
+            Span<double> group = stackalloc double[4];
+            double shift = 0;
+            int agreeing = 0;
+            for (int i = 0; i < count; i++)
+            {
+                int n = 0;
+                for (int j = 0; j < count; j++) if (Math.Abs(estimates[j] - estimates[i]) <= _o.OffsetAgreement) group[n++] = estimates[j];
+                if (n <= agreeing) continue;
+                group[..n].Sort();
+                agreeing = n;
+                shift = n % 2 == 1 ? group[n / 2] : (group[n / 2 - 1] + group[n / 2]) / 2;
+            }
+            // A sheet is never tapped more exactly than a few hundredths: a shift that small is noise.
+            if (agreeing < 3) return (0, false);
+            return (Math.Abs(shift) >= 0.06 ? shift : 0, true);
+        }
+
+        /// <summary>
+        /// Moves single lines onto the moment the voice comes in, where one such moment stands clear of
+        /// everything else around the line's start. A line without one stays where the sheet has it.
+        /// </summary>
+        private void CorrectLines(List<Line> lines)
+        {
+            var level = _f.CentreLevel;
+            if (level.Length == 0) return;
+            var rise = Rise(level, Math.Max(1, (int)Math.Round(_o.LineSpan / _dt)));
+            int window = (int)Math.Round(_o.LineWindow / _dt), wide = 2 * window, guard = (int)Math.Round(0.12 / _dt);
+
+            // How much the level usually rises at a line start on this track.
+            var usual = new List<float>();
+            foreach (var l in lines)
+            {
+                int k = (int)Math.Round((l.Time + Offset) / _dt);
+                if (k - wide < 0 || k + wide >= rise.Length) continue;
+                float top = 0;
+                for (int i = k - window; i <= k + window; i++) top = Math.Max(top, rise[i]);
+                usual.Add(top);
+            }
+            if (usual.Count < 8) return;
+            float floor = 0.5f * Median(usual);
+
+            double last = double.MinValue;
+            foreach (var l in lines)
+            {
+                double t = l.Time + Offset;
+                int k = (int)Math.Round(t / _dt);
+                if (k - wide >= 0 && k + wide < rise.Length)
+                {
+                    int best = k - window;
+                    for (int i = k - window; i <= k + window; i++) if (rise[i] > rise[best]) best = i;
+                    // Largest at the very edge: the rise belongs to something outside the window.
+                    bool clear = best > k - window && best < k + window && rise[best] >= floor && rise[best] > 0;
+                    if (clear)
+                    {
+                        float rival = 0;
+                        for (int i = k - wide; i <= k + wide; i++) if (Math.Abs(i - best) > guard) rival = Math.Max(rival, rise[i]);
+                        clear = rise[best] >= _o.LineClarity * rival;
+                    }
+                    double nudged = clear ? (best + TrackAnalyzer.Peak(rise, best)) * _dt : t;
+                    // Lines keep their order and some distance.
+                    if (nudged > last + 0.2 && nudged < l.Limit + Offset - 0.2) l.Nudge = nudged - t;
+                }
+                last = t + l.Nudge;
+            }
+        }
+
+        /// <summary>How much louder the following <paramref name="span"/> frames are than the preceding ones.</summary>
+        private static float[] Rise(ushort[] level, int span)
+        {
+            int n = level.Length;
+            var prefix = new long[n + 1];
+            for (int i = 0; i < n; i++) prefix[i + 1] = prefix[i] + level[i];
+            var rise = new float[n];
+            for (int k = span; k + span <= n; k++)
+                rise[k] = Math.Max(0, (prefix[k + span] - prefix[k]) - (prefix[k] - prefix[k - span])) / (65535f * span);
+            return rise;
+        }
+
+        /// <summary>For each frame: whether the largest value within <paramref name="window"/> frames of it
+        /// lies within <paramref name="near"/> frames.</summary>
+        private static bool[] Clearest(float[] curve, int window, int near)
+        {
+            int n = curve.Length;
+            var result = new bool[n];
+            // The position of the maximum of a sliding window, kept in a queue of candidates.
+            var queue = new int[n];
+            int head = 0, tail = 0, next = 0;
+            for (int k = 0; k < n; k++)
+            {
+                for (int end = Math.Min(n - 1, k + window); next <= end; next++)
+                {
+                    while (tail > head && curve[queue[tail - 1]] < curve[next]) tail--;
+                    queue[tail++] = next;
+                }
+                while (queue[head] < k - window) head++;
+                int top = queue[head];
+                result[k] = curve[top] > 0 && Math.Abs(top - k) <= near;
+            }
+            return result;
+        }
+
+        /// <summary>The index of the largest value after averaging over <paramref name="half"/> neighbours each side.</summary>
+        private static int Top(double[] values, int half)
+        {
+            int best = 0;
+            double top = double.MinValue;
+            for (int i = 0; i < values.Length; i++)
+            {
+                double sum = 0;
+                for (int d = -half; d <= half; d++) if (i + d >= 0 && i + d < values.Length) sum += values[i + d];
+                if (sum > top) { top = sum; best = i; }
+            }
+            return best;
         }
 
         /// <summary>Where the singing that starts at <paramref name="start"/> stops: the last voiced moment
@@ -381,7 +541,7 @@ public static class WordAligner
         public float AlignLine(Line line, double[] start, double[] end, float[] strength, bool[] found)
         {
             int n = start.Length;
-            double begin = line.Time + Offset, limit = Math.Max(begin + 0.2, line.Limit + Offset);
+            double begin = line.Time + Offset + line.Nudge, limit = Math.Max(begin + 0.2, line.Limit + Offset);
             double sungEnd = SungEnd(begin, limit);
             double stop = Math.Clamp(Math.Min(sungEnd, begin + Math.Max(0.5, line.TotalSyllables * Pace * 1.8)), begin + 0.2, limit);
 

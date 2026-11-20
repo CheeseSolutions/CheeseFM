@@ -323,9 +323,7 @@ public class KineticTests
     {
         var (audio, sheet, truth) = Song(shift, lines: 12);
         var features = TrackAnalyzer.Analyze(audio, null, CancellationToken.None);
-        // This song has words 0.3 s apart, so a sheet 0.3 s late still lands on sung notes and the right
-        // shift stands out less than the strict default asks for.
-        var aligned = WordAligner.Align(sheet, features, EnglishLyricLanguage.Instance, options: FromAudio with { OffsetClarity = 3 });
+        var aligned = WordAligner.Align(sheet, features, EnglishLyricLanguage.Instance, options: FromAudio);
 
         Assert.InRange(aligned.Offset, -shift - 0.04, -shift + 0.04);
         int close = 0, total = 0;
@@ -333,6 +331,38 @@ public class KineticTests
             for (int w = 0; w < truth[l].Length; w++, total++)
                 if (Math.Abs(aligned.Lines[l].Words[w].Start - truth[l][w]) < 0.06) close++;
         Assert.True(close >= total * 0.85, $"{close} of {total}\n{Report(aligned, truth)}");
+    }
+
+    [Fact]
+    public void A_shifted_sheet_moves_as_a_whole_when_its_words_are_not_timed_from_the_audio()
+    {
+        var (audio, sheet, truth) = Song(0.45, lines: 12);
+        var features = TrackAnalyzer.Analyze(audio, null, CancellationToken.None);
+        var aligned = WordAligner.Align(sheet, features, EnglishLyricLanguage.Instance);
+
+        Assert.InRange(aligned.Offset, -0.49, -0.41);
+        Assert.All(aligned.Lines, l => Assert.True(l.LineLevel));
+        for (int l = 0; l < truth.Count; l++) Assert.InRange(aligned.Lines[l].Start, truth[l][0] - 0.05, truth[l][0] + 0.05);
+
+        var left = WordAligner.Align(sheet, features, EnglishLyricLanguage.Instance, options: new AlignOptions { FindSheetShift = false });
+        Assert.Equal(0, left.Offset);
+        Assert.Equal(sheet[3].Time!.Value.TotalSeconds, left.Lines[3].Start, 6);
+    }
+
+    [Fact]
+    public void Single_lines_can_be_moved_onto_the_voice_coming_in()
+    {
+        // A sheet tapped unevenly: every line a little early or late in turn.
+        var (audio, sheet, truth) = Song(lines: 12);
+        for (int l = 0; l < sheet.Count; l++)
+            sheet[l] = sheet[l] with { Time = sheet[l].Time!.Value + TimeSpan.FromSeconds(l % 2 == 0 ? -0.12 : 0.1) };
+        var features = TrackAnalyzer.Analyze(audio, null, CancellationToken.None);
+
+        var asTapped = WordAligner.Align(sheet, features, EnglishLyricLanguage.Instance);
+        Assert.Contains(asTapped.Lines, l => Math.Abs(l.Start - truth[l.Index][0]) > 0.09);
+
+        var corrected = WordAligner.Align(sheet, features, EnglishLyricLanguage.Instance, options: new AlignOptions { CorrectLines = true });
+        Assert.All(corrected.Lines, l => Assert.InRange(l.Start, truth[l.Index][0] - 0.05, truth[l.Index][0] + 0.05));
     }
 
     [Fact]

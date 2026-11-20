@@ -367,6 +367,25 @@ public class MetadataTests
         Assert.Equal(42, (int)Lrc.Parse(all[0].Synced!.Content, all[0].Synced!.Format)[0].Time!.Value.TotalSeconds);
         Assert.Equal(1, all[^1].Id);
     }
+
+    [Fact]
+    public async Task Lrclib_timing_that_runs_past_the_end_of_the_song_is_not_used()
+    {
+        using var lib = new TempLibrary();
+        // Filed under this length, but its second line is sung after the file has ended: another version's timing.
+        var fake = new FakeHandler()
+            .OnJson("lrclib.net/api/get", LrclibEntry(1, "Comeblack", 259, 300))
+            .OnJson("lrclib.net/api/search", "[" + string.Join(",", LrclibEntry(1, "Comeblack", 259, 300), LrclibEntry(2, "Acoustica", 259, 42)) + "]");
+        var http = new CachedHttp(lib.Db, new HttpClient(fake));
+        http.SetRateLimit(Lrclib.Provider, TimeSpan.Zero);
+
+        var all = await new Lrclib(http).CandidatesAsync("Scorpions", "The Zoo", "Comeblack", TimeSpan.FromSeconds(259));
+
+        Assert.Equal(2, all[0].Id);
+        Assert.NotNull(all[0].Synced);
+        Assert.Null(all[1].Synced);
+        Assert.NotNull(all[1].Plain);
+    }
 }
 
 [System.Text.Json.Serialization.JsonSerializable(typeof(Dictionary<string, object?>))]

@@ -46,7 +46,10 @@ public sealed class KineticLyrics : Control
     {
         if (_visual is not null || Source is not { } player) return;
         if (ElementComposition.GetElementVisual(this)?.Compositor is not { } compositor) return;
-        _visual = compositor.CreateCustomVisual(new KineticRenderer(player, KineticFonts.LoadData()));
+        // For trying a tier by hand: LOCALFM_KINETIC_QUALITY=Full, Plain or Light. Otherwise the stage decides.
+        KineticQuality? forced = Enum.TryParse(Environment.GetEnvironmentVariable("LOCALFM_KINETIC_QUALITY"), true, out KineticQuality tier)
+            && Enum.IsDefined(tier) ? tier : null;
+        _visual = compositor.CreateCustomVisual(new KineticRenderer(player, KineticFonts.LoadData(), forced));
         ElementComposition.SetElementChildVisual(this, _visual);
         _visual.Size = new Vector(Bounds.Width, Bounds.Height);
         _visual.SendHandlerMessage(new KineticRenderer.Song(Scene));

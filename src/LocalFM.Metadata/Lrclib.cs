@@ -49,7 +49,21 @@ public sealed partial class Lrclib(CachedHttp http)
                     if (!found.Any(f => f.R.Id == r.Id && r.Id != 0)) found.Add((r, false));
                 }
         }
+        // Timing that goes on after the audio has ended was made for another version of the song (LRCLIB files
+        // some of those under the wrong length): the words are still good, the times are not.
+        if (duration is { } length)
+            for (int i = 0; i < found.Count; i++)
+                if (found[i].R.Synced is { } synced && RunsPast(Lrc.Parse(synced.Content, synced.Format), length))
+                    found[i] = (found[i].R with { Synced = null }, found[i].Exact);
         return Rank(found);
+    }
+
+    /// <summary>Whether lyrics have a line timed after the audio has ended (with a few seconds' grace).</summary>
+    public static bool RunsPast(IReadOnlyList<LyricLine> lines, TimeSpan duration)
+    {
+        foreach (var line in lines)
+            if (line.Time is { } time && time > duration + TimeSpan.FromSeconds(3)) return true;
+        return false;
     }
 
     private static List<Result> Rank(List<(Result R, bool Exact)> found)

@@ -8,6 +8,14 @@ namespace LocalFM.App.Kinetic;
 /// </summary>
 public readonly record struct WordPose(float Dx, float Dy, float Scale, float Rotation, float Alpha, float Lit, float Reveal = 1, float Fold = 0);
 
+/// <summary>What a scene's arriving or leaving does to the whole stage: turned (degrees), scaled, squashed
+/// vertically (1 = not), moved sideways (a fraction of the stage's width) and faded.</summary>
+public readonly record struct TransitionPose(float Rotation, float Scale, float Squash, float Dx, float Alpha);
+
+/// <summary>Where the camera is: how far it has zoomed, and how far the stage is moved sideways as a fraction
+/// of its width.</summary>
+public readonly record struct CameraPose(float Scale, float Dx);
+
 /// <summary>
 /// The motion of every word as a function of time alone: nothing is remembered between frames, so seeking,
 /// pausing and jumping around all just work.
@@ -56,6 +64,7 @@ public static class Motion
     public static WordPose Pose(Scene scene, int index, in Placement place, double t, float pulse)
     {
         var cue = scene.Words[index];
+        if (place.Behind) return Echo(scene, cue, t);
         var style = scene.Motion;
         // Calm: the beat moves nothing, and what would slam in from far arrives from nearby.
         if (scene.Calm) pulse = 0;
@@ -119,6 +128,15 @@ public static class Motion
                 alpha = Math.Min(1, shown * 1.6f);
                 fold = 88 * (1 - eased);
                 break;
+            case Template.Spine:
+                alpha = shown;
+                // The word on its side rises along its own length; the block settles as a poster does.
+                dy = (1 - eased) * place.Size * (place.Rotation != 0 ? 0.6f * far : 0.38f);
+                break;
+            case Template.Pillars:
+                alpha = shown;
+                dy = (1 - eased) * place.Size * 0.5f * far;
+                break;
             case Template.Title:
                 alpha = Smooth((t - cue.Start) / 0.9);
                 dy = (1 - OutCubic((t - cue.Start) / 1.2)) * place.Size * 0.12f;
@@ -142,6 +160,57 @@ public static class Motion
         }
         if (enter <= 0 && scene.Template != Template.Title) return default;
 
+        // What the word acts out. Calm keeps the colours of these and leaves the movement out.
+        double since = t - cue.Start;
+        if (!scene.Calm && cue.Effect != WordEffect.None)
+        {
+            float size = place.Size;
+            switch (cue.Effect)
+            {
+                case WordEffect.Float:
+                    // Keeps rising slowly, and bobs.
+                    if (since > 0) dy -= size * (0.12f * OutCubic(since / 2.5) + 0.02f * (float)Math.Sin(since * 2.2));
+                    break;
+                case WordEffect.Fall:
+                    dy = -size * 1.1f * (1 - Bounce(enter * 0.7));
+                    alpha = Math.Min(1, (float)enter * 4);
+                    break;
+                case WordEffect.Heartbeat:
+                    if (since > 0)
+                    {
+                        // Two beats close together, then a rest.
+                        double phase = since % 0.86;
+                        scale *= 1 + 0.07f * (float)Math.Exp(-phase / 0.07) + 0.05f * (phase > 0.2 ? (float)Math.Exp(-(phase - 0.2) / 0.07) : 0);
+                    }
+                    break;
+                case WordEffect.Streak:
+                    dx = -size * 1.6f * (1 - OutExpo(enter));
+                    dy = 0;
+                    break;
+                case WordEffect.Shout:
+                    scale *= 1.12f + 0.22f * (float)Math.Exp(-Math.Max(0, since) / 0.12);
+                    break;
+                case WordEffect.Whisper:
+                    scale *= 0.84f;
+                    alpha *= 0.75f;
+                    break;
+            }
+        }
+        // Leaving in the scene's own way: the words sink, or drift apart from the middle of the stage.
+        if (scene.Exit is SceneExit.Sink or SceneExit.Scatter)
+        {
+            float gone = 1 - Smooth((scene.End - t) / ExitLength(scene.Exit));
+            if (scene.Exit == SceneExit.Sink) dy += gone * place.Size * 0.6f;
+            else
+            {
+                double angle = Director.Unit(scene.Seed, 300 + index) * Math.PI * 2;
+                dx += (float)Math.Cos(angle) * gone * place.Size * 0.7f;
+                dy += (float)Math.Sin(angle) * gone * place.Size * 0.5f;
+                rotation += (Director.Unit(scene.Seed, 320 + index) - 0.5f) * 30 * gone;
+            }
+            leave = Math.Min(leave, 1 - gone);
+        }
+
         // The beat nudges everything, more in loud passages and for the words that matter.
         scale *= 1 + 0.035f * pulse * (0.3f + scene.Intensity) * (0.5f + cue.Emphasis);
         // Leaving: fade and drift apart slightly.
@@ -149,11 +218,91 @@ public static class Motion
         return new WordPose(dx, dy, scale, rotation, alpha * leave, lit, reveal, fold);
     }
 
-    /// <summary>The whole stage breathes: a slow push in over each scene, and a little with the beat.</summary>
-    public static float Camera(Scene scene, double t, float pulse)
+    /// <summary>Lands, then hops twice, each lower.</summary>
+    private static float Bounce(double x)
+    {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        const double n = 7.5625, d = 2.75;
+        if (x < 1 / d) return (float)(n * x * x);
+        if (x < 2 / d) { x -= 1.5 / d; return (float)(n * x * x + 0.75); }
+        if (x < 2.5 / d) { x -= 2.25 / d; return (float)(n * x * x + 0.9375); }
+        x -= 2.625 / d;
+        return (float)(n * x * x + 0.984375);
+    }
+
+    /// <summary>A backing vocal behind the line: there quickly, then swelling and dying away.</summary>
+    private static WordPose Echo(Scene scene, in WordCue cue, double t)
+    {
+        double since = t - cue.Start;
+        if (since <= 0) return default;
+        float alpha = Smooth(since / 0.25) * (1 - Smooth((since - 0.5) / 1.6)) * Smooth((scene.End - t) / Exit);
+        return alpha <= 0 ? default : new WordPose(0, 0, 1 + (scene.Calm ? 0.03f : 0.1f) * OutCubic(since / 2), 0, alpha, 1);
+    }
+
+    /// <summary>How long a scene takes to leave in each way; the scene after it takes as long to arrive.</summary>
+    public static double ExitLength(SceneExit exit) => exit switch
+    {
+        SceneExit.Fade => Exit,
+        SceneExit.Flip => 0.22,
+        SceneExit.ZoomThrough => 0.26,
+        _ => 0.34,
+    };
+
+    /// <summary>
+    /// What a scene's way of leaving (and its neighbour's way of arriving) does to the stage as a whole.
+    /// Sink and Scatter move the words themselves and are part of <see cref="Pose"/>.
+    /// </summary>
+    public static TransitionPose Transition(Scene scene, double t)
+    {
+        float rotation = 0, scale = 1, squash = 1, dx = 0, alpha = 1;
+        // 0 while the scene stands, 1 when it has gone.
+        float gone = 1 - Smooth((scene.End - t) / ExitLength(scene.Exit));
+        if (gone > 0)
+            switch (scene.Exit)
+            {
+                case SceneExit.Twist: rotation = 9 * gone; scale = 1 - 0.08f * gone; alpha = 1 - gone; break;
+                case SceneExit.Flip: squash = 1 - gone; break;
+                case SceneExit.Slide: dx = -0.1f * gone; alpha = 1 - gone; break;
+                case SceneExit.ZoomThrough: scale = 1 + 0.9f * gone * gone; alpha = 1 - gone; break;
+            }
+        // 1 as the scene opens, 0 once it stands.
+        float coming = 1 - OutCubic((t - scene.Start) / ExitLength(scene.Enter));
+        if (coming > 0)
+            switch (scene.Enter)
+            {
+                case SceneExit.Twist: rotation -= 9 * coming; scale *= 1 - 0.08f * coming; break;
+                case SceneExit.Flip: squash *= 1 - coming; break;
+                case SceneExit.Slide: dx += 0.1f * coming; break;
+                case SceneExit.ZoomThrough: scale *= 1 - 0.3f * coming; break;
+            }
+        return new TransitionPose(rotation, scale, squash, dx, alpha);
+    }
+
+    /// <summary>How long the camera takes over the move that opens a new part of the song.</summary>
+    public const double MoveLength = 0.7;
+
+    /// <summary>
+    /// The whole stage breathes: a slow push in over each scene, and a little with the beat. A scene that
+    /// opens a new part of the song also starts with one short move (<see cref="Scene.Move"/>), which has
+    /// settled before the first words are read.
+    /// </summary>
+    public static CameraPose Camera(Scene scene, double t, float pulse)
     {
         double along = Math.Clamp((t - scene.Start) / Math.Max(0.5, scene.End - scene.Start), 0, 1);
-        return scene.Calm ? 1 + 0.02f * (float)along : 1 + 0.035f * (float)along + 0.012f * pulse * scene.Intensity;
+        float scale = scene.Calm ? 1 + 0.02f * (float)along : 1 + 0.035f * (float)along + 0.012f * pulse * scene.Intensity;
+        // The title is sung: the camera answers with one short push.
+        if (!double.IsNaN(scene.Hit) && t >= scene.Hit) scale *= 1 + 0.05f * (float)Math.Exp(-(t - scene.Hit) / 0.3);
+        if (scene.Move == CameraMove.None) return new CameraPose(scale, 0);
+        // 1 as the scene opens, 0 once the camera has arrived. Calm: a third of the way, and no sideways travel.
+        float still = 1 - OutCubic((t - scene.Start) / MoveLength), amount = scene.Calm ? 0.3f : 1;
+        return scene.Move switch
+        {
+            CameraMove.PushIn => new CameraPose(scale * (1 - 0.1f * amount * still), 0),
+            CameraMove.PullBack => new CameraPose(scale * (1 + 0.12f * amount * still), 0),
+            CameraMove.PanLeft => scene.Calm ? new CameraPose(scale * (1 - 0.03f * still), 0) : new CameraPose(scale, 0.06f * still),
+            _ => scene.Calm ? new CameraPose(scale * (1 - 0.03f * still), 0) : new CameraPose(scale, -0.06f * still),
+        };
     }
 
     /// <summary>
