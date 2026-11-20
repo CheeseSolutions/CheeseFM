@@ -16,7 +16,7 @@ public enum Template
     Tilt,
     /// <summary>Typed out letter by letter, with a cursor.</summary>
     Typewriter,
-    /// <summary>Two rows that slide in from opposite sides.</summary>
+    /// <summary>Two rows pushed apart sideways, one arriving from above and one from below.</summary>
     Split,
     /// <summary>Rows that fold down into place, hinged at their top edge.</summary>
     Fold,
@@ -65,6 +65,8 @@ public sealed class Scene
     /// <summary>How much the stage shakes on the beat here, 0..1.</summary>
     public float Shake { get; init; }
     public bool Glow { get; init; } = true;
+    /// <summary>The listener asked for gentler motion: nothing here reacts to the beat or arrives hard.</summary>
+    public bool Calm { get; init; }
 }
 
 /// <summary>A whole song as scenes in time order. Scenes do not overlap; between them the stage is empty.</summary>

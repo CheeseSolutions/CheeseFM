@@ -207,6 +207,54 @@ public class KineticStageTests
             Assert.Equal((0f, 0f), Motion.Shake(scene, features, scene.Start + 0.5, 1, 1000));
     }
 
+    [Fact]
+    public void Calmer_motion_ignores_the_beat_and_never_shakes_or_slams()
+    {
+        var beats = Enumerable.Range(0, 200).Select(i => i * 0.5f).ToArray();
+        var features = new TrackFeatures { Duration = 100, Bpm = 120, BeatConfidence = 1, Beats = beats };
+        var measurer = new FixedWidth();
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var lines = Lrc.Parse(Sheet, LyricsFormat.Lrc);
+            var aligned = WordAligner.Align(lines, null, EnglishLyricLanguage.Instance, "Endless Highway");
+            var loud = Director.Direct(aligned, features, "Endless Highway", "Test Band", seed, StylePack.Heavy);
+            var calm = Director.Direct(aligned, features, "Endless Highway", "Test Band", seed, StylePack.Heavy, calm: true);
+            // The same video, only gentler.
+            Assert.Equal(loud.Scenes.Select(s => s.Template), calm.Scenes.Select(s => s.Template));
+            foreach (var scene in calm.Scenes)
+            {
+                Assert.Equal(MotionStyle.Smooth, scene.Motion);
+                Assert.Equal(0, scene.Shake);
+                Assert.True(Math.Abs(scene.Angle) <= 3.01f);
+                var places = SceneLayout.Layout(scene, 1330, 840, measurer);
+                for (int i = 0; i < scene.Words.Length; i++)
+                    for (double t = scene.Start; t < scene.End; t += 0.021)
+                    {
+                        var onBeat = Motion.Pose(scene, i, places[i], t, 1);
+                        Assert.Equal(Motion.Pose(scene, i, places[i], t, 0), onBeat);
+                        Assert.True(onBeat.Alpha == 0 || onBeat.Scale <= 1.25f, $"{scene.Template} word {i} arrives at {onBeat.Scale}x");
+                    }
+                Assert.Equal(Motion.Camera(scene, scene.Start + 0.3, 0), Motion.Camera(scene, scene.Start + 0.3, 1));
+                Assert.Equal((0f, 0f), Motion.Shake(scene, features, scene.Start + 0.5, 1, 1000));
+            }
+        }
+    }
+
+    [Fact]
+    public void A_song_without_timed_lyrics_shows_its_title_then_lets_it_drift()
+    {
+        var none = new AlignedLyrics(0, []);
+        var features = new TrackFeatures { Duration = 200 };
+        var timeline = Director.Direct(none, features, "Quiet Hours", "Test Band", 5);
+        Assert.Equal([Template.Title, Template.Ambient], timeline.Scenes.Select(s => s.Template));
+        Assert.True(timeline.Scenes[0].End <= timeline.Scenes[1].Start);
+        Assert.Equal(199.5, timeline.Scenes[1].End, 3);
+        Assert.Contains(timeline.Scenes[0].Words, w => w.Text == "Test Band");
+        // A very short track has room for the title card only; no title, no scenes at all.
+        Assert.Single(Director.Direct(none, new TrackFeatures { Duration = 12 }, "Quiet Hours", null, 5).Scenes);
+        Assert.Empty(Director.Direct(none, features, null, null, 5).Scenes);
+    }
+
     [Theory]
     [InlineData("Thrash Metal", "Heavy")]
     [InlineData("Vocal Jazz", "Editorial")]

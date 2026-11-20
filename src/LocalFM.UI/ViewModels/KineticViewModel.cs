@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using LocalFM.App.Kinetic;
 using LocalFM.App.Visuals;
 using LocalFM.Core;
@@ -19,19 +20,26 @@ public sealed partial class KineticViewModel : ObservableObject
     /// <summary>The listener's own timing correction in milliseconds (positive: lyrics later), for outputs
     /// that do not report their delay, such as Bluetooth.</summary>
     public const string OffsetKey = "kinetic.offsetMs";
+    private const string CalmKey = "kinetic.calm";
+    private const double OffsetStep = 25, OffsetLimit = 1000;
 
     private readonly AppHost _host;
     private readonly LyricsViewModel _lyrics;
     private CancellationTokenSource? _cts;
-    private (Ulid File, LyricsView? View, TrackFeatures? Features) _built;
+    private (Ulid File, LyricsView? View, TrackFeatures? Features, bool Calm) _built;
 
     public KineticViewModel(AppHost host, LyricsViewModel lyrics)
     {
         _host = host;
         _lyrics = lyrics;
+        _calm = host.History.Get(CalmKey) == "1";
+        _offsetMs = double.TryParse(host.History.Get(OffsetKey), CultureInfo.InvariantCulture, out double ms) ? Math.Clamp(ms, -OffsetLimit, OffsetLimit) : 0;
         host.Player.Changed += () => Dispatcher.UIThread.Post(Rebuild);
         host.Kinetic.Ready += _ => Dispatcher.UIThread.Post(Rebuild);
-        lyrics.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LyricsViewModel.View)) Rebuild(); };
+        lyrics.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(LyricsViewModel.View) or nameof(LyricsViewModel.Status)) Rebuild();
+        };
     }
 
     /// <summary>What the stage shows; null when there is no song.</summary>
@@ -40,6 +48,29 @@ public sealed partial class KineticViewModel : ObservableObject
     [ObservableProperty] private bool _visible;
     /// <summary>Timing aids on the stage (the D key).</summary>
     [ObservableProperty] private bool _debug;
+    /// <summary>Gentler motion: nothing shakes, slams or pulses with the beat.</summary>
+    [ObservableProperty] private bool _calm;
+    /// <summary>Why the stage shows only the title, when it does ("No timed lyrics for this song").</summary>
+    [ObservableProperty] private string? _status;
+    /// <summary>The listener's timing correction, in milliseconds: positive shows the lyrics later.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(OffsetText))] private double _offsetMs;
+
+    public string OffsetText => OffsetMs == 0 ? "0 ms" : $"{(OffsetMs > 0 ? "+" : "−")}{Math.Abs(OffsetMs):0} ms";
+
+    /// <summary>Lyrics earlier (they came late) or later (they came early), a small step at a time.</summary>
+    [RelayCommand] private void Earlier() => Nudge(-1);
+    [RelayCommand] private void Later() => Nudge(1);
+    [RelayCommand] private void ResetOffset() => OffsetMs = 0;
+
+    public void Nudge(int steps) => OffsetMs = Math.Clamp(OffsetMs + steps * OffsetStep, -OffsetLimit, OffsetLimit);
+
+    partial void OnOffsetMsChanged(double value) => _ = _host.History.SetAsync(OffsetKey, value.ToString(CultureInfo.InvariantCulture));
+
+    partial void OnCalmChanged(bool value)
+    {
+        _ = _host.History.SetAsync(CalmKey, value ? "1" : "0");
+        Rebuild();
+    }
 
     partial void OnVisibleChanged(bool value)
     {
@@ -56,18 +87,24 @@ public sealed partial class KineticViewModel : ObservableObject
             _cts?.Cancel();
             _built = default;
             Snapshot = null;
+            Status = null;
             return;
         }
         var view = _lyrics.View;
+        // Without lyrics that carry times there is nothing to animate but the title: say why.
+        Status = view is { Synced: true } ? null
+            : view is not null ? "These lyrics have no timing"
+            : _lyrics.Status is { Length: > 0 } ? "No lyrics for this song" : null;
+
         var features = _host.Kinetic.TryGet(track.FileId);
-        if (_built == (track.FileId, view, features) && Snapshot is not null) return;
-        _built = (track.FileId, view, features);
+        bool calm = Calm;
+        if (_built == (track.FileId, view, features, calm) && Snapshot is not null) return;
+        _built = (track.FileId, view, features, calm);
 
         _cts?.Cancel();
         var cts = _cts = new CancellationTokenSource();
-        double correction = double.TryParse(_host.History.Get(OffsetKey), CultureInfo.InvariantCulture, out double ms) ? ms / 1000 : 0;
         // The position the engine reports is where the device reads; the sound leaves the speakers a little later.
-        double delay = _host.Player.OutputLatency.TotalSeconds + correction;
+        double delay = _host.Player.OutputLatency.TotalSeconds;
         _ = Task.Run(() =>
         {
             try
@@ -90,8 +127,8 @@ public sealed partial class KineticViewModel : ObservableObject
                 var palette = track.CoverPath is { } cover && AccentTheme.CoverPixels(cover) is { } pixels
                     ? CoverPalette.Palette(pixels) : StagePalette.Default;
 
-                var timeline = Director.Direct(aligned, features, track.Title, track.Artist, seed, style);
-                var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay, palette);
+                var timeline = Director.Direct(aligned, features, track.Title, track.Artist, seed, style, calm);
+                var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay, palette, calm);
                 Dispatcher.UIThread.Post(() => { if (!cts.IsCancellationRequested) Snapshot = snapshot; });
             }
             catch (Exception e)

@@ -16,6 +16,7 @@ public sealed class KineticLyrics : Control
     public static readonly StyledProperty<bool> ActiveProperty = AvaloniaProperty.Register<KineticLyrics, bool>(nameof(Active));
     public static readonly StyledProperty<KineticSnapshot?> SceneProperty = AvaloniaProperty.Register<KineticLyrics, KineticSnapshot?>(nameof(Scene));
     public static readonly StyledProperty<bool> DebugProperty = AvaloniaProperty.Register<KineticLyrics, bool>(nameof(Debug));
+    public static readonly StyledProperty<double> OffsetMsProperty = AvaloniaProperty.Register<KineticLyrics, double>(nameof(OffsetMs));
 
     private CompositionCustomVisual? _visual;
 
@@ -24,6 +25,8 @@ public sealed class KineticLyrics : Control
     public KineticSnapshot? Scene { get => GetValue(SceneProperty); set => SetValue(SceneProperty, value); }
     /// <summary>Shows the timing aids (beats, loudness, word starts) along the bottom.</summary>
     public bool Debug { get => GetValue(DebugProperty); set => SetValue(DebugProperty, value); }
+    /// <summary>The listener's timing correction: positive shows everything later. Takes effect at once.</summary>
+    public double OffsetMs { get => GetValue(OffsetMsProperty); set => SetValue(OffsetMsProperty, value); }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -56,8 +59,8 @@ public sealed class KineticLyrics : Control
         if (change.Property == SourceProperty) Create();
         else if (change.Property == BoundsProperty) { if (_visual is not null) _visual.Size = new Vector(Bounds.Width, Bounds.Height); }
         else if (change.Property == SceneProperty) _visual?.SendHandlerMessage(new KineticRenderer.Song(Scene));
-        else if (change.Property == ActiveProperty || change.Property == DebugProperty) SendLook();
+        else if (change.Property == ActiveProperty || change.Property == DebugProperty || change.Property == OffsetMsProperty) SendLook();
     }
 
-    private void SendLook() => _visual?.SendHandlerMessage(new KineticRenderer.Look(Active, Debug));
+    private void SendLook() => _visual?.SendHandlerMessage(new KineticRenderer.Look(Active, Debug, OffsetMs / 1000));
 }

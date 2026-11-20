@@ -11,7 +11,7 @@ using SkiaSharp;
 namespace LocalFM.UI.Controls;
 
 /// <summary>Everything the stage needs for one song, built off the UI thread and never changed afterwards.</summary>
-public sealed record KineticSnapshot(Ulid FileId, Timeline Timeline, TrackFeatures? Features, double DelaySeconds, StagePalette Palette);
+public sealed record KineticSnapshot(Ulid FileId, Timeline Timeline, TrackFeatures? Features, double DelaySeconds, StagePalette Palette, bool Calm = false);
 
 /// <summary>
 /// Draws the kinetic lyrics. Lives on the compositor's render thread: the UI thread only posts messages, and
@@ -21,13 +21,14 @@ public sealed record KineticSnapshot(Ulid FileId, Timeline Timeline, TrackFeatur
 /// </summary>
 internal sealed class KineticRenderer(PlayerService player, byte[][] fontData) : CompositionCustomVisualHandler
 {
-    public sealed record Look(bool Active, bool Debug);
+    /// <param name="OffsetSeconds">The listener's own timing correction: positive shows everything later.</param>
+    public sealed record Look(bool Active, bool Debug, double OffsetSeconds);
     public sealed record Song(KineticSnapshot? Snapshot);
     public sealed record Release;
 
     private KineticFonts? _fonts;
     private KineticSnapshot? _snapshot, _pending;
-    private Look _look = new(false, false);
+    private Look _look = new(false, false, 0);
     private bool _looping;
     private Scene? _laidOut;
     private float _laidOutWidth, _laidOutHeight;
@@ -98,7 +99,7 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData) :
 
     /// <summary>What is being heard right now: the position the device reads, less what is still on its way to
     /// the speakers, plus the listener's own correction.</summary>
-    private double Now(KineticSnapshot snapshot) => player.Position.TotalSeconds - snapshot.DelaySeconds;
+    private double Now(KineticSnapshot snapshot) => player.Position.TotalSeconds - snapshot.DelaySeconds - _look.OffsetSeconds;
 
     public override void OnRender(ImmediateDrawingContext context)
     {
@@ -138,7 +139,8 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData) :
         else (pulse, level) = Live();
 
         float opacity = (float)lease.CurrentOpacity;
-        DrawWash(canvas, snapshot.Palette.Wash, width, height, (0.10f + 0.30f * level + 0.07f * pulse) * opacity);
+        // (Calm: the backdrop follows the loudness but does not flicker with the beat.)
+        DrawWash(canvas, snapshot.Palette.Wash, width, height, (0.10f + 0.30f * level + (snapshot.Calm ? 0 : 0.07f * pulse)) * opacity);
         if (index >= 0)
         {
             var scene = snapshot.Timeline.Scenes[index];
@@ -304,7 +306,7 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData) :
 
         string what = sceneIndex >= 0 ? $"{snapshot.Timeline.Scenes[sceneIndex].Template}{(snapshot.Timeline.Scenes[sceneIndex].Chorus ? " (chorus)" : "")}, intensity {snapshot.Timeline.Scenes[sceneIndex].Intensity:0.00}" : "no scene";
         string analysed = snapshot.Features is { } g ? $"{g.Bpm:0.0} bpm (confidence {g.BeatConfidence:0.00})" : "not analysed yet";
-        canvas.DrawText($"{t,7:0.00} s   {snapshot.Timeline.Style.Name}: {what}   {analysed}   frame {_frameMs:0.0} ms{(_glowOn ? "" : ", no glow")}   delay {snapshot.DelaySeconds * 1000:0} ms",
+        canvas.DrawText($"{t,7:0.00} s   {snapshot.Timeline.Style.Name}: {what}   {analysed}   frame {_frameMs:0.0} ms{(_glowOn ? "" : ", no glow")}   delay {snapshot.DelaySeconds * 1000:0} ms{(_look.OffsetSeconds != 0 ? $" {_look.OffsetSeconds * 1000:+0;-0} ms" : "")}{(snapshot.Calm ? "   calm" : "")}",
             10, top - 28, SKTextAlign.Left, _debugFont, paint);
         // The song's colours.
         float sx = width - 100;

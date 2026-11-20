@@ -57,6 +57,9 @@ public static class Motion
     {
         var cue = scene.Words[index];
         var style = scene.Motion;
+        // Calm: the beat moves nothing, and what would slam in from far arrives from nearby.
+        if (scene.Calm) pulse = 0;
+        float far = scene.Calm ? 0.3f : 1;
         double length = Length(style, cue.Timed);
         double begin = cue.Start - length * 0.6;
         double enter = (t - begin) / length;
@@ -74,8 +77,8 @@ public static class Motion
                 double until = index + 1 < scene.Words.Length ? scene.Words[index + 1].Start - length * 0.6 : scene.End;
                 if (enter <= 0 || t >= until + 0.06) return default;
                 alpha = Math.Min(1, (float)enter * 3) * Smooth((until + 0.06 - t) / 0.06);
-                scale = 1 + 0.45f * (1 - eased);
-                rotation = (Director.Unit(scene.Seed, index) - 0.5f) * 5 * (1 - OutCubic(enter * 0.5));
+                scale = 1 + 0.45f * far * (1 - eased);
+                rotation = (Director.Unit(scene.Seed, index) - 0.5f) * 5 * far * (1 - OutCubic(enter * 0.5));
                 break;
             }
             case Template.Cascade:
@@ -91,8 +94,8 @@ public static class Motion
             case Template.Tilt:
                 // Slams down from above the page.
                 alpha = Math.Min(1, shown * 2);
-                scale = 1 + 0.7f * (1 - eased);
-                rotation = (Director.Unit(scene.Seed, 50 + index) - 0.5f) * 14 * (1 - eased);
+                scale = 1 + 0.7f * far * (1 - eased);
+                rotation = (Director.Unit(scene.Seed, 50 + index) - 0.5f) * 14 * far * (1 - eased);
                 break;
             case Template.Typewriter:
             {
@@ -107,7 +110,10 @@ public static class Motion
             }
             case Template.Split:
                 alpha = shown;
-                dx = (place.Row == 0 ? -1 : 1) * (1 - eased) * place.Size * 1.6f;
+                // The upper row comes down, the lower row comes up; both drift in from the right, where no
+                // word is standing yet.
+                dy = (place.Row == 0 ? -1 : 1) * (1 - eased) * place.Size * 0.9f * far;
+                dx = (1 - eased) * place.Size * 0.3f;
                 break;
             case Template.Fold:
                 alpha = Math.Min(1, shown * 1.6f);
@@ -147,7 +153,7 @@ public static class Motion
     public static float Camera(Scene scene, double t, float pulse)
     {
         double along = Math.Clamp((t - scene.Start) / Math.Max(0.5, scene.End - scene.Start), 0, 1);
-        return 1 + 0.035f * (float)along + 0.012f * pulse * scene.Intensity;
+        return scene.Calm ? 1 + 0.02f * (float)along : 1 + 0.035f * (float)along + 0.012f * pulse * scene.Intensity;
     }
 
     /// <summary>

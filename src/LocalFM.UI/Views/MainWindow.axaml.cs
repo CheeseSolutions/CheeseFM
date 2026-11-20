@@ -23,6 +23,22 @@ public partial class MainWindow : Window
         {
             NowPlayingTitle.IsVisible = e.NewSize.Width >= 760;
             CoverColoursLabel.IsVisible = e.NewSize.Width >= 620;
+            // No room beside the cover and title (lyrics panel open in a small window).
+            KineticSettings.IsVisible = e.NewSize.Width >= 500;
+        };
+        // When the visualizer picker does not fit, the wheel moves along it.
+        VisualizerPicker.AddHandler(PointerWheelChangedEvent, (_, e) =>
+        {
+            if (VisualizerPicker.Scroll is not ScrollViewer scroll || scroll.Extent.Width <= scroll.Viewport.Width) return;
+            scroll.Offset = new Vector(Math.Clamp(scroll.Offset.X - e.Delta.Y * 60, 0, scroll.Extent.Width - scroll.Viewport.Width), 0);
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // The wheel over the timing correction steps it, like the sliders.
+        KineticOffset.PointerWheelChanged += (_, e) =>
+        {
+            if (Vm is null || e.Delta.Y == 0) return;
+            Vm.Kinetic.Nudge(e.Delta.Y > 0 ? 1 : -1);
+            e.Handled = true;
         };
         WindowChrome.TitleBar(this, TitleBar);
         WindowChrome.ResizeGrips(this, RootPanel);
@@ -250,11 +266,14 @@ public partial class MainWindow : Window
                 }
             }
             // Not when playback already carries on (resumed after "Restart now").
-            if (Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_PLAY") == "1" && Vm is { } v2
+            // "1" plays the first album, anything else the album with that title.
+            if (Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_PLAY") is { Length: > 0 } play && Vm is { } v2
                 && v2.Host.Player.State != LocalFM.Playback.PlaybackState.Playing)
             {
                 await Task.Delay(500);
-                if (v2.Albums.Albums.FirstOrDefault() is { } first) v2.Albums.PlayCommand.Execute(first);
+                var album = play == "1" ? v2.Albums.Albums.FirstOrDefault()
+                    : v2.Albums.Albums.FirstOrDefault(a => a.Title.Equals(play, StringComparison.OrdinalIgnoreCase));
+                if (album is not null) v2.Albums.PlayCommand.Execute(album);
             }
             if (Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_LYRICS") == "1" && Vm is { } v3) v3.Lyrics.IsOpen = true;
             if (Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_UPDATE") is { Length: > 0 } update && Vm is { } v6)
@@ -296,6 +315,12 @@ public partial class MainWindow : Window
                 v4.NowPlayingOpen = true;
                 if (Enum.TryParse<LocalFM.UI.Controls.VisualizerMode>(np, out var mode)) v4.VisualizerMode = mode;
                 if (Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_KINETIC_DEBUG") == "1") v4.Kinetic.Debug = true;
+                // Jump to a moment of the song, so a shot of a late scene need not wait for it.
+                if (double.TryParse(Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_KINETIC_AT"), System.Globalization.CultureInfo.InvariantCulture, out double at))
+                {
+                    await Task.Delay(700);
+                    v4.Host.Player.Seek(TimeSpan.FromSeconds(at), "snapshot");
+                }
             }
             int wait = int.TryParse(Environment.GetEnvironmentVariable("LOCALFM_SNAPSHOT_WAIT"), out int w) ? w : 2500;
             await Task.Delay(wait); // let pages, covers and lookups finish

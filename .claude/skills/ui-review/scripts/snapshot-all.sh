@@ -27,9 +27,18 @@ for m in Spectrum Mirror Wave Off; do
   shot "np-$m"    LOCALFM_SNAPSHOT_PAGE=albums LOCALFM_SNAPSHOT_PLAY=1 LOCALFM_SNAPSHOT_NOWPLAYING=$m LOCALFM_SNAPSHOT_WAIT=3000
 done
 # Kinetic lyrics (experimental): two moments of the song, with the timing aids on the second.
-shot np-Lyrics    LOCALFM_SNAPSHOT_PAGE=albums LOCALFM_SNAPSHOT_PLAY=1 LOCALFM_SNAPSHOT_NOWPLAYING=Lyrics LOCALFM_SNAPSHOT_WAIT=3500
-shot np-Lyrics-debug LOCALFM_SNAPSHOT_PAGE=albums LOCALFM_SNAPSHOT_PLAY=1 LOCALFM_SNAPSHOT_NOWPLAYING=Lyrics LOCALFM_SNAPSHOT_KINETIC_DEBUG=1 LOCALFM_SNAPSHOT_WAIT=9000
-shot narrow-np-Lyrics LOCALFM_SNAPSHOT_PAGE=albums LOCALFM_SNAPSHOT_PLAY=1 LOCALFM_SNAPSHOT_NOWPLAYING=Lyrics LOCALFM_SNAPSHOT_WAIT=9000 LOCALFM_SNAPSHOT_WIDTH=820 LOCALFM_SNAPSHOT_HEIGHT=520
+# (Songs from make-kinetic-songs.py. _KINETIC_AT jumps into the song; the shot is taken about 4 s later.)
+kin() { local name=$1 album=$2; shift 2; shot "$name" LOCALFM_SNAPSHOT_PAGE=albums "LOCALFM_SNAPSHOT_PLAY=$album" LOCALFM_SNAPSHOT_NOWPLAYING=Lyrics LOCALFM_SNAPSHOT_WAIT=4500 "$@"; }
+kin np-Lyrics-title  "Word Timed" LOCALFM_SNAPSHOT_KINETIC_AT=0
+kin np-Lyrics-word   "Word Timed" LOCALFM_SNAPSHOT_KINETIC_AT=18 LOCALFM_SNAPSHOT_KINETIC_DEBUG=1
+kin np-Lyrics-line   "Line Timed" LOCALFM_SNAPSHOT_KINETIC_AT=33
+kin np-Lyrics-none   "No Lyrics"  LOCALFM_SNAPSHOT_KINETIC_AT=25
+kin np-Lyrics-outro  "Word Timed" LOCALFM_SNAPSHOT_KINETIC_AT=47
+kin narrow-np-Lyrics "Line Timed" LOCALFM_SNAPSHOT_KINETIC_AT=18 LOCALFM_SNAPSHOT_WIDTH=820 LOCALFM_SNAPSHOT_HEIGHT=520
+kin narrow-np-Lyrics-panel "Line Timed" LOCALFM_SNAPSHOT_KINETIC_AT=18 LOCALFM_SNAPSHOT_LYRICS=1 LOCALFM_SNAPSHOT_WIDTH=820 LOCALFM_SNAPSHOT_HEIGHT=520
+for look in Poster Heavy Grotesk Marquee Editorial Marker Terminal Soft; do
+  kin "np-Lyrics-$look" "Word Timed" LOCALFM_SNAPSHOT_KINETIC_AT=26 LOCALFM_KINETIC_STYLE=$look
+done
 shot lyrics       LOCALFM_SNAPSHOT_PAGE=albums LOCALFM_SNAPSHOT_PLAY=1 LOCALFM_SNAPSHOT_LYRICS=1 LOCALFM_SNAPSHOT_WAIT=4000
 shot mini         LOCALFM_SNAPSHOT_PAGE=mini LOCALFM_SNAPSHOT_PLAY=1
 # Smallest allowed window (MinWidth 820 x MinHeight 520): truncation, wrapping, overlap.

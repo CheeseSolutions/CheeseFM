@@ -23,7 +23,8 @@ public static class Director
         return h;
     }
 
-    public static Timeline Direct(AlignedLyrics lyrics, TrackFeatures? features, string? title, string? artist, ulong seed, StylePack? style = null)
+    /// <param name="calm">Gentler motion: every look moves smoothly, nothing shakes, tilts are halved.</param>
+    public static Timeline Direct(AlignedLyrics lyrics, TrackFeatures? features, string? title, string? artist, ulong seed, StylePack? style = null, bool calm = false)
     {
         var pack = style ?? StylePack.Poster;
         var scenes = new List<Scene>();
@@ -42,11 +43,15 @@ public static class Director
 
         double firstStart = lines.Length > 0 ? lines[0].Start : double.MaxValue;
         bool hasTitle = !string.IsNullOrWhiteSpace(title);
-        if (hasTitle && firstStart > 4)
+        if (hasTitle && lines.Length == 0)
         {
-            double until = lines.Length > 0 ? firstStart - LeadIn - 0.4 : features?.Duration ?? 3600;
-            scenes.Add(TitleScene(Template.Title, title!, artist, 0.4, until, seed, pack));
+            // Nothing to sing along to: the title card, then the title drifting by for the rest of the song.
+            double length = features?.Duration ?? 3600;
+            scenes.Add(TitleScene(Template.Title, title!, artist, 0.4, Math.Min(9, length), seed, pack, calm));
+            if (length > 16) scenes.Add(TitleScene(Template.Ambient, title!, null, 9.6, length - 0.5, seed, pack, calm));
         }
+        else if (hasTitle && firstStart > 4)
+            scenes.Add(TitleScene(Template.Title, title!, artist, 0.4, firstStart - LeadIn - 0.4, seed, pack, calm));
 
         int passage = 0;
         bool lastChorus = false;
@@ -64,7 +69,7 @@ public static class Director
             if (scenes.Count > 0 && start < scenes[^1].End) start = scenes[^1].End;
             // Nobody sings for a while: the title drifts by instead of an empty stage.
             if (hasTitle && scenes.Count > 0 && scenes[^1].Template != Template.Title && start - scenes[^1].End > AmbientGap)
-                scenes.Add(TitleScene(Template.Ambient, title!, null, scenes[^1].End + 0.6, start - 0.4, seed, pack));
+                scenes.Add(TitleScene(Template.Ambient, title!, null, scenes[^1].End + 0.6, start - 0.4, seed, pack, calm));
 
             double next = i + 1 < lines.Length ? Math.Max(start + 0.3, lines[i + 1].Start - LeadIn) : double.MaxValue;
             double end = Math.Min(next, Math.Max(line.End, line.Start + 0.6) + Linger);
@@ -107,21 +112,22 @@ public static class Director
             {
                 Template = template, Start = start, End = end, Words = words, Intensity = intensity,
                 Seed = sceneSeed, Line = line.Index,
-                DisplayFont = pack.Display, BodyFont = pack.Body, Motion = pack.Motion, Glow = pack.Glow,
+                DisplayFont = pack.Display, BodyFont = pack.Body, Glow = pack.Glow,
+                Motion = calm ? MotionStyle.Smooth : pack.Motion, Calm = calm,
                 Chorus = chorus, Colour = chorus ? 0 : passage % 2,
-                Angle = template == Template.Tilt ? (Unit(sceneSeed, 1) < 0.5f ? -1 : 1) * (3 + 3 * Unit(sceneSeed, 2)) : 0,
-                Shake = pack.Shake * intensity,
+                Angle = template == Template.Tilt ? (Unit(sceneSeed, 1) < 0.5f ? -1 : 1) * (3 + 3 * Unit(sceneSeed, 2)) * (calm ? 0.5f : 1) : 0,
+                Shake = calm ? 0 : pack.Shake * intensity,
             });
         }
 
         // An outro without words.
         if (hasTitle && features is not null && scenes.Count > 0 && scenes[^1].Template != Template.Title
             && features.Duration - scenes[^1].End > AmbientGap)
-            scenes.Add(TitleScene(Template.Ambient, title!, null, scenes[^1].End + 0.6, features.Duration - 0.5, seed, pack));
+            scenes.Add(TitleScene(Template.Ambient, title!, null, scenes[^1].End + 0.6, features.Duration - 0.5, seed, pack, calm));
         return new Timeline([.. scenes], pack);
     }
 
-    private static Scene TitleScene(Template template, string title, string? artist, double start, double end, ulong seed, StylePack pack)
+    private static Scene TitleScene(Template template, string title, string? artist, double start, double end, ulong seed, StylePack pack, bool calm)
     {
         var words = new List<WordCue>();
         foreach (var t in LyricText.Words(title))
@@ -135,7 +141,8 @@ public static class Director
         return new Scene
         {
             Template = template, Start = start, End = Math.Max(end, start + 1), Words = [.. words], Intensity = 0.3f, Seed = Mix(seed),
-            DisplayFont = pack.Display, BodyFont = pack.Body, Motion = pack.Motion, Glow = pack.Glow && template == Template.Title,
+            DisplayFont = pack.Display, BodyFont = pack.Body, Motion = calm ? MotionStyle.Smooth : pack.Motion, Calm = calm,
+            Glow = pack.Glow && template == Template.Title,
         };
     }
 
