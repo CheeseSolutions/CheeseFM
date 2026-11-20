@@ -71,6 +71,8 @@ public sealed class EnglishLyricLanguage : ILyricLanguage
         ["red"] = new(239, 68, 68), ["blue"] = new(96, 165, 250), ["green"] = new(74, 222, 128), ["gold"] = new(250, 204, 21),
         ["golden"] = new(250, 204, 21), ["yellow"] = new(253, 224, 71), ["purple"] = new(192, 132, 252), ["pink"] = new(244, 114, 182),
         ["silver"] = new(203, 213, 225), ["orange"] = new(251, 146, 60), ["white"] = new(255, 255, 255),
+        ["black"] = new(0, 0, 0), ["crimson"] = new(239, 68, 68), ["scarlet"] = new(239, 68, 68), ["violet"] = new(192, 132, 252),
+        ["grey"] = new(148, 163, 184), ["gray"] = new(148, 163, 184),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>The first list a word is in wins.</summary>

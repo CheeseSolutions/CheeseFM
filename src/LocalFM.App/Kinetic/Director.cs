@@ -67,6 +67,20 @@ public static class Director
             }
         var floods = new List<(double Start, double End)>();
 
+        // The colours the song is about: one named three times or more (a mention in the title counting for
+        // three), and with it a second named at least twice.
+        var named = new Dictionary<Visuals.Rgb, int>();
+        foreach (var l in lines)
+            foreach (var w in l.Words)
+                if (!w.Flags.HasFlag(WordFlags.Backing) && language.Colour(LyricText.Bare(l.Text.AsSpan(w.CharStart, w.CharLength), buffer)) is { } c)
+                    named[c] = named.GetValueOrDefault(c) + 1;
+        if (!string.IsNullOrWhiteSpace(title))
+            foreach (var t in LyricText.Words(title))
+                if (language.Colour(LyricText.Bare(title.AsSpan(t.CharStart, t.CharLength), buffer)) is { } c)
+                    named[c] = named.GetValueOrDefault(c) + 3;
+        int most = named.Count > 0 ? named.Values.Max() : 0;
+        Visuals.Rgb[] colours = [.. named.Where(p => most >= 3 && p.Value >= 2).OrderByDescending(p => p.Value).ThenBy(p => p.Key.R << 16 | p.Key.G << 8 | p.Key.B).Take(2).Select(p => p.Key)];
+
         double firstStart = lines.Length > 0 ? lines[0].Start : double.MaxValue;
         bool hasTitle = !string.IsNullOrWhiteSpace(title);
         if (hasTitle && lines.Length == 0)
@@ -87,6 +101,8 @@ public static class Director
             var line = lines[i];
             if (line.Words.Length == 0) continue;
             bool chorus = seen.GetValueOrDefault(keys[i]) >= 2;
+            // The refrain comes round: out of a verse, or after a long pause.
+            bool entered = chorus && (!lastChorus || line.Start - lastEnd > PassageGap);
             if (lastEnd > double.MinValue && (line.Start - lastEnd > PassageGap || chorus != lastChorus)) passage++;
             lastChorus = chorus;
             lastEnd = Math.Max(line.End, line.Start);
@@ -137,14 +153,18 @@ public static class Director
                     Tint = backing ? null : language.Colour(LyricText.Bare(line.Text.AsSpan(word.CharStart, word.CharLength), buffer)),
                 };
             }
-            double hit = Dress(words, line, template, chorus || everyTwist, sceneSeed, pack, language, titleWords, calm);
+            Asides(words);
 
             // A refrain floods the backdrop with the song's colour; refrain lines close together are one flood.
+            // The scene that opens it shows the refrain's picture, and so has none by a word: one picture on
+            // stage at a time.
+            bool opens = entered && backdrop != Symbol.None;
             if (chorus)
             {
                 if (floods.Count > 0 && start - floods[^1].End <= PassageGap) floods[^1] = (floods[^1].Start, end);
                 else floods.Add((start, end));
             }
+            double hit = Dress(words, line, template, chorus, everyTwist, !opens, sceneSeed, pack, language, titleWords, calm);
             // Fading is the plain way to leave; a little under half of the scenes leave in one of the look's
             // own ways. Whatever follows straight after arrives the same way.
             var exit = calm || pack.Exits.Length == 0 || Unit(sceneSeed, 15) < 0.55f
@@ -159,7 +179,7 @@ public static class Director
                 Chorus = chorus, Colour = chorus ? 0 : passage % 2,
                 Angle = template == Template.Tilt ? (Unit(sceneSeed, 1) < 0.5f ? -1 : 1) * (3 + 3 * Unit(sceneSeed, 2)) * (calm ? 0.5f : 1) : 0,
                 Shake = calm ? 0 : pack.Shake * intensity,
-                Exit = exit, Enter = enter, Hit = hit,
+                Exit = exit, Enter = enter, Hit = hit, Backdrop = opens ? backdrop : Symbol.None,
                 // A new part of the song opens with one camera move; a part that returns gets the same one.
                 Move = passage != movedFor ? (CameraMove)(1 + Math.Min(3, (int)(Unit(sceneSeed, 7) * 4))) : CameraMove.None,
             });
@@ -170,17 +190,41 @@ public static class Director
         if (hasTitle && features is not null && scenes.Count > 0 && scenes[^1].Template != Template.Title
             && features.Duration - scenes[^1].End > AmbientGap)
             scenes.Add(TitleScene(Template.Ambient, title!, null, scenes[^1].End + 0.6, features.Duration - 0.5, seed, pack, calm));
-        return new Timeline([.. scenes], pack) { Floods = [.. floods], Backdrop = floods.Count > 0 ? backdrop : Symbol.None };
+        return new Timeline([.. scenes], pack) { Floods = [.. floods], Backdrop = floods.Count > 0 ? backdrop : Symbol.None, Colours = colours };
+    }
+
+    /// <summary>
+    /// Backing vocals that sing the line's own words again (or the title) echo behind it. When they say
+    /// something else, they are words to read: all of the line's backing vocals go beside it instead.
+    /// </summary>
+    private static void Asides(WordCue[] words)
+    {
+        bool own = false, front = false;
+        foreach (var word in words)
+        {
+            if (!word.Flags.HasFlag(WordFlags.Backing)) { front = true; continue; }
+            if (word.Flags.HasFlag(WordFlags.Hook)) continue;
+            bool repeats = false;
+            foreach (var other in words)
+                if (!other.Flags.HasFlag(WordFlags.Backing) && Bare(other.Text).Equals(Bare(word.Text), StringComparison.OrdinalIgnoreCase)) { repeats = true; break; }
+            if (!repeats) own = true;
+        }
+        if (!own || !front) return;
+        for (int w = 0; w < words.Length; w++)
+            if (words[w].Flags.HasFlag(WordFlags.Backing)) words[w] = words[w] with { Flags = words[w].Flags | WordFlags.Aside };
     }
 
     /// <summary>
     /// The twists of a scene: one word may act out what it means, the keyword may change its type, one word
-    /// may get its picture. Refrains always get theirs; other lines about half the time, so that they stay
-    /// twists. Returns when the song's title is sung in this line (NaN when it is not).
+    /// may get its picture. Refrains always get their effect; other lines about half the time, so that they
+    /// stay twists. Pictures by a word are for verses and bridges mostly (the refrain has its own, behind
+    /// everything), and never where <paramref name="picture"/> is false. Returns when the song's title is
+    /// sung in this line (NaN when it is not).
     /// </summary>
-    private static double Dress(WordCue[] words, AlignedLine line, Template template, bool chorus, ulong seed, StylePack pack,
+    private static double Dress(WordCue[] words, AlignedLine line, Template template, bool refrain, bool everyTwist, bool picture, ulong seed, StylePack pack,
         ILyricLanguage language, int titleWords, bool calm)
     {
+        bool chorus = refrain || everyTwist;
         Span<char> buffer = stackalloc char[64];
         // Typed text stays plain: its letters appear one by one, and nothing else should happen to them.
         bool plain = template == Template.Typewriter;
@@ -225,7 +269,7 @@ public static class Director
                 }
         }
 
-        if (pictured >= 0 && (chorus || Unit(seed, 14) < 0.5f))
+        if (pictured >= 0 && picture && (everyTwist || Unit(seed, 14) < (refrain ? 0.3f : 0.75f)))
         {
             var word = line.Words[pictured];
             words[pictured] = words[pictured] with { Symbol = language.Symbol(LyricText.Bare(line.Text.AsSpan(word.CharStart, word.CharLength), buffer)) };
@@ -243,7 +287,7 @@ public static class Director
         return !calm && titleWords > 0 && hooks >= titleWords ? firstHook : double.NaN;
     }
 
-    private static ReadOnlySpan<char> Bare(string word) => word.AsSpan().Trim(",.!?;:'\"");
+    private static ReadOnlySpan<char> Bare(string word) => word.AsSpan().Trim(",.!?;:'\"()[]");
 
     private static Scene TitleScene(Template template, string title, string? artist, double start, double end, ulong seed, StylePack pack, bool calm)
     {

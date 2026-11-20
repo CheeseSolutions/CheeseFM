@@ -38,6 +38,19 @@ EFFECT_LINES = [
     "So tough so tough",
 ]
 
+# A song that keeps naming two colours, with backing vocals that echo the line and ones that say something
+# else, and things there are pictures of in the verses.
+COLOUR_LINES = [
+    "I see a red door",
+    "Paint it black (paint it black)",
+    "No more stars in the sky (hold on tight)",
+    "Black as night black as coal",
+    "A red sun going down",
+    "Paint it black (paint it black)",
+    "We ride on (never look back)",
+    "Paint it black (paint it black)",
+]
+
 def synth(word_timed, lines=LINES, seed=None):
     random.seed(seed if seed is not None else 9 if word_timed else 5)
     n = rate * seconds
@@ -130,4 +143,6 @@ os.makedirs(os.path.join(out_dir, 'none'), exist_ok=True)
 write(os.path.join(out_dir, 'none', 'none.wav'), 'Quiet Hours', 'No Lyrics', False, lyrics=False)
 os.makedirs(os.path.join(out_dir, 'effects'), exist_ok=True)
 write(os.path.join(out_dir, 'effects', 'effects.wav'), 'Heart of Fire', 'Effects', True, lines=EFFECT_LINES, seed=21)
+os.makedirs(os.path.join(out_dir, 'colours'), exist_ok=True)
+write(os.path.join(out_dir, 'colours', 'colours.wav'), 'Black and Red', 'Colours', True, lines=COLOUR_LINES, seed=33)
 print('ok')

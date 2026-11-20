@@ -15,8 +15,9 @@ public interface ITextMeasurer
 /// <see cref="Rotation"/> turns the word about its centre, in degrees clockwise: -90 reads from the bottom up.
 /// X and Baseline describe the word before it is turned. <see cref="Behind"/> marks a backing vocal taken out
 /// of the line: it is drawn large and faint behind the other words, and dies away like an echo.
+/// <see cref="Aside"/> marks a backing vocal with words of its own: small, under the line, swimming up.
 /// </summary>
-public readonly record struct Placement(float X, float Baseline, float Size, float Width, int Font, int Row = 0, bool Big = false, float Rotation = 0, bool Behind = false)
+public readonly record struct Placement(float X, float Baseline, float Size, float Width, int Font, int Row = 0, bool Big = false, float Rotation = 0, bool Behind = false, bool Aside = false)
 {
     /// <summary>The box the word takes up on stage once turned. <paramref name="capHeight"/> is the font's
     /// capital height as a fraction of its size.</summary>
@@ -54,22 +55,28 @@ public static class SceneLayout
         _display = display;
         _body = body;
 
-        // Backing vocals (the words in brackets) leave the line and go behind it, unless the line is nothing else.
-        int backing = 0;
+        // Backing vocals (the words in brackets) leave the line, unless the line is nothing else: behind it
+        // when they echo it, in a strip under it when they say something of their own.
+        int backing = 0, aside = 0;
         if (scene.Line >= 0)
-            foreach (var w in words) if (w.Flags.HasFlag(WordFlags.Backing)) backing++;
+            foreach (var w in words)
+            {
+                if (w.Flags.HasFlag(WordFlags.Backing)) backing++;
+                if (w.Flags.HasFlag(WordFlags.Backing | WordFlags.Aside)) aside++;
+            }
         if (backing > 0 && backing < words.Length)
         {
-            var front = new WordCue[words.Length - backing];
-            var behind = new WordCue[backing];
-            for (int i = 0, f = 0, b = 0; i < words.Length; i++)
-                if (words[i].Flags.HasFlag(WordFlags.Backing)) behind[b++] = words[i]; else front[f++] = words[i];
-            var frontPlaces = new Placement[front.Length];
-            var behindPlaces = new Placement[backing];
-            Arrange(scene, front, area, display, body, m, frontPlaces);
-            Echoes(behind, area, body, m, behindPlaces);
-            for (int i = 0, f = 0, b = 0; i < words.Length; i++)
-                result[i] = words[i].Flags.HasFlag(WordFlags.Backing) ? behindPlaces[b++] : frontPlaces[f++];
+            static int Kind(in WordCue w) => !w.Flags.HasFlag(WordFlags.Backing) ? 0 : w.Flags.HasFlag(WordFlags.Aside) ? 2 : 1;
+            var parts = new[] { new WordCue[words.Length - backing], new WordCue[backing - aside], new WordCue[aside] };
+            var places = new[] { new Placement[parts[0].Length], new Placement[parts[1].Length], new Placement[parts[2].Length] };
+            Span<int> next = [0, 0, 0];
+            foreach (var w in words) { int k = Kind(w); parts[k][next[k]++] = w; }
+            var main = aside > 0 ? new Area(area.X, area.Y, area.Width, area.Height * 0.8f) : area;
+            Arrange(scene, parts[0], main, display, body, m, places[0]);
+            if (parts[1].Length > 0) Echoes(parts[1], main, body, m, places[1]);
+            if (aside > 0) Asides(parts[2], new Area(area.X, area.Y + area.Height * 0.82f, area.Width, area.Height * 0.18f), body, m, places[2]);
+            next.Clear();
+            for (int i = 0; i < words.Length; i++) { int k = Kind(words[i]); result[i] = places[k][next[k]++]; }
             return result;
         }
         Arrange(scene, words, area, display, body, m, result);
@@ -98,6 +105,15 @@ public static class SceneLayout
             SetRow(words, start, ends[r], area.CentreX - w / 2, y + r * pitch, font, size, m, into, r);
         }
         for (int i = 0; i < into.Length; i++) into[i] = into[i] with { Behind = true };
+    }
+
+    /// <summary>Backing vocals with words of their own: one small row under the line.</summary>
+    private static void Asides(WordCue[] words, Area area, int font, ITextMeasurer m, Placement[] into)
+    {
+        float cap = m.CapHeight(font), width = RowWidth(words, 0, words.Length, font, 1, m);
+        float size = Math.Min(area.Width * 0.7f / width, area.Height * 0.5f / cap);
+        SetRow(words, 0, words.Length, area.CentreX - width * size / 2, area.CentreY + size * cap / 2, font, size, m, into, 8);
+        for (int i = 0; i < into.Length; i++) into[i] = into[i] with { Aside = true };
     }
 
     private static void Arrange(Scene scene, WordCue[] words, Area area, int display, int body, ITextMeasurer m, Placement[] result)

@@ -22,6 +22,9 @@ public enum WordFlags
     Guessed = 1 << 8,
     /// <summary>Picked out in colour on stage. Set by the director, not the aligner.</summary>
     Accent = 1 << 9,
+    /// <summary>A backing vocal that says something of its own (not the line's words again): it is set
+    /// beside the line, not behind it. Set by the director.</summary>
+    Aside = 1 << 10,
 }
 
 /// <summary>A word with the time it is sung (seconds) and how much it should stand out (0..1).</summary>

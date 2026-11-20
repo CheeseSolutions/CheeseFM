@@ -48,6 +48,11 @@ fx() { local name=$1 at=$2 look=$3; shift 3; kin "np-Lyrics-fx-$name" "Effects" 
 fx fire 2.5 Poster;   fx frost 5.85 Marquee LOCALFM_KINETIC_TEMPLATE=Stack;  fx rain 8.8 Marquee;  fx night 12.0 Poster
 fx fly 15.1 Heavy;    fx fall 16.75 Editorial;  fx broken 23.5 Heavy;  fx run 25.2 Poster LOCALFM_KINETIC_TEMPLATE=Stack
 fx whisper 28.5 Soft; fx shout 30.25 Heavy;     fx echo 35.7 Marker;   fx terminal 20.0 Terminal
+# A song that names colours: a picture beside a word, both kinds of backing vocals, "black" on a dark stage.
+col() { local name=$1 at=$2 look=$3; shift 3; kin "np-Lyrics-col-$name" "Colours" LOCALFM_SNAPSHOT_KINETIC_AT=$at LOCALFM_KINETIC_STYLE=$look LOCALFM_KINETIC_TWISTS=1 "$@"; }
+col door 2.5 Poster;  col echo 5.5 Grotesk;  col aside 9.8 Poster;  col black 12.9 Marquee;  col sun 15.8 Editorial;  col aside2 22.1 Heavy
+# The refrain's picture as the refrain opens, and gone again a little later.
+fx backdrop 1.6 Grotesk;  fx backdrop-gone 21.5 Grotesk
 shot lyrics       LOCALFM_SNAPSHOT_PAGE=albums LOCALFM_SNAPSHOT_PLAY=1 LOCALFM_SNAPSHOT_LYRICS=1 LOCALFM_SNAPSHOT_WAIT=4000
 shot mini         LOCALFM_SNAPSHOT_PAGE=mini LOCALFM_SNAPSHOT_PLAY=1
 # Smallest allowed window (MinWidth 820 x MinHeight 520): truncation, wrapping, overlap.

@@ -95,6 +95,9 @@ public sealed class Scene
     /// <summary>How the scene leaves, and how it arrives (the way the scene straight before it left).</summary>
     public SceneExit Exit { get; init; }
     public SceneExit Enter { get; init; }
+    /// <summary>The refrain's picture, on the scene that opens a refrain: large and faint behind the words
+    /// for a moment. A scene that has it has no picture by a word.</summary>
+    public Symbol Backdrop { get; init; }
     /// <summary>When the song's title is sung in this scene (seconds), or NaN: the camera answers it.</summary>
     public double Hit { get; init; } = double.NaN;
     /// <summary>How much the stage shakes on the beat here, 0..1.</summary>
@@ -112,8 +115,11 @@ public sealed class Timeline(Scene[] scenes, StylePack? style = null)
     public Scene[] Scenes { get; } = scenes;
     /// <summary>The look the song was given.</summary>
     public StylePack Style { get; } = style ?? StylePack.Poster;
-    /// <summary>The refrain's picture: large and faint behind everything while the refrain is sung.</summary>
+    /// <summary>The refrain's picture: shown for a moment each time a refrain opens (<see cref="Scene.Backdrop"/>).</summary>
     public Symbol Backdrop { get; init; }
+    /// <summary>The colours the song keeps naming ("Paint It Black": black and red), most-named first, two
+    /// at most. The stage takes them over from the cover's.</summary>
+    public Visuals.Rgb[] Colours { get; init; } = [];
     /// <summary>The stretches of refrain, during which the backdrop takes on the song's colour.</summary>
     public (double Start, double End)[] Floods { get; init; } = [];
 

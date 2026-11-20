@@ -71,6 +71,10 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
     private int _night = -1;
     // How far that dimming has come this frame, 0..1; and the shorter side of the stage.
     private float _nightLevel, _stageSide;
+    // The scene's pictured word, and where its picture goes when it stands beside the word (from the word's centre).
+    private int _pictured = -1;
+    private bool _beside;
+    private (float Dx, float Dy, float Size) _spot;
     private (float Width, float Height, Rgb Colour) _washFor;
     private SKFont? _debugFont;
     private TimeSpan _lastFrame;
@@ -193,7 +197,7 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
         float opacity = (float)lease.CurrentOpacity;
         // (Calm: the backdrop follows the loudness but does not flicker with the beat.)
         DrawWash(canvas, snapshot.Palette.Wash, width, height, (0.10f + 0.30f * level + (snapshot.Calm ? 0 : 0.07f * pulse)) * opacity);
-        DrawBackdrop(canvas, snapshot, t, width, height, opacity);
+        DrawBackdrop(canvas, snapshot, index >= 0 ? snapshot.Timeline.Scenes[index] : null, t, width, height, opacity);
         if (index >= 0)
         {
             var scene = snapshot.Timeline.Scenes[index];
@@ -233,6 +237,55 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
         canvas.DrawRect(0, 0, width, height, _wash);
     }
 
+    /// <summary>How long the refrain's picture stays, in seconds.</summary>
+    private const double BackdropStay = 2.4;
+
+    /// <summary>
+    /// Where the picture of the scene's pictured word goes: beside the word (right, left, above or below)
+    /// when there is room that no other word takes, otherwise behind it.
+    /// </summary>
+    private void PlaceSymbol(Scene scene, float width, float height)
+    {
+        _pictured = -1;
+        _beside = false;
+        for (int i = 0; i < scene.Words.Length; i++)
+            if (scene.Words[i].Symbol != Symbol.None && _places[i] is { Size: > 0, Behind: false, Aside: false }) _pictured = i;
+        // About a third stay behind their word even with room beside it.
+        if (_pictured < 0 || Director.Unit(scene.Seed, 18) < 0.35f) return;
+
+        var place = _places[_pictured];
+        var box = place.Bounds(_fonts!.CapHeight(place.Font));
+        float side = Math.Min(width, height);
+        float size = Math.Clamp(place.Size * _fonts.CapHeight(place.Font) * 1.3f, side * 0.08f, side * 0.2f), gap = size * 0.3f;
+        float left = width * 0.05f, right = width * 0.95f, top = Math.Max(height * 0.13f, 84), bottom = height - Math.Max(height * 0.17f, 112);
+        float centreX = (box.Left + box.Right) / 2, centreY = (box.Top + box.Bottom) / 2;
+        // Where only one word is on stage at a time, the others are not in the way.
+        bool alone = scene.Template == Template.Punch;
+        int first = (int)(Director.Unit(scene.Seed, 17) * 4);
+        for (int k = 0; k < 4 && !_beside; k++)
+        {
+            var (x, y) = ((first + k) % 4) switch
+            {
+                0 => (box.Right + gap + size / 2, centreY),
+                1 => (box.Left - gap - size / 2, centreY),
+                2 => (centreX, box.Top - gap - size / 2),
+                _ => (centreX, box.Bottom + gap + size / 2),
+            };
+            float reach = size / 2 + gap * 0.4f;
+            if (x - size / 2 < left || x + size / 2 > right || y - size / 2 < top || y + size / 2 > bottom) continue;
+            bool free = true;
+            for (int j = 0; j < _places.Length && free && !alone; j++)
+            {
+                if (j == _pictured || _places[j].Size <= 0 || _places[j].Behind) continue;
+                var other = _places[j].Bounds(_fonts.CapHeight(_places[j].Font));
+                free = other.Right < x - reach || other.Left > x + reach || other.Bottom < y - reach || other.Top > y + reach;
+            }
+            if (!free) continue;
+            _beside = true;
+            _spot = (x - centreX, y - centreY, size);
+        }
+    }
+
     private void LayOut(Scene scene, float width, float height)
     {
         _laidOut = scene;
@@ -246,6 +299,8 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
             _shaped[i] = _fonts!.Shape(scene.Words[i].Text, _places[i].Font);
             if (scene.Words[i].Effect == WordEffect.Night) _night = i;
         }
+
+        PlaceSymbol(scene, width, height);
 
         ClearGlows();
         if (!scene.Glow || _quality != KineticQuality.Full) return;
@@ -286,7 +341,7 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
     /// What lies between the wash and the words: the refrain's flood of colour and its picture, the look's
     /// texture, and rings in time with the bars. All of it follows the position alone.
     /// </summary>
-    private void DrawBackdrop(SKCanvas canvas, KineticSnapshot snapshot, double t, float width, float height, float opacity)
+    private void DrawBackdrop(SKCanvas canvas, KineticSnapshot snapshot, Scene? scene, double t, float width, float height, float opacity)
     {
         var timeline = snapshot.Timeline;
         var style = timeline.Style;
@@ -297,8 +352,14 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
             _layer.Shader = null;
             _layer.Color = accent.WithAlpha((byte)(255 * (snapshot.Calm ? 0.05f : 0.09f) * flood * opacity));
             canvas.DrawRect(0, 0, width, height, _layer);
-            if (timeline.Backdrop != Symbol.None)
-                DrawSymbol(canvas, timeline.Backdrop, style.Symbols, width / 2, height * 0.47f, Math.Min(width, height) * 0.78f, accent, 0.08f * flood * opacity);
+            // The refrain's picture: there as the refrain opens, growing a little, and gone again soon after.
+            if (scene is { Backdrop: not Symbol.None })
+            {
+                double along = t - scene.Start, leaves = Math.Min(scene.End, scene.Start + BackdropStay);
+                float shown = Motion.Smooth(along / 0.35) * Motion.Smooth((leaves - t) / 0.9);
+                float grown = snapshot.Calm ? 0.76f : 0.7f + 0.08f * (float)Math.Min(1, along / BackdropStay);
+                DrawSymbol(canvas, scene.Backdrop, style.Symbols, width / 2, height * 0.47f, Math.Min(width, height) * grown, accent, 0.12f * shown * opacity);
+            }
 
             // One ring a bar, widening from the middle and thinning out.
             if (style.Rings && !snapshot.Calm && _quality != KineticQuality.Light && snapshot.Features is { BeatConfidence: >= 0.3f, Beats.Length: > 8 } f)
@@ -488,9 +549,15 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
         float cap = _fonts!.CapHeight(place.Font), capHeight = reference * cap, wordWidth = _shaped[i].Width;
         float centreX = place.X + place.Width / 2 + pose.Dx, centreY = place.Baseline - place.Size * cap / 2 + pose.Dy;
 
-        // Its picture, behind it: there once the word is sung.
-        if (cue.Symbol != Symbol.None && lit > 0.02f)
-            DrawSymbol(canvas, cue.Symbol, symbols, centreX, centreY, Math.Min(place.Size * cap * 2.6f, _stageSide * 0.42f) * (0.9f + 0.1f * lit), accent, 0.2f * alpha * lit);
+        // Its picture, there once the word is sung: beside it, popping up, or large and faint behind it.
+        if (i == _pictured && lit > 0.02f)
+        {
+            if (_beside)
+                DrawSymbol(canvas, cue.Symbol, symbols, centreX + _spot.Dx, centreY + _spot.Dy,
+                    _spot.Size * (scene.Calm ? 1 : 0.6f + 0.4f * Motion.OutBack(Math.Max(0, since) / 0.35)), accent, 0.85f * alpha * lit);
+            else
+                DrawSymbol(canvas, cue.Symbol, symbols, centreX, centreY, Math.Min(place.Size * cap * 2.6f, _stageSide * 0.42f) * (0.9f + 0.1f * lit), accent, 0.2f * alpha * lit);
+        }
 
         canvas.Save();
         canvas.Translate(centreX, centreY);
@@ -529,6 +596,8 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
         // a word that names a colour, or acts something out, has its own.
         var sung = accented ? accent : ink;
         if (cue.Tint is { } tint) sung = Colour(tint);
+        // "Black" on a dark stage: black letters with a light edge.
+        bool black = cue.Tint is { } named && named.R + named.G + named.B < 60;
         switch (cue.Effect)
         {
             case WordEffect.Fire:
@@ -545,12 +614,18 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
         var colour = Mix(ink, sung, lit);
         _fill.Color = colour.WithAlpha((byte)Math.Clamp(255 * alpha * level, 0, 255));
 
-        if (cue.Type == KeywordType.Slant) canvas.Skew(-0.2f, 0);
+        if (cue.Type == KeywordType.Slant || place.Aside) canvas.Skew(-0.2f, 0);
+        if (black && lit > 0.02f && pose.Reveal >= 1)
+        {
+            _line.Color = ink.WithAlpha((byte)Math.Clamp(255 * alpha * lit, 0, 255));
+            _line.StrokeWidth = reference * 0.03f;
+            canvas.DrawText(blob, 0, 0, _line);
+        }
         if (cue.Type == KeywordType.Underline && lit > 0.02f)
         {
             _layer.Shader = null;
             _layer.Color = accent.WithAlpha((byte)Math.Clamp(255 * alpha, 0, 255));
-            canvas.DrawRect(0, reference * 0.1f, wordWidth * Motion.OutCubic(lit), reference * 0.075f, _layer);
+            canvas.DrawRect(0, reference * 0.065f, wordWidth * Motion.OutCubic(lit), reference * 0.05f, _layer);
         }
         else if (cue.Type == KeywordType.Box && lit > 0.02f)
         {
@@ -597,7 +672,7 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
         }
         else if (lit > 0.05f && pose.Fold == 0 && i < _glows.Length && _glows[i] is var (picture, where))
         {
-            _glow.Color = (cue.Effect == WordEffect.Fire || cue.Tint is not null ? sung : accent).WithAlpha((byte)Math.Clamp(110 * alpha * lit, 0, 255));
+            _glow.Color = (black ? ink : cue.Effect == WordEffect.Fire || cue.Tint is not null ? sung : accent).WithAlpha((byte)Math.Clamp(110 * alpha * lit, 0, 255));
             canvas.DrawImage(picture, where, GlowSampling, _glow);
         }
 

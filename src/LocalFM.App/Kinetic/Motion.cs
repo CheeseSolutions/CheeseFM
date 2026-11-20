@@ -36,7 +36,7 @@ public static class Motion
         const double s = 1.70158;
         return (float)(1 + x * x * ((s + 1) * x + s));
     }
-    private static float Smooth(double x) { x = Math.Clamp(x, 0, 1); return (float)(x * x * (3 - 2 * x)); }
+    public static float Smooth(double x) { x = Math.Clamp(x, 0, 1); return (float)(x * x * (3 - 2 * x)); }
 
     /// <summary>How far along an entrance is (0 = not begun, 1 = arrived; may overshoot), in the song's manner.</summary>
     private static float Ease(MotionStyle style, double x) => style switch
@@ -65,6 +65,7 @@ public static class Motion
     {
         var cue = scene.Words[index];
         if (place.Behind) return Echo(scene, cue, t);
+        if (place.Aside) return Swim(scene, cue, index, place, t);
         var style = scene.Motion;
         // Calm: the beat moves nothing, and what would slam in from far arrives from nearby.
         if (scene.Calm) pulse = 0;
@@ -238,6 +239,23 @@ public static class Motion
         if (since <= 0) return default;
         float alpha = Smooth(since / 0.25) * (1 - Smooth((since - 0.5) / 1.6)) * Smooth((scene.End - t) / Exit);
         return alpha <= 0 ? default : new WordPose(0, 0, 1 + (scene.Calm ? 0.03f : 0.1f) * OutCubic(since / 2), 0, alpha, 1);
+    }
+
+    /// <summary>A backing vocal with words of its own: swims up from below into its place under the line,
+    /// swaying, and keeps drifting a little.</summary>
+    private static WordPose Swim(Scene scene, in WordCue cue, int index, in Placement place, double t)
+    {
+        double since = t - cue.Start + 0.3;
+        if (since <= 0) return default;
+        float below = 1 - OutCubic(since / 1.2), size = place.Size;
+        float dy = size * (scene.Calm ? 0.35f : 1.1f) * below, dx = 0;
+        if (!scene.Calm)
+        {
+            dx = size * 0.1f * (float)Math.Sin(since * 2.6 + index * 0.8) * (0.25f + below);
+            dy -= size * 0.05f * (float)Math.Min(since, 4);
+        }
+        float alpha = 0.85f * Smooth(since / 0.5) * Smooth((scene.End - t) / Exit);
+        return alpha <= 0 ? default : new WordPose(dx, dy, 1, 0, alpha, 1);
     }
 
     /// <summary>How long a scene takes to leave in each way; the scene after it takes as long to arrive.</summary>

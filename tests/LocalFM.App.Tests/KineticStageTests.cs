@@ -193,6 +193,103 @@ public class KineticStageTests
         }
     }
 
+    private static Timeline DirectText(string lrc, string title, StylePack style, bool every = true)
+    {
+        var aligned = WordAligner.Align(Lrc.Parse(lrc, LyricsFormat.Lrc), null, EnglishLyricLanguage.Instance, title);
+        return Director.Direct(aligned, null, title, "Test Band", 3, style, everyTwist: every);
+    }
+
+    [Fact]
+    public void Backing_vocals_with_words_of_their_own_swim_up_under_the_line()
+    {
+        const string text = """
+            [00:05.00]I'm wanted (wanted) dead or alive
+            [00:09.00]We're half way there (hold on tight)
+            [00:13.00]Somewhere out on the road
+            """;
+        var measurer = new FixedWidth();
+        foreach (var style in StylePack.All)
+        {
+            var scenes = DirectText(text, "Wanted Dead or Alive", style).Scenes;
+            // The line's own word again: an echo behind it.
+            var echoed = scenes.First(s => s.Line == 0);
+            var places = SceneLayout.Layout(echoed, 1330, 840, measurer);
+            Assert.Equal(1, places.Count(p => p.Behind));
+            Assert.DoesNotContain(places, p => p.Aside);
+
+            // Something else: to be read, in its own row under everything else.
+            var own = scenes.First(s => s.Line == 1);
+            places = SceneLayout.Layout(own, 1330, 840, measurer);
+            Assert.DoesNotContain(places, p => p.Behind);
+            Assert.Equal(3, places.Count(p => p.Aside));
+            float lowest = places.Where(p => !p.Aside).Max(p => p.Bounds(0.7f).Bottom);
+            for (int i = 0; i < places.Length; i++)
+            {
+                if (!places[i].Aside) continue;
+                var box = places[i].Bounds(0.7f);
+                Assert.True(box.Top >= lowest && box.Bottom <= 840 && box.Left >= 0 && box.Right <= 1330, $"{style.Name} {own.Template} \"{own.Words[i].Text}\"");
+                // It comes from below and ends up where it was put.
+                double sung = own.Words[i].Start;
+                Assert.Equal(0, Motion.Pose(own, i, places[i], sung - 0.4, 0).Alpha);
+                Assert.True(Motion.Pose(own, i, places[i], sung, 0).Dy > 0);
+            }
+        }
+    }
+
+    [Fact]
+    public void One_picture_on_stage_at_a_time_and_the_refrains_only_as_it_opens()
+    {
+        foreach (var style in StylePack.All)
+        for (int every = 0; every < 2; every++)
+        {
+            var timeline = DirectTwists(style, every: every == 1);
+            var lines = timeline.Scenes.Where(s => s.Line >= 0).ToList();
+            foreach (var scene in lines)
+            {
+                int pictures = scene.Words.Count(w => w.Symbol != Symbol.None) + (scene.Backdrop != Symbol.None ? 1 : 0);
+                Assert.True(pictures <= 1, $"{style.Name} line {scene.Line}: {pictures} pictures");
+                if (scene.Backdrop != Symbol.None) Assert.True(scene.Chorus);
+            }
+            // Each time the refrain comes round its picture is there, on the scene that opens it.
+            Assert.Equal(3, lines.Count(s => s.Backdrop == Symbol.Heart));
+        }
+        // Two refrain lines in a row: the picture is on the first only.
+        const string text = """
+            [00:05.00]Heart of fire burning bright
+            [00:08.00]Burning in the night
+            [00:11.00]Something else entirely
+            [00:14.00]Heart of fire burning bright
+            [00:17.00]Burning in the night
+            """;
+        var two = DirectText(text, "Heart of Fire", StylePack.Poster).Scenes.Where(s => s.Line >= 0).ToList();
+        Assert.Equal([0, 3], two.Where(s => s.Backdrop != Symbol.None).Select(s => s.Line));
+        // In the verses the pictures are by the words.
+        Assert.Contains(DirectTwists(StylePack.Poster).Scenes.Where(s => !s.Chorus), s => s.Words.Any(w => w.Symbol != Symbol.None));
+    }
+
+    [Fact]
+    public void A_song_that_keeps_naming_colours_is_shown_in_them()
+    {
+        const string text = """
+            [00:05.00]I see a red door and I want it painted black
+            [00:09.00]No colours anymore I want them to turn black
+            [00:13.00]I see my red door I must have it painted black
+            [00:17.00]A blue car goes by
+            """;
+        var timeline = DirectText(text, "Paint It Black", StylePack.Poster);
+        var black = EnglishLyricLanguage.Instance.Colour("black")!.Value;
+        var red = EnglishLyricLanguage.Instance.Colour("red")!.Value;
+        // Black and red; blue was only passing.
+        Assert.Equal([black, red], timeline.Colours);
+        var stage = StagePalette.Default.Named(timeline.Colours);
+        Assert.Equal(red, stage.Primary);
+        Assert.True(stage.Wash.R + stage.Wash.G + stage.Wash.B < 120, $"{stage.Wash}");
+        Assert.True(stage.Ink.R > 220 && stage.Ink.G > 220 && stage.Ink.B > 220);
+        // A song that names none keeps its cover's colours.
+        Assert.Empty(DirectTwists(StylePack.Poster).Colours);
+        Assert.Equal(StagePalette.Default, StagePalette.Default.Named([]));
+    }
+
     [Fact]
     public void A_refrain_floods_the_stage_and_scenes_arrive_the_way_the_last_one_left()
     {

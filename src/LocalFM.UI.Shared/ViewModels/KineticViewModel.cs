@@ -138,7 +138,8 @@ public sealed partial class KineticViewModel : ObservableObject
                 // LOCALFM_KINETIC_TWISTS=1: every line gets all the twists it can have.
                 bool everyTwist = Environment.GetEnvironmentVariable("LOCALFM_KINETIC_TWISTS") == "1";
                 var timeline = Director.Direct(aligned, features, track.Title, track.Artist, seed, style, calm, only, language, everyTwist);
-                var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay, palette, calm);
+                // A song that keeps naming colours is shown in them rather than in its cover's.
+                var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay, palette.Named(timeline.Colours), calm);
                 Dispatcher.UIThread.Post(() => { if (!cts.IsCancellationRequested) Snapshot = snapshot; });
             }
             catch (Exception e)

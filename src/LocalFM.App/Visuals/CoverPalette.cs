@@ -144,4 +144,28 @@ public readonly record struct StagePalette(Rgb Ink, Rgb Primary, Rgb Secondary, 
             Secondary: Make(secondHue, Math.Clamp(secondSaturation, 0.45, 0.85), 0.74),
             Wash: Make(hue, Math.Clamp(saturation, 0.35, 0.7), 0.3));
     }
+
+    /// <summary>
+    /// The stage in the colours the song itself names (most-named first), where it names any: its words
+    /// that matter take the first, and with black among them the glow behind everything all but goes out.
+    /// </summary>
+    public StagePalette Named(ReadOnlySpan<Rgb> colours)
+    {
+        bool black = false;
+        Rgb? first = null, second = null;
+        foreach (var c in colours)
+        {
+            if (c.R + c.G + c.B < 60) black = true;
+            else if (first is null) first = c;
+            else second ??= c;
+        }
+        if (first is not { } main) return black ? this with { Wash = Scale(Wash, 0.3) } : this;
+        var (h, s, _) = CoverPalette.Hsl(main.R / 255.0, main.G / 255.0, main.B / 255.0);
+        // White, silver, grey: no hue to build on.
+        if (s < 0.25) return this with { Primary = main, Secondary = second ?? Secondary, Wash = black ? new Rgb(14, 14, 16) : new Rgb(66, 70, 78) };
+        var made = From(h, s, h, s * 0.7);
+        return made with { Primary = main, Secondary = second ?? made.Secondary, Wash = black ? Scale(main, 0.3) : made.Wash };
+    }
+
+    private static Rgb Scale(Rgb c, double by) => new((byte)(c.R * by), (byte)(c.G * by), (byte)(c.B * by));
 }

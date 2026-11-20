@@ -35,7 +35,7 @@ Decisions made by the owner, which still stand:
 | 6. What milestone 3 skipped; line correction (off); scripts run end to end | done | not committed yet |
 | 7. Twists: word effects, keyword type, symbols, transitions, refrain flood, textures | done, seen only in stills | not committed yet |
 
-Last verified state (2026-11-20, Linux, after milestone 7): the full suite passes (66 kinetic tests); AOT
+Last verified state (2026-11-20, Linux, after milestone 7): the full suite passes (69 kinetic tests); AOT
 publish for linux-x64 has no trim warnings and is 56 MB against a 60 MB budget; `make-test-library.sh`
 and `snapshot-all.sh` ran end to end (every shot produced) and the new arrangements and the glow were looked
 at in stills. Before milestone 5, on Windows: one unrelated failure
@@ -124,11 +124,22 @@ The owner asked for all of these, at a moderate rate, to be tuned by feel. Nothi
   looks (Editorial, Terminal, Soft) leave out Shatter, Streak and Shout. A word that names a colour takes it.
 - **Keyword type** (`KeywordType`): Outline (hollow until sung), SecondFace, Slant, Underline, Box; each look
   has its own few (`StylePack.Types`).
-- **Symbols** (`Symbol`, outlines in `KineticSymbols`, twenty): behind the word they belong to, and one
-  large and faint behind a refrain (`Timeline.Backdrop`). A look draws them solid or as lines
+- **Symbols** (`Symbol`, outlines in `KineticSymbols`, twenty). The owner's rule after watching: **one
+  picture on stage at a time**. The refrain's picture (`Scene.Backdrop`) is large and faint behind the words
+  only on the scene that opens a refrain, and only for `BackdropStay` (2.4 s); that scene has no picture by
+  a word. Pictures by a word are for verses and bridges (three lines in four that have a picturable word;
+  refrain lines three in ten): beside the word when the renderer finds free room next to it
+  (`KineticRenderer.PlaceSymbol`), otherwise large and faint behind it. A look draws them solid or as lines
   (`StylePack.Symbols`), never both in one song.
-- **Backing vocals** (words in brackets) leave the line and stand behind it as a large outline that spreads
-  and dies away (`Placement.Behind`, `SceneLayout.Echoes`).
+- **Backing vocals** (words in brackets) leave the line. When they sing the line's own words again, or the
+  title ("I'm wanted (wanted)"), they stand behind it as a large outline that spreads and dies away
+  (`Placement.Behind`, `SceneLayout.Echoes`); the owner likes this one. When they say something else
+  (`WordFlags.Aside`, decided in `Director.Asides`), they are set small and slanted in a strip under the
+  line and swim up into place (`Placement.Aside`, `Motion.Swim`).
+- **Song colours**: a song that keeps naming a colour (three times; in the title counts as three) is staged
+  in it, with a second colour named twice (`Timeline.Colours`, `StagePalette.Named`, applied in
+  `KineticViewModel`). Black among them all but puts the wash out, and the word "black" is drawn black with
+  a light edge. The owner's example was "Paint It Black": red and black.
 - **Transitions** (`SceneExit`, `Motion.Transition`): Twist, Flip, Sink, Scatter, Slide, ZoomThrough besides
   the plain fade; the scene straight after arrives the way the last one left.
 - **Refrain**: the backdrop floods with the song's colour (`Timeline.Floods`), rings widen once a bar in
@@ -139,8 +150,9 @@ The owner asked for all of these, at a moderate rate, to be tuned by feel. Nothi
 
 Known weak spots, from the stills: a backing vocal behind a busy line makes it harder to read; Underline on
 a word turned on its side becomes a bar beside it; typed (Typewriter) lines get no twists at all.
-To look at them: the test song "Heart of Fire" (album "Effects"), `LOCALFM_KINETIC_TWISTS=1`, and the `fx`
-shots in `snapshot-all.sh`.
+Room beside a word is rare in the fuller arrangements, so most word pictures still end up behind the word.
+To look at them: the test songs "Heart of Fire" (album "Effects") and "Black and Red" (album "Colours"),
+`LOCALFM_KINETIC_TWISTS=1`, and the `fx` and `col` shots in `snapshot-all.sh`.
 
 ### 3. Skipped or partial from milestone 4
 
@@ -257,7 +269,7 @@ env LOCALFM_OUTPUT=null LOCALFM_HOME=<test home> LOCALFM_SNAPSHOT=<out.png> LOCA
     LOCALFM_SNAPSHOT_WAIT=4500 LocalFM.exe
 ```
 
-Test songs: `.claude/skills/ui-review/scripts/make-kinetic-songs.py <folder>` writes four WAV files with
+Test songs: `.claude/skills/ui-review/scripts/make-kinetic-songs.py <folder>` writes five WAV files with
 tags, needing only Python: album "Effects" ("Heart of Fire", a word for every twist; the script prints its
 line times), "Word Timed" (song "Neon Words", word-timed lyrics, a cover), "Line Timed"
 ("Endless Highway", line-timed), "No Lyrics" ("Quiet Hours"). Add the folder to a test library with

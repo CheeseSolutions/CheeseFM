@@ -9,6 +9,7 @@
 #   - "Copy Test": two copies of one album (1987 and 1998), for the merge hint and the move panel
 #   - "Word Timed", "Line Timed", "No Lyrics": songs with a beat and sung-like notes, for the kinetic lyrics
 #   - "Effects" ("Heart of Fire"): word-timed lyrics with a word for every kinetic twist
+#   - "Colours" ("Black and Red"): a song that names colours, with both kinds of backing vocals
 # Then scans it into <dir>/home (LOCALFM_HOME) with the Debug build.
 set -euo pipefail
 dir=${1:?usage: make-test-library.sh <dir>}
@@ -71,7 +72,7 @@ if [ ! -f "music/copies/c1.mp3" ]; then
     -metadata album="Copy Test" -metadata track=12 -metadata date=1998 music/copies/c2.mp3
 fi
 
-if [ ! -f music/kinetic/effects/effects.wav ]; then
+if [ ! -f music/kinetic/colours/colours.wav ]; then
   # Written by a script of its own: these need a beat and notes on each word, and no ffmpeg.
   "$(command -v python3 || command -v python)" "$repo/.claude/skills/ui-review/scripts/make-kinetic-songs.py" music/kinetic
 fi
