@@ -55,16 +55,19 @@ public static class SnapshotScript
             }
         }
         // Not when playback already carries on (resumed after "Restart now").
-        // "1" plays the first album; "all" every track (a queue long enough for background playback checks).
-        if (setting("LOCALFM_SNAPSHOT_PLAY") is "1" or "all" && vm.Host.Player.State != LocalFM.Playback.PlaybackState.Playing)
+        // "1" plays the first album; "all" every track (a queue long enough for background playback checks);
+        // anything else the album with that title.
+        if (setting("LOCALFM_SNAPSHOT_PLAY") is { Length: > 0 } play && vm.Host.Player.State != LocalFM.Playback.PlaybackState.Playing)
         {
             await Task.Delay(500);
-            if (setting("LOCALFM_SNAPSHOT_PLAY") == "all")
+            if (play == "all")
             {
                 vm.Host.Player.Repeat = LocalFM.App.RepeatMode.All;
                 vm.Host.Player.PlayTracks(vm.Host.Queries.Tracks(""));
             }
-            else if (vm.Albums.Albums.FirstOrDefault() is { } first) vm.Albums.PlayCommand.Execute(first);
+            else if ((play == "1" ? vm.Albums.Albums.FirstOrDefault()
+                         : vm.Albums.Albums.FirstOrDefault(a => a.Title.Equals(play, StringComparison.OrdinalIgnoreCase))) is { } album)
+                vm.Albums.PlayCommand.Execute(album);
         }
         if (setting("LOCALFM_SNAPSHOT_LYRICS") == "1") vm.Lyrics.IsOpen = true;
         if (setting("LOCALFM_SNAPSHOT_UPDATE") is { Length: > 0 } update)
@@ -120,6 +123,13 @@ public static class SnapshotScript
         {
             vm.NowPlayingOpen = true;
             if (Enum.TryParse<LocalFM.UI.Controls.VisualizerMode>(np, out var mode)) vm.VisualizerMode = mode;
+            if (setting("LOCALFM_SNAPSHOT_KINETIC_DEBUG") == "1") vm.Kinetic.Debug = true;
+            // Jump to a moment of the song, so a shot of a late scene need not wait for it.
+            if (double.TryParse(setting("LOCALFM_SNAPSHOT_KINETIC_AT"), System.Globalization.CultureInfo.InvariantCulture, out double at))
+            {
+                await Task.Delay(700);
+                vm.Host.Player.Seek(TimeSpan.FromSeconds(at), "snapshot");
+            }
         }
         int wait = int.TryParse(setting("LOCALFM_SNAPSHOT_WAIT"), out int w) ? w : 2500;
         await Task.Delay(wait); // let pages, covers and lookups finish

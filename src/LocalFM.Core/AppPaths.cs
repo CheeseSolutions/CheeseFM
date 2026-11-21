@@ -18,6 +18,8 @@ public sealed class AppPaths
     public string LogsDir => Path.Combine(Root, "logs");
     /// <summary>Files streamed from someone else's vibe while listening; wiped on leave and at startup.</summary>
     public string VibeCacheDir => Path.Combine(Root, "cache", "vibe");
+    /// <summary>Audio analysis for kinetic lyrics, one file per track; safe to delete.</summary>
+    public string KineticCacheDir => Path.Combine(Root, "cache", "kinetic");
 
     public static AppPaths Default()
     {

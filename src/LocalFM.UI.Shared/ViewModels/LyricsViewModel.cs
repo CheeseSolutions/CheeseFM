@@ -31,7 +31,8 @@ public sealed partial class LyricsViewModel : ObservableObject
     private Ulid? _recording;
     private CancellationTokenSource? _cts;
     private int _current = -1;
-    private LyricsView? _view;
+    /// <summary>The lyrics as loaded (the kinetic stage builds on them); null while there are none.</summary>
+    [ObservableProperty] private LyricsView? _view;
     /// <summary>A tiny lead makes the highlight feel in time with the voice.</summary>
     private static readonly TimeSpan Lead = TimeSpan.FromMilliseconds(150);
 
@@ -72,10 +73,14 @@ public sealed partial class LyricsViewModel : ObservableObject
     /// <summary>Raised when the highlighted line changes (the view scrolls it into view).</summary>
     public event Action<int>? CurrentLineChanged;
 
-    /// <summary>Someone is looking at the lyrics: the panel, or the miniplayer's line.</summary>
-    private bool Watched => IsOpen || (MiniVisible && MiniLyrics);
+    /// <summary>Set while the kinetic lyrics stage is on screen.</summary>
+    [ObservableProperty] private bool _kineticVisible;
+
+    /// <summary>Someone is looking at the lyrics: the panel, the miniplayer's line, or the kinetic stage.</summary>
+    private bool Watched => IsOpen || (MiniVisible && MiniLyrics) || KineticVisible;
 
     partial void OnIsOpenChanged(bool value) => LoadIfWatched();
+    partial void OnKineticVisibleChanged(bool value) => LoadIfWatched();
     partial void OnMiniVisibleChanged(bool value) => LoadIfWatched();
     partial void OnSyncedChanged(bool value) => OnPropertyChanged(nameof(MiniLineShown));
 
@@ -99,7 +104,7 @@ public sealed partial class LyricsViewModel : ObservableObject
         var track = _host.Player.Current?.Track;
         if (track?.RecordingId == _recording) return;
         _recording = track?.RecordingId;
-        _view = null;
+        View = null;
         Lines.Clear();
         _current = -1;
         Status = null;
@@ -148,7 +153,7 @@ public sealed partial class LyricsViewModel : ObservableObject
                 : await Task.Run(() => _host.Metadata.GetLyricsAsync(track, allowFetch, cts.Token, force));
             if (cts.IsCancellationRequested || track.RecordingId != _recording) return;
             Lines.Clear();
-            _view = null;
+            View = null;
             _current = -1;
             if (view is null)
             {
@@ -168,7 +173,6 @@ public sealed partial class LyricsViewModel : ObservableObject
         Lines.Clear();
         _current = -1;
         Status = null;
-        _view = view;
         Func<TimeSpan> clock = () => _host.Player.Position + Lead;
         for (int i = 0; i < view.Lines.Count; i++)
         {
@@ -176,6 +180,7 @@ public sealed partial class LyricsViewModel : ObservableObject
             Lines.Add(new LyricLineViewModel(view.Lines[i], i, clock) { End = end });
         }
         Synced = view.Synced;
+        View = view;
         Retime();
         Source = view.Data.Provider switch { "lrclib" => "Lyrics from LRCLIB", "tags" => "Lyrics from file tags", var p => $"Lyrics from {p}" };
     }
@@ -183,8 +188,8 @@ public sealed partial class LyricsViewModel : ObservableObject
     /// <summary>Recomputes the word timings (after the estimate setting changes).</summary>
     public void Retime()
     {
-        if (_view is null || Lines.Count != _view.Lines.Count) return;
-        var timings = _view.Synced ? Karaoke.Timings(_view.Lines, _host.Metadata.EstimateWordTiming) : null;
+        if (View is not { } view || Lines.Count != view.Lines.Count) return;
+        var timings = view.Synced ? Karaoke.Timings(view.Lines, _host.Metadata.EstimateWordTiming) : null;
         for (int i = 0; i < Lines.Count; i++) Lines[i].Words = timings?[i] ?? [];
     }
 

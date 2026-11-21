@@ -79,7 +79,7 @@
       <ContentControl Content="{Binding CurrentPage}" Margin="0,20,0,0" />
 
       <!-- Now playing view: big cover, the visualizer, colours from the cover -->
-      <Panel IsVisible="{Binding NowPlayingOpen}" Background="{StaticResource Bg}" ClipToBounds="True">
+      <Panel x:Name="NowPlayingView" IsVisible="{Binding NowPlayingOpen}" Background="{StaticResource Bg}" ClipToBounds="True">
         <c:CoverImage Path="{Binding NowPlaying.CoverPath}" DecodeWidth="256" Opacity="0.28" Margin="-80">
           <c:CoverImage.Effect><BlurEffect Radius="70" /></c:CoverImage.Effect>
         </c:CoverImage>
@@ -91,23 +91,30 @@
             </LinearGradientBrush>
           </Border.Background>
         </Border>
+        <!-- Kinetic lyrics (experimental, wide layout only): the whole view is their stage; cover and titles move to a corner -->
+        <c:KineticLyrics IsVisible="{Binding KineticShown}" Active="{Binding KineticShown}" Source="{Binding Host.Player}"
+                         Scene="{Binding Kinetic.Snapshot}" Debug="{Binding Kinetic.Debug}" OffsetMs="{Binding Kinetic.OffsetMs}"
+                         IsHitTestVisible="False" />
         <Grid Classes="wideonly" RowDefinitions="Auto,*,Auto" Margin="32,18,32,24">
           <!-- Closed with the same player-bar button that opened it (or V / Esc) -->
-          <Grid ColumnDefinitions="*,Auto,Auto">
-            <TextBlock Classes="h2" Text="Now playing" VerticalAlignment="Center" />
-            <ToggleButton Grid.Column="1" Classes="chip" IsChecked="{Binding CoverColours}" Margin="0,0,10,0"
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock x:Name="NowPlayingTitle" Classes="h2" Text="Now playing" VerticalAlignment="Center" />
+            <!-- Right-aligned; when the view is too narrow for all the choices, the picker scrolls sideways -->
+            <Grid Grid.Column="1" ColumnDefinitions="Auto,*" HorizontalAlignment="Right">
+            <ToggleButton Classes="chip" IsChecked="{Binding CoverColours}" Margin="0,0,10,0"
                           ToolTip.Tip="Tint the app with colours from the album cover">
               <StackPanel Orientation="Horizontal" Spacing="7">
                 <c:Icon Classes="icon" Data="{StaticResource IcoPalette}" Width="16" Height="16" />
-                <TextBlock Text="Cover colours" VerticalAlignment="Center" />
+                <TextBlock x:Name="CoverColoursLabel" Text="Cover colours" VerticalAlignment="Center" />
               </StackPanel>
             </ToggleButton>
-            <ListBox Grid.Column="2" Classes="segmented" ItemsSource="{Binding VisualizerModes}" SelectedItem="{Binding VisualizerMode}"
-                     ToolTip.Tip="Visualizer">
+            <ListBox Grid.Column="1" x:Name="VisualizerPicker" Classes="segmented" ItemsSource="{Binding VisualizerModes}" SelectedItem="{Binding VisualizerMode}"
+                     ToolTip.Tip="Visualizer" ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
               <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
             </ListBox>
+            </Grid>
           </Grid>
-          <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="0,16">
+          <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="0,16" IsVisible="{Binding !KineticMode}">
             <!-- Up to 420 px, shrinking with the window -->
             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Center" MaxWidth="420">
               <Border Width="420" Height="420" CornerRadius="12" ClipToBounds="True" Margin="0,0,0,20"
@@ -125,7 +132,44 @@
             </StackPanel>
           </Grid>
           <c:Visualizer Grid.Row="2" Height="200" Source="{Binding Host.Player}" Mode="{Binding VisualizerMode}"
-                        Active="{Binding WideVisualizerActive}" BarBrush="{StaticResource Accent}" />
+                        Active="{Binding WideVisualizerActive}" BarBrush="{StaticResource Accent}" IsVisible="{Binding !KineticMode}" />
+          <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="14" HorizontalAlignment="Left" IsVisible="{Binding KineticMode}">
+            <Border Width="56" Height="56" CornerRadius="6" ClipToBounds="True" Background="{StaticResource Surface3}">
+              <Panel>
+                <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="22" Height="22" Stroke="{StaticResource Faint}" />
+                <c:CoverImage Path="{Binding NowPlaying.CoverPath}" DecodeWidth="112" />
+              </Panel>
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="{Binding NowPlaying.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+              <TextBlock Text="{Binding NowPlaying.Artist}" Classes="muted" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+              <TextBlock Text="{Binding Kinetic.Status}" Foreground="{StaticResource Faint}" FontSize="12"
+                         IsVisible="{Binding Kinetic.Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+          </StackPanel>
+          <!-- The stage's own settings: gentler motion, and a timing correction for outputs with a delay -->
+          <Panel Grid.Row="2" x:Name="KineticSettings" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+          <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding KineticMode}">
+            <ToggleButton Classes="chip" IsChecked="{Binding Kinetic.Calm}"
+                          ToolTip.Tip="Gentler motion: nothing shakes, slams in or pulses with the beat">
+              <TextBlock Text="Calmer motion" VerticalAlignment="Center" />
+            </ToggleButton>
+            <Border x:Name="KineticOffset" Background="{StaticResource Surface2}" CornerRadius="16" Padding="4,0"
+                    ToolTip.Tip="Lyrics too early or too late (Bluetooth speakers)? Shift them here. Scroll, or click the number to reset.">
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="flat" Command="{Binding Kinetic.EarlierCommand}" Padding="7" CornerRadius="14" VerticalAlignment="Center">
+                  <c:Icon Classes="icon" Data="{StaticResource IcoMinus}" Width="14" Height="14" />
+                </Button>
+                <Button Classes="flat" Command="{Binding Kinetic.ResetOffsetCommand}" Padding="4,7" MinWidth="62" HorizontalContentAlignment="Center">
+                  <TextBlock Text="{Binding Kinetic.OffsetText}" Classes="muted" FontSize="12.5" />
+                </Button>
+                <Button Classes="flat" Command="{Binding Kinetic.LaterCommand}" Padding="7" CornerRadius="14" VerticalAlignment="Center">
+                  <c:Icon Classes="icon" Data="{StaticResource IcoPlus}" Width="14" Height="14" />
+                </Button>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          </Panel>
         </Grid>
 
         <!-- Phone: the whole screen, top to bottom; the player controls live here instead of the bar -->

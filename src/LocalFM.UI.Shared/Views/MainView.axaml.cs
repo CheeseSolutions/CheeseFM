@@ -50,6 +50,29 @@ public partial class MainView : UserControl
             if ((e.Source as Control)?.DataContext is LyricLineViewModel line) Vm?.Lyrics.SeekTo(line);
         }, RoutingStrategies.Bubble, handledEventsToo: true);
         SizeChanged += (_, e) => ApplySize(e.NewSize);
+        // The now-playing header holds a title, a chip and five visualizer choices: when the view gets narrow
+        // (small window, lyrics panel open) the words give way before the controls overlap.
+        NowPlayingView.SizeChanged += (_, e) =>
+        {
+            NowPlayingTitle.IsVisible = e.NewSize.Width >= 760;
+            CoverColoursLabel.IsVisible = e.NewSize.Width >= 620;
+            // No room beside the cover and title (lyrics panel open in a small window).
+            KineticSettings.IsVisible = e.NewSize.Width >= 500;
+        };
+        // When the visualizer picker does not fit, the wheel moves along it.
+        VisualizerPicker.AddHandler(PointerWheelChangedEvent, (_, e) =>
+        {
+            if (VisualizerPicker.Scroll is not ScrollViewer scroll || scroll.Extent.Width <= scroll.Viewport.Width) return;
+            scroll.Offset = new Vector(Math.Clamp(scroll.Offset.X - e.Delta.Y * 60, 0, scroll.Extent.Width - scroll.Viewport.Width), 0);
+            e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+        // The wheel over the timing correction steps it, like the sliders.
+        KineticOffset.PointerWheelChanged += (_, e) =>
+        {
+            if (Vm is null || e.Delta.Y == 0) return;
+            Vm.Kinetic.Nudge(e.Delta.Y > 0 ? 1 : -1);
+            e.Handled = true;
+        };
     }
 
     /// <summary>Below this width, or this height (a phone on its side), the phone layout is used: bottom bar, mini
@@ -215,6 +238,8 @@ public partial class MainView : UserControl
             case Key.Left: vm.NowPlaying.SeekBy(-5, "key Left"); break;
             case Key.L: vm.ToggleLyricsCommand.Execute(null); break;
             case Key.V: vm.ToggleNowPlayingCommand.Execute(null); break;
+            // Timing aids for the kinetic lyrics, while they are on stage.
+            case Key.D when vm.KineticShown: vm.Kinetic.Debug = !vm.Kinetic.Debug; break;
             case Key.Escape when vm.Vibe.IsOpen: vm.Vibe.IsOpen = false; break;
             case Key.Escape when vm.Lyrics.IsOpen: vm.Lyrics.IsOpen = false; break;
             case Key.Escape when vm.NowPlayingOpen: vm.NowPlayingOpen = false; break;

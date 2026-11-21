@@ -7,7 +7,8 @@ using LocalFM.App.Visuals;
 
 namespace LocalFM.UI.Controls;
 
-public enum VisualizerMode { Spectrum, Mirror, Wave, Off }
+/// <summary><see cref="Lyrics"/> is the kinetic lyrics stage, drawn by <see cref="KineticLyrics"/>, not here.</summary>
+public enum VisualizerMode { Spectrum, Mirror, Wave, Off, Lyrics }
 
 /// <summary>
 /// Draws the audio as it is heard, in the accent colour:
@@ -67,7 +68,7 @@ public sealed class Visualizer : Control
 
     private void UpdateRunning()
     {
-        bool want = _attached && Active && Mode != VisualizerMode.Off && Source is not null;
+        bool want = _attached && Active && Mode is not (VisualizerMode.Off or VisualizerMode.Lyrics) && Source is not null;
         if (want == _running) return;
         _running = want;
         _lastFrame = null;

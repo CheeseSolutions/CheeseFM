@@ -64,11 +64,13 @@ public partial class MiniPlayerWindow : Window
     /// <summary>Feeds the background visualizer; it follows the mode chosen in the now-playing view and runs only while shown.</summary>
     public void AttachVisualizer(PlayerService player, MainViewModel main)
     {
+        // The lyrics stage needs the whole now-playing view; behind the miniplayer the spectrum stands in for it.
+        static Controls.VisualizerMode Small(Controls.VisualizerMode mode) => mode == Controls.VisualizerMode.Lyrics ? Controls.VisualizerMode.Spectrum : mode;
         Backdrop.Source = player;
-        Backdrop.Mode = main.VisualizerMode;
+        Backdrop.Mode = Small(main.VisualizerMode);
         main.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(MainViewModel.VisualizerMode)) Backdrop.Mode = main.VisualizerMode;
+            if (e.PropertyName == nameof(MainViewModel.VisualizerMode)) Backdrop.Mode = Small(main.VisualizerMode);
         };
         Backdrop.Active = IsVisible;
         PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) Backdrop.Active = IsVisible; };

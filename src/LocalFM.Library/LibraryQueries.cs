@@ -186,6 +186,33 @@ public sealed class LibraryQueries(Database db, ImageStore images)
         return c.QuerySingle($"{TrackSelect} WHERE t.id = $1", MapTrack, trackId);
     }
 
+    /// <summary>The hash of a file's audio content: the same for every copy of the same audio, whatever its tags.</summary>
+    public string? AudioHash(Ulid fileId)
+    {
+        using var c = db.Open();
+        return c.Scalar<string>("SELECT audio_hash FROM audio_file WHERE id = $1", fileId);
+    }
+
+    /// <summary>The tempo the file's tags gave for a recording, if any.</summary>
+    public double? Bpm(Ulid recordingId)
+    {
+        using var c = db.Open();
+        string? value = c.Scalar<string>(
+            "SELECT value FROM attribute WHERE entity_type = 'recording' AND entity_id = $1 AND key = 'bpm' LIMIT 1", recordingId);
+        return double.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out double bpm) && bpm > 0 ? bpm : null;
+    }
+
+    /// <summary>The genres known for a track: its recording's, its album's and its artist's.</summary>
+    public List<string> Genres(TrackInfo track)
+    {
+        using var c = db.Open();
+        return c.Query("""
+            SELECT DISTINCT g.name FROM entity_genre eg JOIN genre g ON g.id = eg.genre_id
+            WHERE eg.entity_id IN ($1, $2)
+               OR (eg.entity_type = 'artist' AND eg.entity_id IN (SELECT id FROM artist WHERE name IN ($3, $4)))
+            """, r => r.GetString(0), track.RecordingId, track.ReleaseId, track.Artist ?? "", track.AlbumArtist ?? "");
+    }
+
     /// <summary>All artist names, for autocomplete.</summary>
     public List<string> ArtistNames()
     {

@@ -338,7 +338,9 @@ public sealed class MetadataService
     public async Task<LyricsView?> GetLyricsAsync(TrackInfo track, bool allowFetch, CancellationToken ct = default, bool force = false)
     {
         var stored = StoredLyrics(track.RecordingId);
-        if ((stored is { Synced: true } && !force) || !allowFetch || !OnlineEnabled || track.Artist is null) return stored;
+        // Stored timing that runs past the end of this file belongs to another version: look again.
+        bool fits = stored is null || track.DurationMs is not { } ms || !Lrclib.RunsPast(stored.Lines, TimeSpan.FromMilliseconds(ms));
+        if ((stored is { Synced: true } && fits && !force) || !allowFetch || !OnlineEnabled || track.Artist is null) return stored;
         try
         {
             var all = await LyricsCandidatesAsync(track, ct).ConfigureAwait(false);

@@ -51,6 +51,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (e.PropertyName == nameof(NowPlayingViewModel.CoverPath)) _ = Theme.CoverChangedAsync(NowPlaying.CoverPath);
         };
         Lyrics = new LyricsViewModel(host);
+        Kinetic = new KineticViewModel(host, Lyrics);
         Vibe = new VibeViewModel(this);
         Share = new ShareViewModel(this);
         Updater = new UpdaterViewModel(new UpdaterHost(this), CreateUpdateService(), AppInfo.Version);
@@ -150,7 +151,23 @@ public sealed partial class MainViewModel : ObservableObject
     private const string VisualizerKey = "ui.visualizer";
     private const string CoverColoursKey = "ui.coverTheme";
 
-    public IReadOnlyList<VisualizerMode> VisualizerModes { get; } = [VisualizerMode.Spectrum, VisualizerMode.Mirror, VisualizerMode.Wave, VisualizerMode.Off];
+    public IReadOnlyList<VisualizerMode> VisualizerModes { get; } = [VisualizerMode.Spectrum, VisualizerMode.Mirror, VisualizerMode.Wave, VisualizerMode.Lyrics, VisualizerMode.Off];
+
+    /// <summary>The kinetic lyrics (experimental) are the chosen visualizer: they take over the whole view.</summary>
+    public bool KineticMode => VisualizerMode == VisualizerMode.Lyrics;
+    /// <summary>The kinetic lyrics stage is on screen (the wide layout only: the phone's now-playing view has no room for it).</summary>
+    public bool KineticShown => NowPlayingOpen && KineticMode && !IsCompact;
+    public KineticViewModel Kinetic { get; }
+
+    partial void OnNowPlayingOpenChanged(bool value) => KineticChanged();
+    partial void OnIsCompactChanged(bool value) => KineticChanged();
+
+    private void KineticChanged()
+    {
+        OnPropertyChanged(nameof(KineticMode));
+        OnPropertyChanged(nameof(KineticShown));
+        Kinetic.Visible = KineticShown;
+    }
 
     /// <summary>The large now-playing view with the visualizer.</summary>
     [ObservableProperty]
@@ -200,7 +217,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand] private void ToggleNowPlaying() => NowPlayingOpen = !NowPlayingOpen;
 
-    partial void OnVisualizerModeChanged(VisualizerMode value) => _ = Host.History.SetAsync(VisualizerKey, value.ToString());
+    partial void OnVisualizerModeChanged(VisualizerMode value)
+    {
+        _ = Host.History.SetAsync(VisualizerKey, value.ToString());
+        KineticChanged();
+    }
 
     partial void OnCoverColoursChanged(bool value)
     {

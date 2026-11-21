@@ -11,6 +11,15 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- The kinetic lyrics draw with Skia directly, through Avalonia's Skia renderer (both heads use it). SkiaSharp
+         and HarfBuzzSharp already ship with it; named here at the versions Avalonia uses, so an Avalonia upgrade
+         that moves them fails loudly. -->
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="HarfBuzzSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="LocalFM" />
