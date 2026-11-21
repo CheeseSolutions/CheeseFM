@@ -18,6 +18,8 @@ public sealed class KineticAnalysisService : IDisposable
     private readonly Lock _gate = new();
     private readonly List<(Ulid File, TrackFeatures Features)> _ready = [];
     private readonly HashSet<Ulid> _failed = [];
+    // Tracks a TV or browser asked for, newest first: analysed even while the stage is not on screen here.
+    private readonly List<TrackInfo> _remote = [];
     private CancellationTokenSource? _work;
     private Ulid _working;
     private volatile bool _enabled, _disposed;
@@ -41,6 +43,25 @@ public sealed class KineticAnalysisService : IDisposable
         set { _enabled = value; if (value) _wake.Set(); }
     }
 
+    /// <summary>
+    /// Asks for a track another device is playing (the library share). It is analysed on the same thread, after
+    /// what this computer is playing, whether or not the stage is on screen here. False when it cannot be
+    /// analysed (it failed before).
+    /// </summary>
+    public bool Want(TrackInfo track)
+    {
+        lock (_gate)
+        {
+            if (_failed.Contains(track.FileId)) return false;
+            _remote.RemoveAll(t => t.FileId == track.FileId);
+            _remote.Insert(0, track);
+            // Two devices at most are worth waiting for; older asks are stale.
+            if (_remote.Count > 2) _remote.RemoveAt(_remote.Count - 1);
+        }
+        _wake.Set();
+        return true;
+    }
+
     /// <summary>The features of a file, if they are in memory.</summary>
     public TrackFeatures? TryGet(Ulid fileId)
     {
@@ -59,7 +80,7 @@ public sealed class KineticAnalysisService : IDisposable
         lock (_gate)
         {
             // Work on a track nobody is about to hear is wasted: drop it.
-            if (_work is not null && _working != current && _working != next) _work.Cancel();
+            if (_work is not null && _working != current && _working != next && !_remote.Exists(t => t.FileId == _working)) _work.Cancel();
         }
         _wake.Set();
     }
@@ -70,21 +91,30 @@ public sealed class KineticAnalysisService : IDisposable
         while (!_disposed)
         {
             _wake.WaitOne();
-            if (_disposed || !_enabled) continue;
+            if (_disposed) continue;
             if (!trimmed) { trimmed = true; _cache.Trim(); }
-            while (!_disposed && _enabled && Wanted() is { } track) Analyze(track);
+            while (!_disposed && Wanted() is { } track) Analyze(track);
         }
     }
 
     private TrackInfo? Wanted()
     {
         // While following someone's vibe the files are still arriving over the network: leave them alone.
-        if (_player.IsFollowing) return null;
-        foreach (var track in (ReadOnlySpan<TrackInfo?>)[_player.Current?.Track, _player.Upcoming?.Track])
+        if (_enabled && !_player.IsFollowing)
+            foreach (var track in (ReadOnlySpan<TrackInfo?>)[_player.Current?.Track, _player.Upcoming?.Track])
+            {
+                if (track is null) continue;
+                lock (_gate) if (_failed.Contains(track.FileId)) continue;
+                if (TryGet(track.FileId) is null) return track;
+            }
+        lock (_gate)
         {
-            if (track is null) continue;
-            lock (_gate) if (_failed.Contains(track.FileId)) continue;
-            if (TryGet(track.FileId) is null) return track;
+            for (int i = 0; i < _remote.Count; i++)
+            {
+                var track = _remote[i];
+                if (_failed.Contains(track.FileId) || _ready.Exists(r => r.File == track.FileId)) _remote.RemoveAt(i--);
+                else return track;
+            }
         }
         return null;
     }

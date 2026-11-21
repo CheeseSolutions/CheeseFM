@@ -240,52 +240,6 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
     /// <summary>How long the refrain's picture stays, in seconds.</summary>
     private const double BackdropStay = 2.4;
 
-    /// <summary>
-    /// Where the picture of the scene's pictured word goes: beside the word (right, left, above or below)
-    /// when there is room that no other word takes, otherwise behind it.
-    /// </summary>
-    private void PlaceSymbol(Scene scene, float width, float height)
-    {
-        _pictured = -1;
-        _beside = false;
-        for (int i = 0; i < scene.Words.Length; i++)
-            if (scene.Words[i].Symbol != Symbol.None && _places[i] is { Size: > 0, Behind: false, Aside: false }) _pictured = i;
-        // About a third stay behind their word even with room beside it.
-        if (_pictured < 0 || Director.Unit(scene.Seed, 18) < 0.35f) return;
-
-        var place = _places[_pictured];
-        var box = place.Bounds(_fonts!.CapHeight(place.Font));
-        float side = Math.Min(width, height);
-        float size = Math.Clamp(place.Size * _fonts.CapHeight(place.Font) * 1.3f, side * 0.08f, side * 0.2f), gap = size * 0.3f;
-        float left = width * 0.05f, right = width * 0.95f, top = Math.Max(height * 0.13f, 84), bottom = height - Math.Max(height * 0.17f, 112);
-        float centreX = (box.Left + box.Right) / 2, centreY = (box.Top + box.Bottom) / 2;
-        // Where only one word is on stage at a time, the others are not in the way.
-        bool alone = scene.Template == Template.Punch;
-        int first = (int)(Director.Unit(scene.Seed, 17) * 4);
-        for (int k = 0; k < 4 && !_beside; k++)
-        {
-            var (x, y) = ((first + k) % 4) switch
-            {
-                0 => (box.Right + gap + size / 2, centreY),
-                1 => (box.Left - gap - size / 2, centreY),
-                2 => (centreX, box.Top - gap - size / 2),
-                _ => (centreX, box.Bottom + gap + size / 2),
-            };
-            float reach = size / 2 + gap * 0.4f;
-            if (x - size / 2 < left || x + size / 2 > right || y - size / 2 < top || y + size / 2 > bottom) continue;
-            bool free = true;
-            for (int j = 0; j < _places.Length && free && !alone; j++)
-            {
-                if (j == _pictured || _places[j].Size <= 0 || _places[j].Behind) continue;
-                var other = _places[j].Bounds(_fonts.CapHeight(_places[j].Font));
-                free = other.Right < x - reach || other.Left > x + reach || other.Bottom < y - reach || other.Top > y + reach;
-            }
-            if (!free) continue;
-            _beside = true;
-            _spot = (x - centreX, y - centreY, size);
-        }
-    }
-
     private void LayOut(Scene scene, float width, float height)
     {
         _laidOut = scene;
@@ -300,7 +254,10 @@ internal sealed class KineticRenderer(PlayerService player, byte[][] fontData, K
             if (scene.Words[i].Effect == WordEffect.Night) _night = i;
         }
 
-        PlaceSymbol(scene, width, height);
+        var spot = SceneLayout.PlaceSymbol(scene, _places, width, height, _fonts!);
+        _pictured = spot.Word;
+        _beside = spot.Beside;
+        _spot = (spot.Dx, spot.Dy, spot.Size);
 
         ClearGlows();
         if (!scene.Glow || _quality != KineticQuality.Full) return;

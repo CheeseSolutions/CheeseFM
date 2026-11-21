@@ -18,13 +18,15 @@ public sealed class LibraryShareService : IAsyncDisposable
 
     private readonly LibraryApi _api;
     private readonly History _kv;
+    private readonly IKineticStage? _kinetic;
     private readonly Lock _gate = new();
     private WebGateway? _gateway;
 
-    public LibraryShareService(LibraryApi api, History kv)
+    public LibraryShareService(LibraryApi api, History kv, IKineticStage? kinetic = null)
     {
         _api = api;
         _kv = kv;
+        _kinetic = kinetic;
         Devices = new PairedDevices(kv);
         Devices.Changed += () => Changed?.Invoke();
     }
@@ -73,7 +75,7 @@ public sealed class LibraryShareService : IAsyncDisposable
             if (_gateway is not null) return;
             try
             {
-                _gateway = new WebGateway(_api, Devices, HostName());
+                _gateway = new WebGateway(_api, Devices, HostName(), kinetic: _kinetic);
                 _gateway.PinChanged += OnPinChanged;
                 Error = null;
             }

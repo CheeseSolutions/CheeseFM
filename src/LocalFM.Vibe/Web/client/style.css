@@ -171,6 +171,27 @@ h2 { font-size: 1.5rem; margin: 2rem 0 1rem 0; font-weight: 600; }
 .npright.scroll { overflow-y: auto; }
 .npright.scroll::-webkit-scrollbar { width: 0; }
 .upnext h2 { margin-top: 0; }
+.npmode { margin-top: 1.5rem; }
+
+/* Moving lyrics (kinetic.js): the stage takes the whole view, the cover and title shrink to a corner. */
+.np.kinetic { display: block; margin: -2.5rem -3rem -2rem -1.5rem; height: calc(100% + 4.5rem); }
+.kstage { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; background: rgba(8, 8, 11, 0.72); }
+.kcorner { position: absolute; left: 1.5rem; bottom: 1.2rem; z-index: 2; display: flex; align-items: center; max-width: 45%; }
+.kcover { width: 5.5rem; flex: none; margin-right: 1.2rem; }
+.kcover .cover { box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.5); }
+.kinfo { min-width: 0; }
+.kinfo .nptitle { font-size: 1.4rem; margin: 0; }
+.kinfo .npartist { font-size: 1.05rem; margin-top: 0.2rem; }
+.kstatus { color: var(--faint); font-size: 0.95rem; margin-top: 0.3rem; }
+.kstatus:empty { display: none; }
+.kcontrols { position: absolute; right: 3rem; bottom: 1.6rem; z-index: 2; display: flex; align-items: center; }
+.kcontrols .pill { margin-right: 0.8rem; padding: 0.5rem 1.1rem; font-size: 0.95rem; background: rgba(34, 34, 40, 0.8); }
+.kcontrols .round.side { font-size: 1.5rem; }
+.koffset { color: var(--muted); font-size: 0.95rem; min-width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.kmeter {
+  position: absolute; top: 1rem; left: 1.5rem; z-index: 2; color: var(--muted); font: 0.9rem/1.4 monospace;
+  background: rgba(0, 0, 0, 0.55); padding: 0.3rem 0.7rem; border-radius: 0.4rem;
+}
 
 /* ------------------------------------------------------------ screens: connecting, pairing */
 #overlay {

@@ -35,6 +35,7 @@ public sealed class WebGateway : IAsyncDisposable
     private readonly LibraryApi _api;
     private readonly PairedDevices _devices;
     private readonly WavStreamer _wav;
+    private readonly IKineticStage? _kinetic;
     private readonly TcpListener _tcp;
     private readonly CancellationTokenSource _cts = new();
     private readonly SemaphoreSlim _slots = new(MaxConnections, MaxConnections);
@@ -44,9 +45,10 @@ public sealed class WebGateway : IAsyncDisposable
     private DateTime _pinExpires;
     private int _pinFailures;
 
-    public WebGateway(LibraryApi api, PairedDevices devices, string hostName, int port = DefaultPort)
+    public WebGateway(LibraryApi api, PairedDevices devices, string hostName, int port = DefaultPort, IKineticStage? kinetic = null)
     {
         _api = api;
+        _kinetic = kinetic;
         _devices = devices;
         _wav = new WavStreamer();
         HostName = hostName;
@@ -204,6 +206,34 @@ public sealed class WebGateway : IAsyncDisposable
         {
             var body = Info();
             await WriteHeadAsync(s, 200, body.Length, "application/json", req.KeepAlive, ct, ("Cache-Control", "no-store")).ConfigureAwait(false);
+            if (!head) await s.WriteAsync(body, ct).ConfigureAwait(false);
+            return true;
+        }
+
+        if (req.Path.StartsWith("/kinetic/", StringComparison.Ordinal) || req.Path.StartsWith("/kfont/", StringComparison.Ordinal))
+        {
+            if (_devices.Find(req.Query.GetValueOrDefault("k")) is not { } who)
+            {
+                await Respond(s, 401, req.KeepAlive, ct).ConfigureAwait(false);
+                return true;
+            }
+            if (_kinetic is null) { await Respond(s, 404, req.KeepAlive, ct).ConfigureAwait(false); return true; }
+            byte[]? body;
+            string type, cache;
+            if (req.Path.StartsWith("/kfont/", StringComparison.Ordinal))
+            {
+                body = int.TryParse(Path.GetFileNameWithoutExtension(req.Path[7..]), out int font) ? _kinetic.Font(font) : null;
+                (type, cache) = ("font/ttf", "private, max-age=604800");
+            }
+            else
+            {
+                _devices.Seen(who);
+                int Size(string key, int fallback) => int.TryParse(req.Query.GetValueOrDefault(key), out int v) ? Math.Clamp(v, 320, 3840) : fallback;
+                body = await _kinetic.StageAsync(req.Path[9..], Size("w", 1920), Size("h", 1080), req.Query.GetValueOrDefault("calm") == "1", ct).ConfigureAwait(false);
+                (type, cache) = ("application/json", "no-store");
+            }
+            if (body is null) { await Respond(s, 404, req.KeepAlive, ct).ConfigureAwait(false); return true; }
+            await WriteHeadAsync(s, 200, body.Length, type, req.KeepAlive, ct, ("Cache-Control", cache)).ConfigureAwait(false);
             if (!head) await s.WriteAsync(body, ct).ConfigureAwait(false);
             return true;
         }

@@ -709,6 +709,7 @@
 
   var nowPlaying = {
     box: null,
+    stage: null,
     lyricsFor: null,
     lines: null,
     synced: false,
@@ -716,7 +717,9 @@
 
     build: function () {
       var t = player.current;
+      if (this.stage) { this.stage.stop(); this.stage = null; }
       if (!t) return el('div', null, el('h1', null, 'Now playing'), el('div.empty', null, 'Nothing is playing. Pick an album or a song.'));
+      if (load('lfm.lyrics') === 'moving' && window.KineticStage) return this.buildStage(t);
       var c = el('div.cover');
       lazyCover(c, t.cover, 'album');
       var right = el('div.npright', { id: 'npright' });
@@ -724,11 +727,79 @@
         el('div.npleft', null,
           el('div.npcoverbox', null, c),
           el('div.nptitle.ellipsis', null, t.title),
-          el('div.npartist.ellipsis', null, [t.artist, t.album].filter(Boolean).join(' · '))),
+          el('div.npartist.ellipsis', null, [t.artist, t.album].filter(Boolean).join(' · ')),
+          window.KineticStage ? el('div.npmode', null, el('button.f.pill', { onclick: function () { nowPlaying.setMode('moving'); } }, 'Moving lyrics')) : null),
         right);
       this.showLyrics(t);
       setTimeout(function () { $('barplay').focus(); }, 30);
       return this.box;
+    },
+
+    setMode: function (mode) {
+      store('lfm.lyrics', mode);
+      go('nowplaying', null, true);
+      setTimeout(function () { var b = document.querySelector('.npmode .f, .kcontrols .f'); if (b) b.focus(); }, 60);
+    },
+
+    /** Moving lyrics (experimental): the song's lyrics as a lyric video, drawn by kinetic.js; the cover and title
+     * shrink to a corner. The meter at the top says how well this device keeps up. */
+    buildStage: function (t) {
+      var self = this;
+      var c = el('div.cover');
+      lazyCover(c, t.cover, 'album');
+      var status = el('div.kstatus');
+      var meter = el('div.kmeter' + (load('lfm.kmeter') === '0' ? '.hidden' : ''));
+      var offset = el('span.koffset');
+      var calm = el('button.f.pill', { onclick: function () {
+        store('lfm.kcalm', load('lfm.kcalm') === '1' ? '0' : '1');
+        showCalm();
+        if (self.stage) self.stage.load(t.id);
+      } });
+      function showCalm() { calm.textContent = load('lfm.kcalm') === '1' ? 'Calmer motion: on' : 'Calmer motion: off'; }
+      function offsetMs() { var v = parseInt(load('lfm.koffset') || '0', 10); return isFinite(v) ? v : 0; }
+      function showOffset() { var v = offsetMs(); offset.textContent = v === 0 ? '0 ms' : (v > 0 ? '+' : '−') + Math.abs(v) + ' ms'; }
+      function nudge(by) { store('lfm.koffset', String(Math.max(-1000, Math.min(1000, offsetMs() + by)))); showOffset(); }
+      showCalm();
+      showOffset();
+      var canvas = el('canvas.kstage');
+      this.box = el('div.np.kinetic', null, backdrop(t.cover), canvas, meter,
+        el('div.kcorner', null, el('div.kcover', null, c),
+          el('div.kinfo', null, el('div.nptitle.ellipsis', null, t.title),
+            el('div.npartist.ellipsis', null, [t.artist, t.album].filter(Boolean).join(' · ')), status)),
+        el('div.kcontrols', null,
+          el('button.f.pill', { onclick: function () { self.setMode('plain'); } }, 'Plain lyrics'),
+          calm,
+          el('button.f.round.side', { title: 'Lyrics earlier', onclick: function () { nudge(-25); } }, '−'),
+          offset,
+          el('button.f.round.side', { title: 'Lyrics later', onclick: function () { nudge(25); } }, '+')));
+      this.lyricsFor = t.id;
+      this.lines = null;
+      var stage = this.stage = new window.KineticStage({
+        canvas: canvas, audio: audio, meter: meter, url: mediaUrl, offsetMs: offsetMs,
+        calm: function () { return load('lfm.kcalm') === '1'; },
+        onSong: function (song) { status.textContent = song.status || (song.scenes.length ? '' : 'Nothing to show for this song'); }
+      });
+      // Once the view is on screen (the stage needs its size).
+      setTimeout(function () {
+        if (self.stage !== stage || !document.body.contains(canvas)) return;
+        stage.start();
+        stage.load(t.id);
+        $('barplay').focus();
+      }, 30);
+      return this.box;
+    },
+
+    /** The remote's coloured keys on the stage: red shows the meter, green steps through the drawing tiers. */
+    stageKey: function (k) {
+      if (!this.stage || !this.stage.running) return false;
+      if (k === 403 || k === 68) {
+        var m = this.box.querySelector('.kmeter');
+        m.classList.toggle('hidden');
+        store('lfm.kmeter', m.classList.contains('hidden') ? '0' : '1');
+        return true;
+      }
+      if (k === 404 || k === 81) { this.stage.cycleTier(); return true; }
+      return false;
     },
 
     showLyrics: function (t) {
@@ -927,6 +998,7 @@
       return;
     }
     if (typing && (k === KEY.LEFT || k === KEY.RIGHT)) return;
+    if (!typing && view && view.name === 'nowplaying' && nowPlaying.stageKey(k)) { e.preventDefault(); return; }
     if (k === KEY.LEFT) { e.preventDefault(); move('left'); }
     else if (k === KEY.RIGHT) { e.preventDefault(); move('right'); }
     else if (k === KEY.UP || k === KEY.DOWN) {

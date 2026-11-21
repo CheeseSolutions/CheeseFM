@@ -91,15 +91,8 @@ public sealed partial class KineticViewModel : ObservableObject
             return;
         }
         var view = _lyrics.View;
-        // Timing that runs past the end of the song was made for another version: animating it would put
-        // every line in the wrong place.
-        bool timed = view is { Synced: true };
-        bool otherVersion = timed && track.DurationMs is { } length && Lrclib.RunsPast(view!.Lines, TimeSpan.FromMilliseconds(length));
         // Without lyrics that carry usable times there is nothing to animate but the title: say why.
-        Status = otherVersion ? "These lyrics are timed for another version"
-            : timed ? null
-            : view is not null ? "These lyrics have no timing"
-            : _lyrics.Status is { Length: > 0 } ? "No lyrics for this song" : null;
+        Status = KineticPrep.Status(track, view, looked: _lyrics.Status is { Length: > 0 });
 
         var features = _host.Kinetic.TryGet(track.FileId);
         bool calm = Calm;
@@ -115,31 +108,8 @@ public sealed partial class KineticViewModel : ObservableObject
         {
             try
             {
-                IReadOnlyList<LyricLine> lines = view is { Synced: true } && !otherVersion ? view.Lines : [];
-                var language = LyricLanguages.For(view?.Data.Language);
-                var aligned = WordAligner.Align(lines, features, language, track.Title);
-                ulong seed = Director.Seed($"{track.Artist}|{track.Title}");
-
-                // The look: from the genre, the year, how the song sounds and what it is about.
-                List<string> genres;
-                try { genres = _host.Queries.Genres(track); }
-                catch (Microsoft.Data.Sqlite.SqliteException) { genres = []; }
-                int? year = track.Date is { Length: >= 4 } date && int.TryParse(date.AsSpan(0, 4), out int y) ? y : null;
-                var style = StyleResolver.Resolve(new StyleInputs(genres, year, features, StyleResolver.Moods(aligned, language), seed));
-                // For trying a look by hand: LOCALFM_KINETIC_STYLE=Terminal and so on.
-                if (Environment.GetEnvironmentVariable("LOCALFM_KINETIC_STYLE") is { Length: > 0 } forced
-                    && StylePack.All.FirstOrDefault(p => p.Name.Equals(forced, StringComparison.OrdinalIgnoreCase)) is { } wanted)
-                    style = wanted;
-                var palette = track.CoverPath is { } cover && AccentTheme.CoverPixels(cover) is { } pixels
-                    ? CoverPalette.Palette(pixels) : StagePalette.Default;
-
-                // For looking at one arrangement: LOCALFM_KINETIC_TEMPLATE=Spine and so on.
-                Template? only = Enum.TryParse(Environment.GetEnvironmentVariable("LOCALFM_KINETIC_TEMPLATE"), true, out Template arrangement) && Enum.IsDefined(arrangement) ? arrangement : null;
-                // LOCALFM_KINETIC_TWISTS=1: every line gets all the twists it can have.
-                bool everyTwist = Environment.GetEnvironmentVariable("LOCALFM_KINETIC_TWISTS") == "1";
-                var timeline = Director.Direct(aligned, features, track.Title, track.Artist, seed, style, calm, only, language, everyTwist);
-                // A song that keeps naming colours is shown in them rather than in its cover's.
-                var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay, palette.Named(timeline.Colours), calm);
+                var (timeline, palette) = KineticPrep.Build(_host, track, view, features, calm);
+                var snapshot = new KineticSnapshot(track.FileId, timeline, features, delay, palette, calm);
                 Dispatcher.UIThread.Post(() => { if (!cts.IsCancellationRequested) Snapshot = snapshot; });
             }
             catch (Exception e)

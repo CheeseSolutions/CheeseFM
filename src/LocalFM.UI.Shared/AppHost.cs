@@ -58,7 +58,7 @@ public sealed class AppHost : IDisposable
         Share = new LibraryShareService(
             new LibraryApi(Db, Images, Queries, Playlists, new MediaResolver(Db, Images, Queries),
                 (track, ct) => Metadata.GetLyricsAsync(track, allowFetch: true, ct)),
-            History);
+            History, new KineticExport(this));
     }
 
     public VibeService Vibe { get; }

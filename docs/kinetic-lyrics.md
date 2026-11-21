@@ -171,6 +171,18 @@ To look at them: the test songs "Heart of Fire" (album "Effects") and "Black and
 - The sheet shift on screen and by ear (does a moved sheet feel right; does it combine well with the
   listener's timing correction).
 
+### 4b. On TVs and browsers (branch `tv-kinetic`, 2026-11-21)
+
+The stage also runs in the library share's web client (docs/lg-tv.md, "Moving lyrics"). The computer builds the
+song exactly as for its own stage (`KineticPrep`, shared with `KineticViewModel`), lays it out with `KineticFonts`
+for the device's stage size and sends JSON (`KineticExport`, through `IKineticStage` in LocalFM.Vibe);
+`Web/client/kinetic.js` is a Canvas 2D port of `Motion` and `KineticRenderer` and must be kept in step with them.
+Differences from the computer: the device's own small random choices (`unit`) are not the computer's numbers (still
+steady per scene); Fold is foreshortened, not in perspective; the glow is a canvas shadow; there is no live audio
+tap, so an unanalysed song has no beat; words are stretched to the computer's measured width. Symbol placement moved
+from the renderer to `SceneLayout.PlaceSymbol` so both use it. Seen in desktop Chrome (60 fps, tiers stepping down
+under CPU throttling); not yet seen on a TV.
+
 ### 5. Known rough edges
 
 - A seek in snapshot mode logs one "Underrun" on the null output device. It happens in Spectrum mode too, so

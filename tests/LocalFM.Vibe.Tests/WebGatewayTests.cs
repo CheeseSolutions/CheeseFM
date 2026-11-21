@@ -227,6 +227,49 @@ public sealed class WebGatewayTests : IAsyncLifetime
         Assert.Equal("*", options.Headers.GetValues("Access-Control-Allow-Origin").Single());
     }
 
+    private sealed class FakeStage : IKineticStage
+    {
+        public (string Id, int Width, int Height, bool Calm)? Asked;
+
+        public Task<byte[]?> StageAsync(string trackId, int width, int height, bool calm, CancellationToken ct)
+        {
+            Asked = (trackId, width, height, calm);
+            return Task.FromResult<byte[]?>(trackId == "song" ? "{\"v\":1}"u8.ToArray() : null);
+        }
+
+        public byte[]? Font(int index) => index == 0 ? [1, 2, 3] : null;
+    }
+
+    [SkippableFact]
+    public async Task Serves_the_kinetic_stage_to_paired_devices_only()
+    {
+        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        var (c, welcome) = await PairAsync();
+        c.Dispose();
+        string k = Uri.EscapeDataString(welcome.DataToken);
+        // Without a stage (as in the tests above) the routes are simply not there.
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"/kinetic/song?k={k}")).StatusCode);
+
+        var stage = new FakeStage();
+        var media = new MediaResolver(_lib.Db, _lib.Images, _lib.Queries);
+        var api = new LibraryApi(_lib.Db, _lib.Images, _lib.Queries, new Playlists(_lib.Db), media, (_, _) => Task.FromResult<LocalFM.Metadata.LyricsView?>(null));
+        await using var gw = new WebGateway(api, _devices, "test-host", port: 0, kinetic: stage);
+        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{gw.Port}") };
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/kinetic/song")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/kfont/0.ttf?k=wrong")).StatusCode);
+        var song = await http.GetAsync($"/kinetic/song?w=1280&h=99999&calm=1&k={k}");
+        Assert.Equal(HttpStatusCode.OK, song.StatusCode);
+        Assert.Equal("{\"v\":1}", await song.Content.ReadAsStringAsync());
+        // Sizes are kept within reason.
+        Assert.Equal(("song", 1280, 3840, true), stage.Asked);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/kinetic/other?k={k}")).StatusCode);
+        var font = await http.GetAsync($"/kfont/0.ttf?k={k}");
+        Assert.Equal("font/ttf", font.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(new byte[] { 1, 2, 3 }, await font.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/kfont/9.ttf?k={k}")).StatusCode);
+    }
+
     [SkippableFact]
     public async Task Wav_fallback_is_seekable_and_byte_exact()
     {

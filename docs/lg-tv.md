@@ -59,6 +59,25 @@ only works on some firmware and is not needed.
 - The TV doesn't follow the computer's playback (that's a vibe). The library protocol is shared with vibes so that
   can come later.
 
+## Moving lyrics (experimental)
+
+Now playing → *Moving lyrics* plays the song's lyrics as a lyric video, like the Lyrics visualizer on the computer
+(docs/kinetic-lyrics.md). The computer does all the thinking: it finds the lyrics, analyses the track (the first time
+a song is played this takes a few seconds; until then the words follow the lyric timing without the beat), picks the
+look and lays the words out with the real fonts for the TV's screen size. The TV only moves and draws them on a
+canvas (`kinetic.js`), so it needs no analysis power, only drawing speed.
+
+- **The meter** at the top (red key, or D in a browser) shows frames per second, how long a frame's drawing code
+  took, the longest gap between frames, the drawing tier and the canvas size. 50–60 fps is smooth; under about 25
+  the TV is struggling.
+- **Tiers**: *Full* (glow behind coloured words), *Plain* (no glow), *Light* (no glow, textures, rings or moving
+  extras, and a new picture every other frame), *Low* (Light at two thirds of the resolution). Every song starts at
+  Full and steps down when frames come slower than about 25 a second for a while. The green key (Q in a browser)
+  fixes a tier by hand, to compare them: auto → Full → Plain → Light → Low → auto.
+- *Calmer motion* and the timing correction (−/+, 25 ms steps, for a TV or soundbar that delays the sound) are
+  remembered on the device.
+- *Plain lyrics* goes back to the scrolling lyrics.
+
 ## How it works
 
 | Part | What |
@@ -66,4 +85,5 @@ only works on some firmware and is not needed.
 | `src/LocalFM.Vibe/Library` | `LibraryApi` answers `LibraryRequest`s (the vibe protocol's JSON messages) from the knowledge base; `MediaResolver` maps track and picture ids back to library files. Replies never contain paths |
 | `src/LocalFM.Vibe/Web` | `WebGateway`: a small HTTP/1.1 server with a web socket (`/ws`: `hello` with a token or `pin:NNNNNN` → `welcome`, then `lib` requests), `/media/<track>` and `/img/<id>` with byte ranges, `/media/<track>.wav` (`WavStreamer`), `/api/info`. `PairedDevices` keeps token hashes in the kv table; `LibraryShareService` turns it on and off |
 | `src/LocalFM.Vibe/Web/client` | The web app, embedded in the assembly: ES2017 and plain CSS for old TV engines (webOS 5 has Chromium 68), no build step |
+| `src/LocalFM.UI.Shared/KineticExport.cs` | Moving lyrics: builds the song as on the computer (`KineticPrep`), lays it out for the device's stage size and writes it as JSON (`/kinetic/<track>?w=&h=&calm=`); the fonts come from `/kfont/<n>.ttf`. Analysis is asked of `KineticAnalysisService.Want` and the device asks again while the reply says `pending` |
 | `packaging/webos` | `appinfo.json.in`, icons and `build.sh` for the IPK |
