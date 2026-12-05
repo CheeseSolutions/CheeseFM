@@ -1,4 +1,4 @@
-# Releases LocalFM to GitHub (the app's update feed reads these releases; docs/release.md). Ported from CheeseGit.
+# Releases CheeseFM to GitHub (the app's update feed reads these releases; docs/release.md). Ported from CheeseGit.
 # FFmpeg is built (or taken from the cache) per RID first; each RID is then packaged on its own runner (Native
 # AOT does not cross-compile between operating systems), and one job fills in the Flatpak, AUR and winget
 # manifests and creates the release with every file at once.
@@ -12,7 +12,7 @@
 #   winget:  WINGET_TOKEN (a classic PAT with public_repo) updates the winget manifest after the first one
 #            has been submitted by hand from the release's manifests artifact.
 #   Android: ANDROID_KEYSTORE_B64 (the release keystore, base64), ANDROID_KEYSTORE_PASS (its password; the key
-#            "localfm" uses the same one). Not optional in practice: phones only update an app signed with the
+#            "cheesefm" uses the same one). Not optional in practice: phones only update an app signed with the
 #            same key, so without it the APK is left out of the release (docs/android.md).
 name: release
 
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      # localfm_native and FFmpeg in native/out/<rid>/ (package.sh rebuilds it from FFMPEG_PREFIX; package.ps1 reuses it).
+      # cheesefm_native and FFmpeg in native/out/<rid>/ (package.sh rebuilds it from FFMPEG_PREFIX; package.ps1 reuses it).
       - uses: ./.github/actions/native
         with:
           rid: ${{ matrix.rid }}
@@ -127,9 +127,9 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
           rm "$RUNNER_TEMP/cert.p12"
           if [ -n "$APPLE_ID" ]; then
-            xcrun notarytool store-credentials localfm-notary --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            xcrun notarytool store-credentials cheesefm-notary --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
               --password "$APPLE_APP_PASSWORD" --keychain "$keychain"
-            echo "VPK_NOTARY_PROFILE=localfm-notary" >> "$GITHUB_ENV"
+            echo "VPK_NOTARY_PROFILE=cheesefm-notary" >> "$GITHUB_ENV"
             echo "VPK_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
           fi
 
@@ -158,7 +158,7 @@ jobs:
           path: out/releases/
           if-no-files-found: error
 
-  # The phone app: LocalFM-<version>.apk, signed with the release key.
+  # The phone app: CheeseFM-<version>.apk, signed with the release key.
   android:
     needs: ffmpeg
     env:
@@ -188,7 +188,7 @@ jobs:
       - name: Android workload and SDK packages
         run: |
           dotnet workload install android
-          dotnet build src/LocalFM.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
+          dotnet build src/CheeseFM.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
       - name: Signed APK
         if: env.HAS_ANDROID_KEYSTORE == 'true'
         env:
@@ -196,12 +196,12 @@ jobs:
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
         run: |
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
-          dotnet publish src/LocalFM.Android -c Release -o "$RUNNER_TEMP/apk" --nologo -p:Version="$VERSION" \
+          dotnet publish src/CheeseFM.Android -c Release -o "$RUNNER_TEMP/apk" --nologo -p:Version="$VERSION" \
             -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/release.keystore" \
-            -p:AndroidSigningKeyAlias=localfm -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASS -p:AndroidSigningKeyPass=env:ANDROID_KEYSTORE_PASS
+            -p:AndroidSigningKeyAlias=cheesefm -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASS -p:AndroidSigningKeyPass=env:ANDROID_KEYSTORE_PASS
           rm "$RUNNER_TEMP/release.keystore"
           mkdir -p out/releases
-          cp "$RUNNER_TEMP"/apk/*-Signed.apk "out/releases/LocalFM-$VERSION.apk"
+          cp "$RUNNER_TEMP"/apk/*-Signed.apk "out/releases/CheeseFM-$VERSION.apk"
           ./check-size.sh out/releases android
       - if: env.HAS_ANDROID_KEYSTORE == 'true'
         uses: actions/upload-artifact@v7
@@ -253,13 +253,13 @@ jobs:
           flags=""
           [ "$PRERELEASE" = "true" ] && flags="--prerelease"
           gh release create "v$VERSION" upload/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "LocalFM $VERSION" --notes-file notes.md $flags
+            --title "CheeseFM $VERSION" --notes-file notes.md $flags
 
       - name: winget
         if: env.HAS_WINGET_TOKEN == 'true' && github.event.inputs.prerelease != 'true'
         uses: vedantmgoyal9/winget-releaser@v2
         with:
-          identifier: LPeter1997.LocalFM
+          identifier: CheeseSolutions.CheeseFM
           version: ${{ env.VERSION }}
           release-tag: v${{ env.VERSION }}
           installers-regex: '-Setup\.exe$'

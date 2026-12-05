@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything the app heads share: App (styles, resources), MainView and the pages, view models, controls and
+       the composition root (AppHost). The desktop head (CheeseFM.UI) adds the window chrome, tray, miniplayer, MPRIS
+       and Velopack; the Android head (CheeseFM.Android) the activity, media session and permissions. -->
+  <PropertyGroup>
+    <RootNamespace>CheeseFM.UI</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CheeseFM" />
+    <InternalsVisibleTo Include="CheeseFM.UI.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CheeseFM.App\CheeseFM.App.csproj" />
+    <ProjectReference Include="..\CheeseFM.Ingest\CheeseFM.Ingest.csproj" />
+    <ProjectReference Include="..\CheeseFM.Vibe\CheeseFM.Vibe.csproj" />
+  </ItemGroup>
+</Project>

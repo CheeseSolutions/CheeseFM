@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CheeseFM.Playback\CheeseFM.Playback.csproj" />
+    <ProjectReference Include="..\..\src\CheeseFM.Library\CheeseFM.Library.csproj" />
+  </ItemGroup>
+</Project>

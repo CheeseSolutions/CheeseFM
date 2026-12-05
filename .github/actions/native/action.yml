@@ -1,7 +1,7 @@
-# Unpacks the cached FFmpeg (the ffmpeg workflow's artifact) to $FFMPEG_PREFIX and builds localfm_native against
-# it into native/out/<rid>/, where LocalFM.Native picks it up for tests and publishes.
+# Unpacks the cached FFmpeg (the ffmpeg workflow's artifact) to $FFMPEG_PREFIX and builds cheesefm_native against
+# it into native/out/<rid>/, where CheeseFM.Native picks it up for tests and publishes.
 name: native
-description: Bundled FFmpeg and localfm_native for one RID
+description: Bundled FFmpeg and cheesefm_native for one RID
 inputs:
   rid:
     required: true
@@ -14,7 +14,7 @@ runs:
       with:
         name: ffmpeg-${{ inputs.rid }}
         path: ${{ runner.temp }}
-    - name: Unpack FFmpeg, build localfm_native
+    - name: Unpack FFmpeg, build cheesefm_native
       shell: bash
       env:
         RID: ${{ inputs.rid }}

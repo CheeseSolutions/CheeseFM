@@ -7,7 +7,7 @@ The Windows counterpart of package.sh; docs/release.md has the whole flow.
 
   .\package.ps1 -Version <x.y.z> [-Rid win-x64|win-arm64] [-Out <dir>] [-Notes <release-notes.md>] [-Previous <dir>] [-FfmpegPrefix <dir>]
 
-Native code first: localfm_native and the audio-only FFmpeg go into native\out\<rid>\. -FfmpegPrefix names an
+Native code first: cheesefm_native and the audio-only FFmpeg go into native\out\<rid>\. -FfmpegPrefix names an
 FFmpeg built by native/ffmpeg/build.sh (in MSYS2 with the MSVC environment; CI caches it), and native/build.sh
 then runs in Git Bash. Without it, an existing native\out\<rid>\ with the bundled FFmpeg is required.
 
@@ -22,7 +22,7 @@ workload. Works in Windows PowerShell 5.1 and PowerShell 7.
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Rid = "win-x64",
-    [string]$Out = (Join-Path $env:TEMP "localfm-package"),
+    [string]$Out = (Join-Path $env:TEMP "cheesefm-package"),
     [string]$Notes = "",
     [string]$Previous = "",
     [string]$FfmpegPrefix = $env:FFMPEG_PREFIX
@@ -51,18 +51,18 @@ if ($FfmpegPrefix) {
     throw "native\out\$Rid has no bundled FFmpeg: build one with native/ffmpeg/build.sh (MSYS2) and pass -FfmpegPrefix"
 }
 
-Invoke-Checked { dotnet publish src\LocalFM.UI -c Release -r $Rid -o $publish -p:Version=$Version --nologo -v q } "dotnet publish"
+Invoke-Checked { dotnet publish src\CheeseFM.UI -c Release -r $Rid -o $publish -p:Version=$Version --nologo -v q } "dotnet publish"
 Invoke-Checked { dotnet tool restore | Out-Null } "dotnet tool restore"
 
-# The build generates the .ico from Assets/icon.png (LocalFM.UI.csproj, GenerateAppIcon).
-$icon = Join-Path $PSScriptRoot "src\LocalFM.UI\obj\LocalFM.ico"
+# The build generates the .ico from Assets/icon.png (CheeseFM.UI.csproj, GenerateAppIcon).
+$icon = Join-Path $PSScriptRoot "src\CheeseFM.UI\obj\CheeseFM.ico"
 $log = Join-Path $Out "vpk.log"
 $notesArgs = @()
 if ($Notes) { $notesArgs = @("--releaseNotes", (Resolve-Path $Notes).Path) }
 # Windows PowerShell 5.1 turns redirected stderr from a native command into a terminating error under "Stop".
 $ErrorActionPreference = "Continue"
-dotnet vpk pack --packId LocalFM --packVersion $Version --packTitle LocalFM --packAuthors "Peter Lenkefi" `
-    --packDir $publish --mainExe LocalFM.exe --icon $icon --runtime $Rid --channel $Rid --outputDir $releases @notesArgs *> $log
+dotnet vpk pack --packId LocalFM --packVersion $Version --packTitle CheeseFM --packAuthors "Peter Lenkefi" `
+    --packDir $publish --mainExe CheeseFM.exe --icon $icon --runtime $Rid --channel $Rid --outputDir $releases @notesArgs *> $log
 $vpkExit = $LASTEXITCODE
 $ErrorActionPreference = "Stop"
 if ($vpkExit -ne 0) { Get-Content $log; throw "vpk pack failed (exit code $vpkExit)" }
@@ -74,7 +74,7 @@ function Show-Size([string]$Name, [object[]]$Files) {
     [Console]::WriteLine([string]::Format($inv, "{0,-28} {1,6:F1} MB", $Name, $bytes / 1e6))
 }
 Show-Size "publish folder" (Get-ChildItem $publish -Recurse -File)
-Show-Size "  LocalFM.exe (AOT binary)" (Get-Item (Join-Path $publish "LocalFM.exe"))
+Show-Size "  CheeseFM.exe (AOT binary)" (Get-Item (Join-Path $publish "CheeseFM.exe"))
 Get-ChildItem $releases -File | Where-Object { $_.Name -match "Setup\.exe$|Portable\.zip$|-full\.nupkg$" } |
     ForEach-Object { Show-Size $_.Name @($_) }
 Write-Output "output: $releases"

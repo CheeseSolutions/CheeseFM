@@ -12,7 +12,7 @@
     <!-- The release version; package.sh / package.ps1 pass -p:Version. -->
     <Version>0.1.0</Version>
     <!-- Linux app id: desktop file, metainfo, Flatpak, macOS bundle id, WM_CLASS and the MPRIS DesktopEntry. -->
-    <LocalFMAppId>io.github.LPeter1997.LocalFM</LocalFMAppId>
+    <CheeseFMAppId>io.github.CheeseSolutions.CheeseFM</CheeseFMAppId>
     <!-- Line numbers in stack traces without loose .pdb files in the publish folder (packaged as is). -->
     <DebugType>embedded</DebugType>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>

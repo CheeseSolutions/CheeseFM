@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CheeseFM.App\CheeseFM.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CheeseFM.Vibe.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The TV / browser client, served by Web/WebGateway. -->
+    <EmbeddedResource Include="Web\client\**\*" LogicalName="client/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\CheeseFM.UI\Assets\icon.svg" LogicalName="client/icon.svg" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CheeseFM.Native\CheeseFM.Native.csproj" />
+  </ItemGroup>
+</Project>

@@ -7,11 +7,11 @@
 #   - "Estimate Test/Line Timed": 40 s with line-synced lyrics only (exercises the word-timing estimate)
 #   - "Messy Names/...": YouTube-rip style names (Tidy up suggestions, long titles, " - Topic" artists, a fan upload)
 #   - "Copy Test": two copies of one album (1987 and 1998), for the merge hint and the move panel
-# Then scans it into <dir>/home (LOCALFM_HOME) with the Debug build.
+# Then scans it into <dir>/home (CHEESEFM_HOME) with the Debug build.
 set -euo pipefail
 dir=${1:?usage: make-test-library.sh <dir>}
 repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-bin="$repo/src/LocalFM.UI/bin/Debug/net10.0/LocalFM"
+bin="$repo/src/CheeseFM.UI/bin/Debug/net10.0/CheeseFM"
 mkdir -p "$dir/music/visual" "$dir/music/karaoke" "$dir/music/estimate" "$dir/music/messy" "$dir/home"
 cd "$dir"
 
@@ -70,7 +70,7 @@ if [ ! -f "music/copies/c1.mp3" ]; then
 fi
 
 if [ ! -f home/library.db ]; then
-  LOCALFM_OUTPUT=null LOCALFM_HOME="$dir/home" LOCALFM_SNAPSHOT="$dir/scan.png" LOCALFM_SNAPSHOT_WAIT=4000 \
+  CHEESEFM_OUTPUT=null CHEESEFM_HOME="$dir/home" CHEESEFM_SNAPSHOT="$dir/scan.png" CHEESEFM_SNAPSHOT_WAIT=4000 \
     timeout 90 "$bin" --add-folder "$dir/music" >/dev/null 2>&1 || true
 fi
-echo "test library: LOCALFM_HOME=$dir/home"
+echo "test library: CHEESEFM_HOME=$dir/home"

@@ -1,4 +1,4 @@
-# UI/UX review checklist for LocalFM
+# UI/UX review checklist for CheeseFM
 
 Go through each section. For every screenshot, ask the questions of the *whole* screen, then of each
 control. The point is to find what a daily user would trip over, not to tick boxes.
@@ -24,7 +24,7 @@ control. The point is to find what a daily user would trip over, not to tick box
 - Big empty areas are intentional (an empty state), not leftover space.
 
 ## 2. Consistency with the app's own look
-Design tokens live in `src/LocalFM.UI/App.axaml`:
+Design tokens live in `src/CheeseFM.UI/App.axaml`:
 - Colours: `Bg` < `Surface` < `Surface2` < `Surface3`, `Line`; text `Text` > `Muted` > `Faint`; one `Accent` (follows the cover).
 - Buttons: `Button.primary` (one main action per area), `Button.ghost` (secondary pills), `Button.flat` (icon buttons, `.on` = active).
 - Choices: `ListBox.segmented` for 2–5 exclusive options, `ToggleButton.chip` for an on/off with a label, `CheckBox` for settings pages.

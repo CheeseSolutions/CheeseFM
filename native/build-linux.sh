@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Configures and builds liblocalfm_native with CMake. Output: native/out/<rid>/
+# Configures and builds libcheesefm_native with CMake. Output: native/out/<rid>/
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 gen=()

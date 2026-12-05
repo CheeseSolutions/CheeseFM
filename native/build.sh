@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds localfm_native against the bundled FFmpeg and puts everything the app needs at run time into
-# native/out/<rid>/ (LocalFM.Native copies that folder next to the app): the library, FFmpeg's shared libraries
+# Builds cheesefm_native against the bundled FFmpeg and puts everything the app needs at run time into
+# native/out/<rid>/ (CheeseFM.Native copies that folder next to the app): the library, FFmpeg's shared libraries
 # and FFmpeg's licence. Used by the package scripts and CI on every OS (Windows: Git Bash with CMake and Visual
 # Studio; the MSVC environment is not needed, CMake finds the compiler itself).
 #

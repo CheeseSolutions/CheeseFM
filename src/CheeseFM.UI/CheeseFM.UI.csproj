@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The desktop app (Linux, Windows, macOS): window chrome, tray, miniplayer, MPRIS, Velopack. The pages, view
+       models and the rest of the UI are in CheeseFM.UI.Shared, which the Android head uses too. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>CheeseFM</AssemblyName>
+    <RootNamespace>CheeseFM.UI</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <StripSymbols>true</StripSymbols>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Velopack" />
+  </ItemGroup>
+  <!-- Distro packages (deb, rpm, AUR, Flatpak) are updated by the system: -p:CheeseFMUpdater=false compiles the
+       Velopack updater out and leaves a "new version available" notice (docs/release.md). -->
+  <PropertyGroup Condition="'$(CheeseFMUpdater)' == 'false'">
+    <DefineConstants>$(DefineConstants);NO_UPDATER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CheeseFM.UI.Tests" />
+  </ItemGroup>
+  <!-- NuGet's native assets bring their own symbols on Windows (libSkiaSharp.pdb alone is 82 MB); the publish folder is
+       packaged as is, so no .pdb goes into it. -->
+  <Target Name="DropPublishedPdbs" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\icon.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CheeseFM.UI.Shared\CheeseFM.UI.Shared.csproj" />
+    <ProjectReference Include="..\CheeseFM.Desktop\CheeseFM.Desktop.csproj" />
+  </ItemGroup>
+
+  <!-- The Windows icon (exe resource, Setup.exe, shortcuts) and the macOS one (vpk's .app bundle) are generated
+       from Assets/icon.png (ported from CheeseGit). Avalonia also embeds ApplicationIcon as the default window icon,
+       so it must exist before GenerateAvaloniaResources. Fixed paths so the package scripts can hand them to vpk. -->
+  <PropertyGroup>
+    <AppIconFile>$(MSBuildProjectDirectory)/obj/CheeseFM.ico</AppIconFile>
+    <AppIcnsFile>$(MSBuildProjectDirectory)/obj/CheeseFM.icns</AppIcnsFile>
+    <ApplicationIcon>$(AppIconFile)</ApplicationIcon>
+    <!-- The SDK sets DOTNET_HOST_PATH to the dotnet that runs the build; PATH may not have one. -->
+    <DotnetHost>$(DOTNET_HOST_PATH)</DotnetHost>
+    <DotnetHost Condition="'$(DotnetHost)' == ''">dotnet</DotnetHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Built for the build machine (not the publish RID, whose Skia would be the target's), and not referenced,
+         so nothing of it reaches the output. -->
+    <ProjectReference Include="$(RepoRoot)tools\CheeseFM.IconGen\CheeseFM.IconGen.csproj" ReferenceOutputAssembly="false"
+                      Private="false" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot" />
+  </ItemGroup>
+  <Target Name="BuildIconGen" DependsOnTargets="ResolveProjectReferences">
+    <!-- Unreferenced outputs are left out of _ResolvedProjectReferencePaths: ask the reference for its path with the
+         properties ResolveProjectReferences built it with, so this reuses that build. -->
+    <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Condition="'%(_MSBuildProjectReferenceExistent.Filename)' == 'CheeseFM.IconGen'"
+             Targets="GetTargetPath"
+             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
+             RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)">
+      <Output TaskParameter="TargetOutputs" PropertyName="IconGenDll" />
+    </MSBuild>
+    <Error Condition="'$(IconGenDll)' == ''" Text="CheeseFM.IconGen did not build." />
+  </Target>
+  <Target Name="GenerateAppIcon" DependsOnTargets="BuildIconGen" BeforeTargets="GenerateAvaloniaResources;CoreCompile"
+          Inputs="Assets/icon.png;$(IconGenDll)" Outputs="$(AppIconFile);$(AppIcnsFile)">
+    <Exec Command="&quot;$(DotnetHost)&quot; &quot;$(IconGenDll)&quot; &quot;Assets/icon.png&quot; &quot;$(AppIconFile)&quot; &quot;$(AppIcnsFile)&quot;" />
+  </Target>
+</Project>

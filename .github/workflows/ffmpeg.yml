@@ -1,4 +1,4 @@
-# The audio-only FFmpeg LocalFM ships (native/ffmpeg/build.sh), built once per RID and cached until the script
+# The audio-only FFmpeg CheeseFM ships (native/ffmpeg/build.sh), built once per RID and cached until the script
 # changes. Callers get it as the artifact ffmpeg-<rid>: a tarball of the install prefix (symlinks kept).
 name: ffmpeg
 
