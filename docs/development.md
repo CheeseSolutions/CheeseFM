@@ -1,0 +1,55 @@
+# Development
+
+## Prerequisites
+
+| OS | Needed |
+|---|---|
+| All | .NET 10 SDK; the `ffmpeg` CLI for test fixtures (tests that need it skip without it) |
+| Linux | CMake, a C compiler (Ninja optional), FFmpeg 8.x shared libraries (`libavformat.so.62`…; runtime packages are enough) |
+| macOS | Xcode command line tools, CMake; build the bundled FFmpeg and the native library with the scripts below |
+| Windows | Visual Studio with the C++ workload, CMake, Git Bash for `native/build.sh`, MSYS2 for `native/ffmpeg/build.sh` |
+| Android | The `android` workload (`dotnet workload install android`), JDK 21 and the NDK; see [android.md](android.md) |
+
+The FFmpeg headers and miniaudio are vendored under `native/third_party`.
+
+## Build, run, test
+
+```sh
+dotnet build                                # on Linux also builds native/out/linux-x64/libcheesefm_native.so via CMake
+dotnet test                                 # needs the ffmpeg CLI for fixtures
+dotnet run --project src/CheeseFM.UI        # or: -- --add-folder ~/Music
+dotnet publish src/CheeseFM.UI -r linux-x64 -c Release   # Native AOT
+```
+
+On macOS and Windows (and to use the bundled FFmpeg on Linux), build the native folder first:
+
+```sh
+native/ffmpeg/build.sh <rid> /tmp/ffmpeg    # audio-only LGPL FFmpeg 8.1.3
+native/build.sh <rid> /tmp/ffmpeg           # cheesefm_native + FFmpeg's libraries into native/out/<rid>/
+```
+
+## Package and release
+`./package.sh <version>` (`package.ps1` on Windows) builds every package locally. [release.md](release.md) has the
+whole flow, CI and how to make a release.
+
+## Environment variables
+
+- `CHEESEFM_HOME` — data folder (default: `~/.local/share/CheeseHub/CheeseFM`; data from LocalFM is moved there on first start): `library.db`, `images/`, `logs/`
+- `CHEESEFM_LOG=debug|info|warning|error` — how much goes into the session log (default `info`)
+- `CHEESEFM_OUTPUT=null` — silent real-time output (headless runs)
+- `CHEESEFM_UPDATE_SOURCE=<folder or URL>` — read updates from vpk output instead of GitHub (docs/release.md)
+- `CHEESEFM_SNAPSHOT=out.png` (+ `CHEESEFM_SNAPSHOT_PAGE=albums|album|artists|tracks|playlists|queue|sources`, `CHEESEFM_SNAPSHOT_PLAY=1`) — render the window to PNG and exit
+
+## Session logs
+
+Every run writes `<data folder>/logs/cheesefm-<date>-<time>-<pid>.log` (the newest 10 are kept; on Windows the data
+folder is `%LOCALAPPDATA%\CheeseHub\CheeseFM`, on macOS `~/Library/Application Support/CheeseHub/CheeseFM/Data`). It starts with the version, OS,
+audio device and sound settings, then records every play, pause, seek and skip with who asked (`app`, `key Space`,
+`seek bar`, `tray`, `MPRIS :1.42`, `vibe`, …; `busctl --user status :1.42` names an MPRIS client's process), and
+anything that could be heard as a dropout: underruns, audio gaps where the system ran the audio thread late,
+engine-thread stalls, and the device stopping or moving. Logging only queues the line; a background thread writes it.
+
+## Screenshots and UI review
+The `ui-review` skill (`.claude/skills/ui-review`) builds a synthetic test library
+(`scripts/make-test-library.sh <dir>`) and renders every screen headlessly (`scripts/snapshot-all.sh`), using
+`CHEESEFM_SNAPSHOT`.
