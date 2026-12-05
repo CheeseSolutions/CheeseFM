@@ -19,7 +19,7 @@ description: |
   profiles, listening statistics, and listening together with friends.
 vendor: Peter Lenkefi
 homepage: https://github.com/CheeseSolutions/CheeseFM
-license: MIT
+license: GPL-3.0-or-later
 contents:
   # tree keeps the folder (and the package owns it); a plain directory source is globbed flat.
   - src: ./lib
@@ -47,6 +47,9 @@ contents:
   # The bundled FFmpeg's licence (LGPL 2.1 or later).
   - src: ./share/licenses/cheesefm/FFmpeg-COPYING.LGPLv2.1.txt
     dst: /usr/share/licenses/cheesefm/FFmpeg-COPYING.LGPLv2.1.txt
+  # Every bundled component and its licence.
+  - src: ./share/licenses/cheesefm/THIRD-PARTY-NOTICES.md
+    dst: /usr/share/licenses/cheesefm/THIRD-PARTY-NOTICES.md
 overrides:
   deb:
     depends:

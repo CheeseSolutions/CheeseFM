@@ -6,7 +6,7 @@
   <name>CheeseFM</name>
   <summary>Play your own music, with everything there is to know about it</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.lpeter1997">
     <name>Peter Lenkefi</name>
   </developer>

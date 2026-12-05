@@ -36,7 +36,7 @@ the activity being recreated never touches playback.
   and keeps the library, as long as it is signed with the same key.
 - **Logs:** the session log (README) goes to the app's private data folder and to logcat: `adb logcat -s CheeseFM`.
   Media session, notification, audio focus and unplugged headphones name themselves as the source of a pause or skip.
-- **Licences:** `assets/licenses/` in the APK holds CheeseFM's licence and the LGPL of the bundled FFmpeg.
+- **Licences:** `assets/licenses/` in the APK holds CheeseFM's licence, the third-party notices and the LGPL of the bundled FFmpeg.
 
 ## Toolchain
 
