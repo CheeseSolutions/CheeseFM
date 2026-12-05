@@ -82,7 +82,7 @@ if [ "$os" = linux ]; then
     sed "s|<!-- @RELEASES@ -->|<release version=\"$version\" date=\"$(date -u +%Y-%m-%d)\" />|" \
         packaging/linux/$id.metainfo.xml > "$top/share/metainfo/$id.metainfo.xml"
     cp src/CheeseFM.UI/Assets/icon.png "$top/share/icons/hicolor/512x512/apps/$id.png"
-    cp LICENSE "$top/share/licenses/cheesefm/"
+    cp LICENSE THIRD-PARTY-NOTICES.md "$top/share/licenses/cheesefm/"
     cp "native/out/$rid/FFmpeg-COPYING.LGPLv2.1.txt" "$top/share/licenses/cheesefm/"
     tarball="$releases/cheesefm-$version-linux-$arch.tar.gz"
     tar -C "$out/distro" -czf "$tarball" "cheesefm-$version"

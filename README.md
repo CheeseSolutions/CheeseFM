@@ -66,6 +66,8 @@ engine-thread stalls, and the device stopping or moving. Logging only queues the
 
 ## Licence
 
-CheeseFM is released under the [MIT licence](LICENSE). Packages ship an audio-only build of
+CheeseFM is free software under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
+Versions up to 0.2.0 were released under the MIT licence.
+The bundled components and their licences are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Packages ship an audio-only build of
 [FFmpeg](https://ffmpeg.org), licensed under the LGPL 2.1 or later, as separate shared libraries next to the app with their licence
 (`FFmpeg-COPYING.LGPLv2.1.txt`). `native/ffmpeg/build.sh` rebuilds them from the pinned FFmpeg source.

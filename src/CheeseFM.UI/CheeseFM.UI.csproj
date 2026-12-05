@@ -34,6 +34,11 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets\icon.png" />
   </ItemGroup>
+  <!-- Licences travel with every build (Velopack, AppImage, macOS bundle, distro tarball): CheeseFM's own and the
+       third-party notices. FFmpeg's licence comes from native/out with its libraries. -->
+  <ItemGroup>
+    <None Include="$(RepoRoot)LICENSE;$(RepoRoot)THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CheeseFM.UI.Shared\CheeseFM.UI.Shared.csproj" />
     <ProjectReference Include="..\CheeseFM.Desktop\CheeseFM.Desktop.csproj" />

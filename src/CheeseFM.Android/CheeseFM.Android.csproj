@@ -44,9 +44,10 @@
     <AndroidNativeLibrary Include="$(NativeOutDir)android-arm64/*.so" Abi="arm64-v8a" />
     <AndroidNativeLibrary Include="$(NativeOutDir)android-x64/*.so" Abi="x86_64" />
   </ItemGroup>
-  <!-- Licences travel with the app: CheeseFM's own and the LGPL of the bundled FFmpeg (assets/licenses/). -->
+  <!-- Licences travel with the app: CheeseFM's own, the third-party notices and the LGPL of the bundled FFmpeg (assets/licenses/). -->
   <ItemGroup>
     <AndroidAsset Include="$(RepoRoot)LICENSE" Link="Assets/licenses/LICENSE.txt" />
+    <AndroidAsset Include="$(RepoRoot)THIRD-PARTY-NOTICES.md" Link="Assets/licenses/THIRD-PARTY-NOTICES.md" />
     <AndroidAsset Include="$(NativeOutDir)android-arm64/FFmpeg-COPYING.LGPLv2.1.txt" Link="Assets/licenses/FFmpeg-COPYING.LGPLv2.1.txt" />
   </ItemGroup>
   <Target Name="CheckNativeLibs" BeforeTargets="Build">

@@ -6,7 +6,7 @@ Publisher: Peter Lenkefi
 PublisherUrl: https://github.com/LPeter1997
 PackageName: CheeseFM
 PackageUrl: https://github.com/CheeseSolutions/CheeseFM
-License: MIT
+License: GPL-3.0-or-later
 LicenseUrl: https://github.com/CheeseSolutions/CheeseFM/blob/master/LICENSE
 ShortDescription: Play your own music, with everything there is to know about it
 Description: CheeseFM is a music player for the music you own. Gapless playback, crossfade and an equalizer; covers, synced lyrics and artist profiles kept locally; tidy-up tools, listening statistics, and listening together with friends.
