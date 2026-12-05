@@ -3,7 +3,7 @@
 # package.ps1 is the Windows side). Ported from CheeseGit; docs/release.md has the whole flow.
 #   ./package.sh <version>        RID=linux-arm64|osx-x64 OUT=dir NOTES=release-notes.md PREVIOUS=dir FFMPEG_PREFIX=dir
 #
-# Native code first: localfm_native and the audio-only FFmpeg it ships with go into native/out/<rid>/.
+# Native code first: cheesefm_native and the audio-only FFmpeg it ships with go into native/out/<rid>/.
 # FFMPEG_PREFIX names an FFmpeg built by native/ffmpeg/build.sh (CI caches it); without one, an existing
 # native/out/<rid>/ with the bundled FFmpeg is reused, and otherwise FFmpeg is built here (a minute or so).
 #
@@ -35,7 +35,7 @@ case "$(uname -m)" in
 esac
 rid=${RID:-$os-$arch}
 arch=${rid#*-}
-out=${OUT:-${TMPDIR:-/tmp}/localfm-package}
+out=${OUT:-${TMPDIR:-/tmp}/cheesefm-package}
 releases="$out/releases"
 rm -rf "$out"
 mkdir -p "$releases"
@@ -58,34 +58,34 @@ fi
 publish() { # <dir> [msbuild args]
     dir=$1
     shift
-    dotnet publish src/LocalFM.UI -c Release -r "$rid" -o "$dir" -p:Version="$version" --nologo -v q "$@"
+    dotnet publish src/CheeseFM.UI -c Release -r "$rid" -o "$dir" -p:Version="$version" --nologo -v q "$@"
 }
 
 dotnet tool restore > /dev/null
 publish "$out/publish"
 size "publish folder ($rid)" "$out/publish"
-size "  LocalFM (AOT binary)" "$out/publish/LocalFM"
+size "  CheeseFM (AOT binary)" "$out/publish/CheeseFM"
 
 if [ "$os" = linux ]; then
     # shellcheck disable=SC2086 # $notes is empty or two words
-    dotnet vpk pack --packId LocalFM --packVersion "$version" --packTitle LocalFM --packAuthors "Peter Lenkefi" \
-        --packDir "$out/publish" --mainExe LocalFM --icon src/LocalFM.UI/Assets/icon.png --categories AudioVideo \
+    dotnet vpk pack --packId LocalFM --packVersion "$version" --packTitle CheeseFM --packAuthors "Peter Lenkefi" \
+        --packDir "$out/publish" --mainExe CheeseFM --icon src/CheeseFM.UI/Assets/icon.png --categories AudioVideo \
         --runtime "$rid" --channel "$rid" --outputDir "$releases" $notes > "$out/vpk.log" 2>&1 \
         || { cat "$out/vpk.log"; exit 1; }
 
     # The distro tarball: the system's package manager updates it, so the updater is compiled out.
-    id=io.github.LPeter1997.LocalFM
-    top="$out/distro/localfm-$version"
-    publish "$top/lib" -p:LocalFMUpdater=false
-    mkdir -p "$top/share/applications" "$top/share/metainfo" "$top/share/icons/hicolor/512x512/apps" "$top/share/licenses/localfm"
+    id=io.github.CheeseSolutions.CheeseFM
+    top="$out/distro/cheesefm-$version"
+    publish "$top/lib" -p:CheeseFMUpdater=false
+    mkdir -p "$top/share/applications" "$top/share/metainfo" "$top/share/icons/hicolor/512x512/apps" "$top/share/licenses/cheesefm"
     cp packaging/linux/$id.desktop "$top/share/applications/"
     sed "s|<!-- @RELEASES@ -->|<release version=\"$version\" date=\"$(date -u +%Y-%m-%d)\" />|" \
         packaging/linux/$id.metainfo.xml > "$top/share/metainfo/$id.metainfo.xml"
-    cp src/LocalFM.UI/Assets/icon.png "$top/share/icons/hicolor/512x512/apps/$id.png"
-    cp LICENSE "$top/share/licenses/localfm/"
-    cp "native/out/$rid/FFmpeg-COPYING.LGPLv2.1.txt" "$top/share/licenses/localfm/"
-    tarball="$releases/localfm-$version-linux-$arch.tar.gz"
-    tar -C "$out/distro" -czf "$tarball" "localfm-$version"
+    cp src/CheeseFM.UI/Assets/icon.png "$top/share/icons/hicolor/512x512/apps/$id.png"
+    cp LICENSE "$top/share/licenses/cheesefm/"
+    cp "native/out/$rid/FFmpeg-COPYING.LGPLv2.1.txt" "$top/share/licenses/cheesefm/"
+    tarball="$releases/cheesefm-$version-linux-$arch.tar.gz"
+    tar -C "$out/distro" -czf "$tarball" "cheesefm-$version"
 
     # deb and rpm: nfpm itself, else its container image.
     case "$arch" in x64) nfpm_arch=amd64 ;; *) nfpm_arch=arm64 ;; esac
@@ -112,9 +112,9 @@ if [ "$os" = linux ]; then
     done
 else
     # shellcheck disable=SC2086
-    dotnet vpk pack --packId LocalFM --packVersion "$version" --packTitle LocalFM --packAuthors "Peter Lenkefi" \
-        --packDir "$out/publish" --mainExe LocalFM --icon src/LocalFM.UI/obj/LocalFM.icns \
-        --bundleId io.github.LPeter1997.LocalFM --runtime "$rid" --channel "$rid" --outputDir "$releases" $notes \
+    dotnet vpk pack --packId LocalFM --packVersion "$version" --packTitle CheeseFM --packAuthors "Peter Lenkefi" \
+        --packDir "$out/publish" --mainExe CheeseFM --icon src/CheeseFM.UI/obj/CheeseFM.icns \
+        --bundleId io.github.CheeseSolutions.CheeseFM --runtime "$rid" --channel "$rid" --outputDir "$releases" $notes \
         > "$out/vpk.log" 2>&1 || { cat "$out/vpk.log"; exit 1; }
 
     # The .dmg holds the same (signed) bundle as the portable zip, with an Applications link to drag it to.
@@ -122,8 +122,8 @@ else
     mkdir -p "$staging"
     ditto -x -k "$releases/LocalFM-$rid-Portable.zip" "$staging"
     ln -s /Applications "$staging/Applications"
-    dmg="$releases/LocalFM-$version-$rid.dmg"
-    hdiutil create -volname LocalFM -srcfolder "$staging" -ov -format UDZO "$dmg" > /dev/null
+    dmg="$releases/CheeseFM-$version-$rid.dmg"
+    hdiutil create -volname CheeseFM -srcfolder "$staging" -ov -format UDZO "$dmg" > /dev/null
     if [ -n "$VPK_SIGN_APP_IDENTITY" ]; then
         codesign --sign "$VPK_SIGN_APP_IDENTITY" --timestamp "$dmg"
     fi

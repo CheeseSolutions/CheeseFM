@@ -14,8 +14,8 @@ sha() {
         if command -v sha256sum > /dev/null; then sha256sum "$dir/$1" | cut -d' ' -f1; else shasum -a 256 "$dir/$1" | cut -d' ' -f1; fi
     fi
 }
-linux_x64=$(sha "localfm-$version-linux-x64.tar.gz")
-linux_arm64=$(sha "localfm-$version-linux-arm64.tar.gz")
+linux_x64=$(sha "cheesefm-$version-linux-x64.tar.gz")
+linux_arm64=$(sha "cheesefm-$version-linux-arm64.tar.gz")
 # winget wants upper-case hex.
 win_x64=$(sha LocalFM-win-x64-Setup.exe | tr a-f A-F)
 win_arm64=$(sha LocalFM-win-arm64-Setup.exe | tr a-f A-F)
@@ -29,7 +29,7 @@ fill() { # <template> <output>
 }
 out="$dir/manifests"
 mkdir -p "$out/winget"
-fill "$here/flatpak/io.github.LPeter1997.LocalFM.yml.in" "$out/io.github.LPeter1997.LocalFM.yml"
+fill "$here/flatpak/io.github.CheeseSolutions.CheeseFM.yml.in" "$out/io.github.CheeseSolutions.CheeseFM.yml"
 fill "$here/aur/PKGBUILD.in" "$out/PKGBUILD"
 for f in "$here"/winget/*.yaml.in; do
     fill "$f" "$out/winget/$(basename "$f" .in)"

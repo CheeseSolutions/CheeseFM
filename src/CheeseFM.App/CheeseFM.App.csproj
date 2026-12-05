@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CheeseFM.Playback\CheeseFM.Playback.csproj" />
+    <ProjectReference Include="..\CheeseFM.Library\CheeseFM.Library.csproj" />
+    <ProjectReference Include="..\CheeseFM.Metadata\CheeseFM.Metadata.csproj" />
+  </ItemGroup>
+</Project>

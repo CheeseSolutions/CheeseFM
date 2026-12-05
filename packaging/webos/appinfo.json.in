@@ -1,10 +1,10 @@
 {
-  "id": "org.localfm.tv",
+  "id": "io.github.cheesesolutions.cheesefm.tv",
   "version": "@VERSION@",
-  "vendor": "LocalFM",
+  "vendor": "CheeseFM",
   "type": "web",
   "main": "index.html",
-  "title": "LocalFM",
+  "title": "CheeseFM",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
   "bgColor": "#111114",

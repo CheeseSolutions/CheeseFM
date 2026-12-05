@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CheeseFM
+GenericName=Music player
+Comment=Play your own music, with everything there is to know about it
+Exec=cheesefm
+Icon=io.github.CheeseSolutions.CheeseFM
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;player;library;lyrics;
+StartupWMClass=io.github.CheeseSolutions.CheeseFM

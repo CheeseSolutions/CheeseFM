@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CheeseFM.App/CheeseFM.App.csproj" />
+    <Project Path="src/CheeseFM.Core/CheeseFM.Core.csproj" />
+    <Project Path="src/CheeseFM.Desktop/CheeseFM.Desktop.csproj" />
+    <Project Path="src/CheeseFM.Ingest/CheeseFM.Ingest.csproj" />
+    <Project Path="src/CheeseFM.Library/CheeseFM.Library.csproj" />
+    <Project Path="src/CheeseFM.Metadata/CheeseFM.Metadata.csproj" />
+    <Project Path="src/CheeseFM.Native/CheeseFM.Native.csproj" />
+    <Project Path="src/CheeseFM.Playback/CheeseFM.Playback.csproj" />
+    <Project Path="src/CheeseFM.UI/CheeseFM.UI.csproj" />
+    <Project Path="src/CheeseFM.UI.Shared/CheeseFM.UI.Shared.csproj" />
+    <Project Path="src/CheeseFM.Vibe/CheeseFM.Vibe.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CheeseFM.App.Tests/CheeseFM.App.Tests.csproj" />
+    <Project Path="tests/CheeseFM.Desktop.Tests/CheeseFM.Desktop.Tests.csproj" />
+    <Project Path="tests/CheeseFM.Ingest.Tests/CheeseFM.Ingest.Tests.csproj" />
+    <Project Path="tests/CheeseFM.Library.Tests/CheeseFM.Library.Tests.csproj" />
+    <Project Path="tests/CheeseFM.Metadata.Tests/CheeseFM.Metadata.Tests.csproj" />
+    <Project Path="tests/CheeseFM.Playback.Tests/CheeseFM.Playback.Tests.csproj" />
+    <Project Path="tests/CheeseFM.UI.Tests/CheeseFM.UI.Tests.csproj" />
+    <Project Path="tests/CheeseFM.Vibe.Tests/CheeseFM.Vibe.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/CheeseFM.EngineCli/CheeseFM.EngineCli.csproj" />
+    <Project Path="tools/CheeseFM.VibeCli/CheeseFM.VibeCli.csproj" />
+  </Folder>
+</Solution>

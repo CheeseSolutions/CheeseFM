@@ -1,35 +1,35 @@
 ---
 name: ui-review
-description: Screenshot-driven UI/UX review and polish for the LocalFM Avalonia app. Use it whenever you change or add anything visible in LocalFM (a view, control, style, animation, visualizer, lyrics, player bar, miniplayer), before reporting UI work as done, and whenever the user asks to check, review, polish or "look at" the UI or UX, mentions misalignment, inconsistent styling, missing gestures/shortcuts, empty states, or says something looks bad — even if they don't say "review".
+description: Screenshot-driven UI/UX review and polish for the CheeseFM Avalonia app. Use it whenever you change or add anything visible in CheeseFM (a view, control, style, animation, visualizer, lyrics, player bar, miniplayer), before reporting UI work as done, and whenever the user asks to check, review, polish or "look at" the UI or UX, mentions misalignment, inconsistent styling, missing gestures/shortcuts, empty states, or says something looks bad — even if they don't say "review".
 ---
 
-# LocalFM UI/UX review
+# CheeseFM UI/UX review
 
-LocalFM is used every day as the user's music player, so small UI flaws (a control that looks borrowed from
+CheeseFM is used every day as the user's music player, so small UI flaws (a control that looks borrowed from
 another app, a title that jumps between pages, a slider you can't scroll) matter as much as features.
 This skill turns "look at the UI" into a repeatable pass: render every screen headlessly, read the screenshots
 against a checklist, check gestures in code, fix, re-render, and report honestly what was and wasn't verified.
 
 ## How the screenshots work
 
-The app has a built-in snapshot mode (`src/LocalFM.UI/Views/MainWindow.axaml.cs`, `SnapshotAndExit`): with
-`LOCALFM_SNAPSHOT=<png>` it renders its own window to a PNG and exits, so there's no screen capture and no window
-stealing focus. `LOCALFM_OUTPUT=null` keeps playback silent while the audio clock still runs, so lyrics,
-position and visualizers move as in real use. Other options: `LOCALFM_SNAPSHOT_PAGE` (a nav page,
-`album`, `more` (the phone's More tab), `album:<title>`, `match`, `match:<title>`, `move:<title>` (first two songs), `tidy-albums`, `move`, `edit`, `mini`, `artist:<name>`), `_PLAY=1` (`all`: every track, repeating), `_LYRICS=1`, `_VIBE=1` (vibe panel; `leave` presses Leave after 4 s; `host` starts one; pass `--vibe-host`/`--vibe-join CODE` and `LOCALFM_VIBE_MAP=0`), `_VIBE_JOIN=<invite>` (joins it), `_NOWPLAYING=<mode>`, `_WAIT=<ms>`,
-`_WIDTH`/`_HEIGHT`, `_SCROLL=<px>`, `_UPDATE=available|downloading|notice|whatsnew` (banner states, no network; `quit`/`restart` press the real buttons against `LOCALFM_UPDATE_SOURCE`, docs/release.md), `_IMPORT=<zip/folder/link>` (Import page preview; `_IMPORT_RUN=1` also imports it into `<home>/imported`). Add an option there when a state you need can't be reached.
+The app has a built-in snapshot mode (`src/CheeseFM.UI/Views/MainWindow.axaml.cs`, `SnapshotAndExit`): with
+`CHEESEFM_SNAPSHOT=<png>` it renders its own window to a PNG and exits, so there's no screen capture and no window
+stealing focus. `CHEESEFM_OUTPUT=null` keeps playback silent while the audio clock still runs, so lyrics,
+position and visualizers move as in real use. Other options: `CHEESEFM_SNAPSHOT_PAGE` (a nav page,
+`album`, `more` (the phone's More tab), `album:<title>`, `match`, `match:<title>`, `move:<title>` (first two songs), `tidy-albums`, `move`, `edit`, `mini`, `artist:<name>`), `_PLAY=1` (`all`: every track, repeating), `_LYRICS=1`, `_VIBE=1` (vibe panel; `leave` presses Leave after 4 s; `host` starts one; pass `--vibe-host`/`--vibe-join CODE` and `CHEESEFM_VIBE_MAP=0`), `_VIBE_JOIN=<invite>` (joins it), `_NOWPLAYING=<mode>`, `_WAIT=<ms>`,
+`_WIDTH`/`_HEIGHT`, `_SCROLL=<px>`, `_UPDATE=available|downloading|notice|whatsnew` (banner states, no network; `quit`/`restart` press the real buttons against `CHEESEFM_UPDATE_SOURCE`, docs/release.md), `_IMPORT=<zip/folder/link>` (Import page preview; `_IMPORT_RUN=1` also imports it into `<home>/imported`). Add an option there when a state you need can't be reached.
 
 Snapshots need a live desktop: while the session is locked (`loginctl show-session <id> -p LockedHint`),
 the compositor stops giving new windows frames, so only the first frame is captured and any shot that
 navigates comes out blank or stale. Check the lock before trusting a run where pages look empty.
 Icons are `c:Icon` (centred, uniform-scaled glyphs), not stretched `Path`s, which pin non-square glyphs top-left.
 
-Never point a review at the user's real library (`~/.local/share/LocalFM`). Use a test library in the
+Never point a review at the user's real library (`~/.local/share/CheeseHub/CheeseFM`). Use a test library in the
 scratchpad; it is private data and a review must not change it.
 
 ## Workflow
 
-1. **Build** the Debug UI: `dotnet build src/LocalFM.UI -v q`.
+1. **Build** the Debug UI: `dotnet build src/CheeseFM.UI -v q`.
 2. **Test library** (once per session, reuse after):
    `bash .claude/skills/ui-review/scripts/make-test-library.sh <scratchpad>/uitest`
    It makes generated audio (a rich signal with a cover, word-synced and line-synced lyrics, YouTube-style messy
@@ -56,8 +56,8 @@ scratchpad; it is private data and a review must not change it.
    user would notice first. Fix the clear ones; ask about ones that change behaviour or taste.
 7. **Fix, then re-snapshot the affected screens** and look again. A fix isn't done until the new screenshot
    shows it. Keep the before/after pair for the report when it helps.
-8. **Run the tests and the AOT publish** after UI changes (`dotnet test LocalFM.slnx`;
-   `dotnet publish src/LocalFM.UI -r linux-x64 -c Release -p:PublishAot=true` with zero IL2xxx/IL3xxx warnings).
+8. **Run the tests and the AOT publish** after UI changes (`dotnet test CheeseFM.slnx`;
+   `dotnet publish src/CheeseFM.UI -r linux-x64 -c Release -p:PublishAot=true` with zero IL2xxx/IL3xxx warnings).
    Compiled bindings and trimming can break things that work in Debug.
 
 ## Taste: what this user wants

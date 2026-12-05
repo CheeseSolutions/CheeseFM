@@ -1,4 +1,4 @@
-# The Android NDK FFmpeg and localfm_native are built with (docs/android.md), from the runner's Android SDK.
+# The Android NDK FFmpeg and cheesefm_native are built with (docs/android.md), from the runner's Android SDK.
 # One place for the version: the FFmpeg cache key hashes this file.
 name: ndk
 description: Pinned Android NDK; sets ANDROID_NDK_HOME

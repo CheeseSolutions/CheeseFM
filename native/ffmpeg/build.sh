@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the audio-only, LGPL FFmpeg that LocalFM ships (docs/release.md): shared libraries only (avformat, avcodec,
+# Builds the audio-only, LGPL FFmpeg that CheeseFM ships (docs/release.md): shared libraries only (avformat, avcodec,
 # avutil, swresample), with the demuxers, decoders and parsers for the formats the scanner accepts
 # (Scanner.AudioExtensions) and nothing else: no programs, network, devices, filters, video or external libraries.
 #
@@ -7,7 +7,7 @@
 #
 # Linux and macOS build natively. Android (android-arm64, android-x64 for the emulator) cross-compiles with the NDK
 # in $ANDROID_NDK_HOME (or $ANDROID_NDK_ROOT): unversioned sonames, since an APK only carries lib*.so files. Windows runs this in MSYS2 with the MSVC environment loaded (cl.exe on PATH):
-# --toolchain=msvc gives DLLs plus .lib import libraries for the MSVC-built localfm_native.
+# --toolchain=msvc gives DLLs plus .lib import libraries for the MSVC-built cheesefm_native.
 # The libraries find each other next to the app: $ORIGIN (Linux) and @rpath (macOS) are built in.
 # SOURCE_DIR=<dir> reuses an unpacked source tree; otherwise the pinned release is downloaded and checked.
 set -euo pipefail
@@ -19,7 +19,7 @@ rid=${1:?usage: build.sh <rid> <prefix>}
 prefix=${2:?usage: build.sh <rid> <prefix>}
 mkdir -p "$prefix"
 prefix=$(cd "$prefix" && pwd)
-work=${WORK_DIR:-${TMPDIR:-/tmp}/localfm-ffmpeg-$rid}
+work=${WORK_DIR:-${TMPDIR:-/tmp}/cheesefm-ffmpeg-$rid}
 mkdir -p "$work"
 
 if [ -n "${SOURCE_DIR:-}" ]; then
@@ -34,7 +34,7 @@ else
     tar -C "$work" -xJf "$tarball"
 fi
 
-# What LocalFM plays: the containers and codecs behind .mp3 .flac .ogg .oga .opus .m4a .m4b .mp4 .aac .alac .wav
+# What CheeseFM plays: the containers and codecs behind .mp3 .flac .ogg .oga .opus .m4a .m4b .mp4 .aac .alac .wav
 # .wave .aif .aiff .aifc .wv .ape .mpc .wma .mka .dsf .dff .tta .spx .webm (and what those commonly carry).
 demuxers=mp3,flac,ogg,mov,aac,caf,wav,w64,aiff,wv,ape,mpc,mpc8,asf,matroska,dsf,iff,tta
 decoders=mp1,mp1float,mp2,mp2float,mp3,mp3float,mp3on4,mp3on4float,flac,vorbis,opus,speex,aac,aac_fixed,aac_latm,alac
