@@ -105,8 +105,12 @@ public sealed class Wire : IAsyncDisposable
         return f.Value.AsMessage() ?? throw new InvalidDataException($"Expected a message, got {f.Value.Type}.");
     }
 
+    private int _disposed;
+
+    /// <summary>Closes the connection. Safe to call more than once.</summary>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         await _stream.DisposeAsync().ConfigureAwait(false);
         _write.Dispose();
     }
