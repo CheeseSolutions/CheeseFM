@@ -15,7 +15,7 @@
 
 CheeseFM plays your own music files and builds a rich, local knowledge base around them: album details, covers,
 synced lyrics, artist profiles and your listening history. It works fully offline, needs no account, and keeps
-everything on your computer. (*Formerly LocalFM.*)
+everything on your computer.
 
 ## Features
 - Gapless playback, crossfade, a 10-band equalizer and ReplayGain
@@ -30,7 +30,8 @@ everything on your computer. (*Formerly LocalFM.*)
 ## Screenshots
 | Dark | Light |
 |---|---|
-| Not yet | Not yet (CheeseFM has a dark theme only) |
+| ![Albums](docs/screenshots/main-dark.png) | Not yet (CheeseFM has a dark theme only) |
+| ![Now playing](docs/screenshots/nowplaying-dark.png) | |
 
 ## Install
 <!-- cheese:install -->
