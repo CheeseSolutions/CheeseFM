@@ -1,73 +1,74 @@
-# CheeseFM
+<div align="center">
+  <img src="src/CheeseFM.UI/Assets/icon.svg" width="128" alt="CheeseFM icon">
 
-A local-first music player and music knowledge base: Native AOT .NET 10 + Avalonia, FFmpeg decoding, miniaudio output.
+  # CheeseFM
 
-## Layout
+  **A music player for the music you own, with a knowledge base about all of it.**
 
-| Path | What |
+  <!-- cheese:badges -->
+  [![CI](https://img.shields.io/github/actions/workflow/status/CheeseSolutions/CheeseFM/ci.yml?branch=master&label=CI)](https://github.com/CheeseSolutions/CheeseFM/actions/workflows/ci.yml)
+  [![Latest release](https://img.shields.io/github/v/release/CheeseSolutions/CheeseFM?label=release)](https://github.com/CheeseSolutions/CheeseFM/releases/latest)
+  [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+  ![Platforms: Linux | Windows | macOS](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)
+  <!-- /cheese:badges -->
+</div>
+
+CheeseFM plays your own music files and builds a rich, local knowledge base around them: album details, covers,
+synced lyrics, artist profiles and your listening history. It works fully offline, needs no account, and keeps
+everything on your computer.
+
+## Features
+- Gapless playback, crossfade, a 10-band equalizer and ReplayGain
+- Album and track details, covers, synced lyrics (highlighted word by word) and artist profiles from free online services, stored locally
+- Tidy up messy names and albums, or edit everything by hand
+- Files are recognised by their audio, so moved or renamed files keep their history
+- Listening statistics
+- Vibe together: friends listen to the same music at the same time, each with their own volume
+- Play your library on a smart TV or in any browser at home
+- A miniplayer and a tray icon; media keys and "now playing" on Linux (MPRIS)
+
+## Screenshots
+| Dark | Light |
 |---|---|
-| `native/cheesefm_native` | C shim: lock-free output ring + miniaudio device (pause/volume/seek fades on the audio thread), FFmpeg decoder/prober |
-| `src/CheeseFM.Core` | ULID ids, logging, data paths |
-| `src/CheeseFM.Native` | `[LibraryImport]` bindings + safe wrappers (`AudioOutput`, `Decoder`, `MediaProbe`) |
-| `src/CheeseFM.Playback` | Gapless engine: engine thread decodes into the ring, splices the next track sample-exactly |
-| `src/CheeseFM.Library` | SQLite knowledge base (MusicBrainz-shaped schema in `Migrations/`), scanner, importer, watcher, queries |
-| `src/CheeseFM.Metadata` | Provider contract (implementations are the next phase) |
-| `src/CheeseFM.App` | Play queue, player service (history, ReplayGain, resume) |
-| `src/CheeseFM.Vibe` | "Vibe together": host shares playback, listeners follow in sync (TLS, invite codes, remote file streaming); the library share for TVs and browsers (`Library/`, `Web/`, docs/lg-tv.md) |
-| `src/CheeseFM.UI.Shared` | The UI every app head shares: `App` (styles), `MainView` and the pages, view models, controls, `AppHost` (composition root) |
-| `src/CheeseFM.UI` | Desktop app (`CheeseFM` executable): window chrome, tray, miniplayer, MPRIS, Velopack; `--vibe-host` / `--vibe-join CODE` |
-| `src/CheeseFM.Android` | Android app: the shared UI in its phone layout, background playback with a media notification, vibes (docs/android.md; needs the android workload, so not in `CheeseFM.slnx`) |
-| `packaging/webos` | The TV client as an LG webOS app (`build.sh` → .ipk for Developer Mode; docs/lg-tv.md) |
-| `tools/CheeseFM.VibeCli` | Headless vibe harness: `host [--null] a.flac b.mp3` prints an invite, `join [--null] [--debug] CODE` follows it |
-| `tools/CheeseFM.EngineCli` | Headless engine harness: `dotnet run --project tools/CheeseFM.EngineCli -- a.flac b.mp3` |
+| ![Albums](docs/screenshots/main-dark.png) | Not yet (CheeseFM has a dark theme only) |
+| ![Now playing](docs/screenshots/nowplaying-dark.png) | |
 
-## Build
+## Install
+<!-- cheese:install -->
+**[Download the latest release](https://github.com/CheeseSolutions/CheeseFM/releases/latest)**
 
-Needs the .NET 10 SDK, CMake, a C compiler and FFmpeg 8.x shared libraries (`libavformat.so.62`…; runtime
-packages are enough, the FFmpeg headers and miniaudio are vendored under `native/third_party`).
+| OS | Recommended | Also available |
+|---|---|---|
+| Windows | Setup.exe (per user, no admin) | Portable zip. winget: not yet |
+| macOS | .dmg | .pkg, zip. Homebrew: not yet |
+| Linux | AppImage | .deb, .rpm, tar.gz. Flathub, AUR and the apt/dnf repo: not yet |
+<!-- /cheese:install -->
 
-```sh
-dotnet build                               # on Linux also builds native/out/linux-x64/libcheesefm_native.so via CMake
-dotnet test                                # needs the ffmpeg CLI for fixtures (tests skip without it)
-dotnet run --project src/CheeseFM.UI        # or: -- --add-folder ~/Music
-dotnet publish src/CheeseFM.UI -r linux-x64 -c Release   # Native AOT
-```
+## Updating
+Setup.exe, portable, AppImage and macOS installs update themselves from inside the app. For .deb, .rpm and tar.gz
+installs, install the new package. Nightly builds: not yet.
 
-Bundled FFmpeg (what packages ship, on any OS; Windows runs these in MSYS2 / Git Bash):
+## Development
+You need the .NET 10 SDK, CMake and a C compiler. On Linux, FFmpeg 8.x shared libraries are also needed.
 
 ```sh
-native/ffmpeg/build.sh linux-x64 /tmp/ffmpeg   # audio-only LGPL FFmpeg 8.1.3
-native/build.sh linux-x64 /tmp/ffmpeg          # cheesefm_native + FFmpeg's libraries into native/out/linux-x64/
+dotnet build
+dotnet test
+dotnet run --project src/CheeseFM.UI
 ```
 
-## Install and release
+[docs/development.md](docs/development.md) covers prerequisites per OS, packaging, environment variables and logs.
+[docs/architecture.md](docs/architecture.md) explains how the code is organised.
 
-Releases are on [GitHub](https://github.com/CheeseSolutions/CheeseFM/releases): Windows `Setup.exe`/portable zip, macOS
-`.pkg`/`.dmg`, Linux AppImage (these update themselves), and `.deb`, `.rpm`, a tarball plus Flatpak, AUR and winget
-manifests (the package manager updates those). `./package.sh <version>` (`package.ps1` on Windows) builds them
-locally; [docs/release.md](docs/release.md) has the whole flow, CI and how to make a release.
+## Contributing
+PRs welcome. Sign off commits (`git commit -s`, DCO) and add a changelog fragment (`changes/unreleased/`). See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Environment
+## License
+<!-- cheese:footer -->
+[GPL-3.0-or-later](LICENSE). Part of the [CheeseHub](https://github.com/CheeseSolutions/CheeseHub) suite.
+<!-- /cheese:footer -->
 
-- `CHEESEFM_HOME` — data folder (default: `~/.local/share/CheeseHub/CheeseFM`; data from LocalFM is moved there on first start): `library.db`, `images/`, `logs/`
-- `CHEESEFM_LOG=debug|info|warning|error` — how much goes into the session log (default `info`)
-- `CHEESEFM_OUTPUT=null` — silent real-time output (headless runs)
-- `CHEESEFM_UPDATE_SOURCE=<folder or URL>` — read updates from vpk output instead of GitHub (docs/release.md)
-- `CHEESEFM_SNAPSHOT=out.png` (+ `CHEESEFM_SNAPSHOT_PAGE=albums|album|artists|tracks|playlists|queue|sources`, `CHEESEFM_SNAPSHOT_PLAY=1`) — render the window to PNG and exit
-
-## Session logs
-
-Every run writes `<data folder>/logs/cheesefm-<date>-<time>-<pid>.log` (the newest 10 are kept; on Windows the data
-folder is `%LOCALAPPDATA%\CheeseHub\CheeseFM`, on macOS `~/Library/Application Support/CheeseHub/CheeseFM/Data`). It starts with the version, OS,
-audio device and sound settings, then records every play, pause, seek and skip with who asked (`app`, `key Space`,
-`seek bar`, `tray`, `MPRIS :1.42`, `vibe`, …; `busctl --user status :1.42` names an MPRIS client's process), and
-anything that could be heard as a dropout: underruns, audio gaps where the system ran the audio thread late,
-engine-thread stalls, and the device stopping or moving. Logging only queues the line; a background thread writes it.
-
-## Licence
-
-CheeseFM is free software under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
-Versions up to 0.2.0 were released under the MIT licence.
-The bundled components and their licences are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Packages ship an audio-only build of
-[FFmpeg](https://ffmpeg.org), licensed under the LGPL 2.1 or later, as separate shared libraries next to the app with their licence
-(`FFmpeg-COPYING.LGPLv2.1.txt`). `native/ffmpeg/build.sh` rebuilds them from the pinned FFmpeg source.
+Versions up to 0.2.0 were released under the MIT licence. Builds include an audio-only, LGPL-2.1-or-later build of
+[FFmpeg](https://ffmpeg.org) as separate shared libraries; [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists
+every bundled component and its licence.
