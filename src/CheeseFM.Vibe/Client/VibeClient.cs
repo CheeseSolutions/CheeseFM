@@ -115,7 +115,16 @@ public sealed class VibeClient : IRangeSource, IAsyncDisposable
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested) { return; }
         catch (Exception ex) { Log.Info(Area, $"Control connection: {ex.Message}"); }
-        finally { End(reason, byHost); }
+        finally
+        {
+            End(reason, byHost);
+            // Hang up at once, so the host (which waits for its listeners to go before it closes) can finish.
+            if (byHost) _ = Task.Run(async () =>
+            {
+                await _control.DisposeAsync().ConfigureAwait(false);
+                await _data.DisposeAsync().ConfigureAwait(false);
+            });
+        }
     }
 
     private async Task PingLoop()

@@ -463,6 +463,15 @@ public sealed class VibeHost : IAsyncDisposable
             try { await p.Control.SendAsync(new Bye("The host ended the vibe.")).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); }
             catch { }
         })).ConfigureAwait(false);
+        // Let listeners read the Bye and hang up first; their control loops keep answering pings meanwhile. Closing
+        // with their pings still unread makes the OS reset the connection, and a reset can discard the Bye before the
+        // listener reads it (seen on Windows), so it would show "lost the connection" instead of "the host ended".
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(1);
+        while (DateTime.UtcNow < until)
+        {
+            lock (_gate) if (_peers.Count == 0) break;
+            await Task.Delay(20).ConfigureAwait(false);
+        }
         _cts.Cancel();
         await _listener.DisposeAsync().ConfigureAwait(false);
         foreach (var p in peers) await RemoveAsync(p).ConfigureAwait(false);
