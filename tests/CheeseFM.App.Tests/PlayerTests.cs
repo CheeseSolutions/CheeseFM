@@ -103,8 +103,12 @@ public class PlayerTests
         int locked = 0;
         player.Changed += () =>
         {
-            // Another thread must be able to read the player while the handler runs.
-            if (!Task.Run(() => player.Current).Wait(TimeSpan.FromMilliseconds(500))) Interlocked.Increment(ref locked);
+            // Another thread must be able to read the player while the handler runs. A dedicated thread, not the
+            // thread pool: deferred events already hold pool threads here, and on a slow machine a pool task could
+            // start too late and look like a lock.
+            var reader = new Thread(() => _ = player.Current) { IsBackground = true };
+            reader.Start();
+            if (!reader.Join(TimeSpan.FromSeconds(5))) Interlocked.Increment(ref locked);
         };
 
         player.PlayTracks(tracks, 0);
