@@ -54,8 +54,9 @@ until `build.sh` changes (`.github/workflows/ffmpeg.yml`, `.github/actions/nativ
 - **Size budget:** `check-size.sh <publish-dir> <rid>` against `size-budget.txt` (measured 2026-11-15 with FFmpeg: linux-x64
   55.6 MB, osx-arm64 54.9 MB, win-x64 ~63 MB once SkiaSharp's 100 MB of native .pdb files were dropped from the
   publish; budgets 60/60/70 MB). `check-size.sh` lists the largest files, so a jump points at its cause. The AppImage is 29 MB, the tarball 24 MB.
-- **Icons:** `src/CheeseFM.UI/Assets/icon.svg` → `icon.png` (512 px) is the only icon; `tools/CheeseFM.IconGen` writes
-  the `.ico` and `.icns` at build time.
+- **Icons:** `src/CheeseFM.UI/Assets/icon.svg` is the master. `icon.png` (512 px; the Linux packages install it as the
+  512×512 icon) and the webOS `packaging/webos/*.png` (80 and 130 px) are rendered from it with resvg;
+  `tools/CheeseFM.IconGen` writes the `.ico` and `.icns` from `icon.png` at build time.
 
 ## Updates
 
