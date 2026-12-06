@@ -116,7 +116,9 @@ public sealed class SessionTests : IDisposable
 
             // The host seeks: the listener jumps along.
             host.Seek(TimeSpan.FromSeconds(3));
-            await Until(() => listener.Position > TimeSpan.FromSeconds(2.9) && listener.Position < TimeSpan.FromSeconds(4), 5, "listener follows the seek");
+            // Close to the host and past the seek target: only a jump gets there (playing on would stay ~1.6 s
+            // behind), however late the correction comes on a slow machine.
+            await Until(() => listener.Position > TimeSpan.FromSeconds(2.9) && Math.Abs(Offset(host, listener).TotalMilliseconds) < 300, 5, "listener follows the seek");
             await Task.Delay(300);
             await InSync(host, listener, "in sync after the seek");
 
