@@ -6,8 +6,7 @@ The flow is CheeseGit's (`~/Development/CheeseGit/docs/release.md`), adapted to 
 ## Decisions
 
 - **Releases live on GitHub** (`github.com/CheeseSolutions/CheeseFM`, public): the in-app updater reads them with no token,
-  and GitHub Actions has runners for every RID. The working remote is Codeberg; GitHub gets `master` for CI and
-  releases.
+  and GitHub Actions has runners for every RID. GitHub is the only remote; `main` is the default branch.
 - **The Velopack channel is the RID** (`win-x64`, `osx-arm64`, `linux-x64`, …): every architecture shares one release
   without file name clashes, and an installed copy keeps updating from its own channel.
 - **App id `io.github.CheeseSolutions.CheeseFM`** for the desktop file, metainfo, Flatpak, icons, the X11 WM_CLASS, the
@@ -107,7 +106,7 @@ until `build.sh` changes (`.github/workflows/ffmpeg.yml`, `.github/actions/nativ
 
 ## Making a release
 
-1. `release.yml` must be on GitHub's default branch (`master`) for the Run workflow button to appear.
+1. `release.yml` must be on GitHub's default branch (`main`) for the Run workflow button to appear.
 2. Actions → release → Run workflow: a version above the last one, the release notes as base64
    (`base64 -w0 notes.md`), and "pre-release" for a test that installed copies will not pick up.
 3. Updates only show up from the second release on. Install a release from GitHub and update it on each OS before
