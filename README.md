@@ -6,7 +6,7 @@
   **A music player for the music you own, with a knowledge base about all of it.**
 
   <!-- cheese:badges -->
-  [![CI](https://img.shields.io/github/actions/workflow/status/CheeseSolutions/CheeseFM/ci.yml?branch=master&label=CI)](https://github.com/CheeseSolutions/CheeseFM/actions/workflows/ci.yml)
+  [![CI](https://img.shields.io/github/actions/workflow/status/CheeseSolutions/CheeseFM/ci.yml?branch=main&label=CI)](https://github.com/CheeseSolutions/CheeseFM/actions/workflows/ci.yml)
   [![Latest release](https://img.shields.io/github/v/release/CheeseSolutions/CheeseFM?label=release)](https://github.com/CheeseSolutions/CheeseFM/releases/latest)
   [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
   ![Platforms: Linux | Windows | macOS](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)
