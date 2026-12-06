@@ -7,8 +7,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ["docs/**", "**.md"]
+  # Every PR runs the full CI, docs-only ones too: branch protection requires these checks (CheeseHub D17).
   pull_request:
-    paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
 
 concurrency:
