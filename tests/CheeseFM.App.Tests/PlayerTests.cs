@@ -15,10 +15,10 @@ public class PlayerTests
     /// Plays an album through the real-time null device while the library is being scanned and
     /// hammered with writes: playback must not underrun, and must advance and record history.
     /// </summary>
-    [SkippableFact]
+    [Fact]
     public async Task Plays_album_gaplessly_while_library_is_busy()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         for (int i = 1; i <= 3; i++) lib.MakeTrack($"album/{i:00}.flac", Tags($"T{i}", i), seconds: 1.5);
         await lib.ScanAsync();
@@ -54,10 +54,10 @@ public class PlayerTests
         Assert.Equal(33, lib.Queries.Counts().Tracks);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Restores_queue_and_position()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         for (int i = 1; i <= 2; i++) lib.MakeTrack($"{i}.flac", Tags($"T{i}", i), seconds: 3);
         await lib.ScanAsync();
@@ -90,10 +90,10 @@ public class PlayerTests
     /// Changed handlers read the player under locks of their own (MPRIS does). If the player raised Changed while
     /// holding its gate, such a handler and another thread would deadlock (leaving a vibe froze the app this way).
     /// </summary>
-    [SkippableFact]
+    [Fact]
     public async Task Changed_is_never_raised_while_the_player_is_locked()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         for (int i = 1; i <= 3; i++) lib.MakeTrack($"{i}.flac", Tags($"T{i}", i), seconds: 3);
         await lib.ScanAsync();

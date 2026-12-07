@@ -52,10 +52,10 @@ public sealed class MprisTests : IDisposable
         while (!cond()) { Assert.True(DateTime.UtcNow < deadline, "timed out"); Thread.Sleep(20); }
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Desktop_can_read_and_control_playback()
     {
-        Skip.If(_address is null || !TempLibrary.HaveFfmpeg, "needs dbus-daemon, gdbus and ffmpeg");
+        Assert.SkipWhen(_address is null || !TempLibrary.HaveFfmpeg, "needs dbus-daemon, gdbus and ffmpeg");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.flac", new() { ["title"] = "First", ["artist"] = "Band", ["album"] = "Record", ["track"] = "1" }, seconds: 5);
         lib.MakeTrack("a/2.flac", new() { ["title"] = "Second", ["artist"] = "Band", ["album"] = "Record", ["track"] = "2" }, seconds: 5);

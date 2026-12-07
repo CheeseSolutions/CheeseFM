@@ -32,11 +32,11 @@ public class FormatTests
         { "ac3.mka", "-c:a ac3" },
     };
 
-    [SkippableTheory]
+    [Theory]
     [MemberData(nameof(Formats))]
     public void Decodes(string ext, string encoder)
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         Directory.CreateDirectory(Fixtures.Dir);
         string file = Path.Combine(Fixtures.Dir, $"format.{ext}");
         if (!File.Exists(file))
@@ -47,7 +47,7 @@ public class FormatTests
             }
             catch (InvalidOperationException ex)
             {
-                Skip.If(true, $"this ffmpeg cannot write .{ext}: {ex.Message.Split('\n')[^1]}");
+                Assert.SkipWhen(true, $"this ffmpeg cannot write .{ext}: {ex.Message.Split('\n')[^1]}");
             }
         }
 
@@ -65,13 +65,13 @@ public class FormatTests
     }
 
     /// <summary>Embedded covers come out of the container without any image decoder.</summary>
-    [SkippableTheory]
+    [Theory]
     [InlineData("mp3")]
     [InlineData("flac")]
     [InlineData("m4a")]
     public void Reads_embedded_covers(string ext)
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         Directory.CreateDirectory(Fixtures.Dir);
         string png = Path.Combine(Fixtures.Dir, "cover.png");
         if (!File.Exists(png)) Fixtures.Run($"-f lavfi -i color=c=red:s=64x64 -frames:v 1 \"{png}\"");

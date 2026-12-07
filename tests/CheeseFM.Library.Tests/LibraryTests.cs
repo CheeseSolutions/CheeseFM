@@ -24,10 +24,10 @@ public class LibraryTests
             Assert.Equal(1L, c.Scalar<long>("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=$1", table));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Scans_album_structure()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("A/01.flac", Tags("One", "The Band", "First", 1, "2001"));
         lib.MakeTrack("A/02.flac", Tags("Two", "the band", "First", 2, "2001"));
@@ -51,10 +51,10 @@ public class LibraryTests
         Assert.Equal("Band, The", artists.Single(a => a.Name.Equals("The Band", StringComparison.OrdinalIgnoreCase)).SortName, ignoreCase: true);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Rescan_skips_unchanged_files()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("01.flac", Tags("One", "X", "Y", 1));
         await lib.ScanAsync();
@@ -66,10 +66,10 @@ public class LibraryTests
         Assert.Equal(0, last.Updated);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Excluded_folders_are_skipped_and_come_back_when_unexcluded()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("Album/01.flac", Tags("Song", "Artist", "Album", 1));
         lib.MakeTrack("Fretbuzz/take1.flac", Tags("Take", "Me", "Takes", 1));
@@ -94,10 +94,10 @@ public class LibraryTests
         }
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Tag_edit_keeps_identity_and_audio_hash()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         string path = lib.MakeTrack("01.flac", Tags("Old Title", "X", "Y", 1));
         var before = Scanner.ProbeFile(Ulid.Empty, path)!;
@@ -118,10 +118,10 @@ public class LibraryTests
         Assert.Equal("New Title", t.Title);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Moved_file_keeps_identity_and_history()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         string path = lib.MakeTrack("old/01.flac", Tags("Song", "X", "Y", 1));
         await lib.ScanAsync();
@@ -141,10 +141,10 @@ public class LibraryTests
         Assert.Equal(1, history.PlayCount(after.RecordingId));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Editions_share_release_group()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("orig/01.flac", Tags("Song", "X", "Album", 1, "1990"));
         lib.MakeTrack("remaster/01.flac", Tags("Song", "X", "Album", 1, "2015"));
@@ -154,10 +154,10 @@ public class LibraryTests
         Assert.Single(albums.Select(a => a.ReleaseGroupId).Distinct());
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Album_counts_owned_tracks()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/01.flac", Tags("One", "X", "Album", 1));
         lib.MakeTrack("a/02.flac", Tags("Two", "X", "Album", 2));
@@ -170,10 +170,10 @@ public class LibraryTests
         Assert.Equal((2, 1, "1/2"), (partial.TrackCount, partial.OwnedCount, partial.OwnedText));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Embedded_cover_is_stored_once()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         string png = lib.MakePng();
         lib.MakeTrack("01.mp3", Tags("One", "X", "Covered", 1), coverPng: png);
@@ -186,10 +186,10 @@ public class LibraryTests
         Assert.Equal(1L, c.Scalar<long>("SELECT COUNT(*) FROM image"));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Same_audio_on_two_releases_is_one_recording_two_tracks()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         string original = lib.MakeTrack("album/01.flac", Tags("Hit", "X", "Album", 3));
         string compilation = Path.Combine(lib.Music, "best-of", "05.flac");

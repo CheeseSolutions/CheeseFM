@@ -17,6 +17,7 @@ The FFmpeg headers and miniaudio are vendored under `native/third_party`.
 ```sh
 dotnet build                                # on Linux also builds native/out/linux-x64/libcheesefm_native.so via CMake
 dotnet test                                 # needs the ffmpeg CLI for fixtures
+dotnet test --project tests/CheeseFM.Vibe.Tests --filter-method "*reconnects*"   # one suite, some tests
 dotnet run --project src/CheeseFM.UI        # or: -- --add-folder ~/Music
 dotnet publish src/CheeseFM.UI -r linux-x64 -c Release   # Native AOT
 ```

@@ -83,7 +83,7 @@ public sealed class WebGatewayTests : IAsyncLifetime
     private HttpClient _http = null!;
     private string _base = "";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         _lib = new TempLibrary();
         if (!TempLibrary.HaveFfmpeg) return;
@@ -98,7 +98,7 @@ public sealed class WebGatewayTests : IAsyncLifetime
         _http = new HttpClient { BaseAddress = new Uri(_base) };
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _http?.Dispose();
         if (_gw is not null) await _gw.DisposeAsync();
@@ -142,10 +142,10 @@ public sealed class WebGatewayTests : IAsyncLifetime
         return (c, Assert.IsType<Welcome>(await c.ReceiveAsync()));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Pairs_browses_and_streams()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (c, welcome) = await PairAsync();
         using var _ = c;
         Assert.Equal("test-host", welcome.HostName);
@@ -177,10 +177,10 @@ public sealed class WebGatewayTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}?k={token}")).StatusCode);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Signs_in_with_the_token_and_rejects_bad_secrets()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (first, welcome) = await PairAsync();
         first.Dispose();
 
@@ -212,10 +212,10 @@ public sealed class WebGatewayTests : IAsyncLifetime
         Assert.Null(_gw.Pin);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Serves_the_client_and_info()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var index = await _http.GetAsync("/");
         Assert.Equal(HttpStatusCode.OK, index.StatusCode);
         Assert.Equal("text/html", index.Content.Headers.ContentType!.MediaType);
@@ -227,10 +227,10 @@ public sealed class WebGatewayTests : IAsyncLifetime
         Assert.Equal("*", options.Headers.GetValues("Access-Control-Allow-Origin").Single());
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Wav_fallback_is_seekable_and_byte_exact()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (c, welcome) = await PairAsync();
         using var _ = c;
         await c.SendAsync(new LibraryRequest(1, LibraryOp.Tracks));

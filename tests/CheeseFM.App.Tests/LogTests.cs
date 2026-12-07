@@ -75,10 +75,10 @@ public class LogTests
     }
 
     /// <summary>A skip or pause in the log must say who asked for it.</summary>
-    [SkippableFact]
+    [Fact]
     public async Task Player_logs_who_paused_and_seeked()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a.flac", new() { ["title"] = "A", ["artist"] = "X", ["album"] = "Y" }, seconds: 3);
         await lib.ScanAsync();

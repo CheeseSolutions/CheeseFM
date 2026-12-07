@@ -65,10 +65,10 @@ public class EditorTests
         Assert.Equal(expectTitle, split?.Title);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Tidy_up_moves_the_artist_out_of_an_uploaded_title()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.mp3", new() { ["title"] = "Welcome to the Jungle", ["artist"] = "Guns N' Roses", ["album"] = "Appetite for Destruction", ["track"] = "1" }, seconds: 0.3);
         lib.MakeTrack("yt/cw.mp3", new() { ["title"] = "Guns N' Roses - Civil War", ["artist"] = "anbj0991", ["album"] = "Guns N' Roses - Civil War" }, seconds: 0.3);
@@ -96,10 +96,10 @@ public class EditorTests
         Assert.Equal(["Calvin Harris", "Rihanna"], MetadataEditor.SplitCredit("Calvin Harris feat. Rihanna", Known));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Album_artist_edit_carries_tracks_credited_like_the_album()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         const string band = "Slash featuring Myles Kennedy and the Conspirators";
         lib.MakeTrack("a/1.flac", new() { ["title"] = "No More Heroes", ["artist"] = band, ["album"] = "Apocalyptic Love", ["track"] = "1" }, seconds: 0.3);
@@ -119,10 +119,10 @@ public class EditorTests
         Assert.Equal(1, slash.TrackCount);                                                            // the guest track is a different credit
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Hand_edits_lock_fields_and_merge_artists()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.flac", new() { ["title"] = "Blackout (Remastered 2001)", ["artist"] = "Scorpions - Topic", ["album"] = "Blackout", ["track"] = "1" }, seconds: 0.3);
         lib.MakeTrack("b/1.flac", new() { ["title"] = "The Zoo", ["artist"] = "Scorpions", ["album"] = "Animal Magnetism", ["track"] = "1" }, seconds: 0.3);
@@ -159,10 +159,10 @@ public class EditorTests
         Assert.Equal("Blackout!", lib.Queries.ByTrack(track.TrackId)!.Title);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Cleanup_suggestions_group_artists_and_skip_locked_fields()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.flac", new() { ["title"] = "Blackout (Official Video)", ["artist"] = "Scorpions - Topic", ["album"] = "Blackout", ["track"] = "1" }, seconds: 0.3);
         lib.MakeTrack("a/2.flac", new() { ["title"] = "Can't Live Without You", ["artist"] = "Scorpions - Topic", ["album"] = "Blackout", ["track"] = "2" }, seconds: 0.3);
@@ -182,10 +182,10 @@ public class EditorTests
         Assert.Equal("Scorpions", lib.Queries.Albums().Single().Artist);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Retagging_a_file_elsewhere_keeps_hand_edits()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         var path = lib.MakeTrack("a/1.flac", new() { ["title"] = "Blakout", ["artist"] = "Scorpions", ["album"] = "Blackout", ["track"] = "1" }, seconds: 0.3);
         await lib.ScanAsync();
@@ -202,10 +202,10 @@ public class EditorTests
         Assert.Equal("Blackout", after.Title);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Renaming_an_artist_keeps_its_fetched_profile()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.flac", new() { ["title"] = "Blackout", ["artist"] = "Scorpions - Topic", ["album"] = "Blackout", ["track"] = "1" }, seconds: 0.3);
         await lib.ScanAsync();
@@ -229,10 +229,10 @@ public class EditorTests
         Assert.Null(ArtistProfiles.Load(lib.Db, lib.Images, topic.ArtistId));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Moving_a_track_to_another_copy_of_its_album_merges_them()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/7.mp3", new() { ["title"] = "My Michelle", ["artist"] = "Guns N' Roses", ["album"] = "Appetite for Destruction", ["track"] = "7", ["date"] = "1987" }, seconds: 0.3);
         lib.MakeTrack("b/12.mp3", new() { ["title"] = "Rocket Queen", ["artist"] = "Guns N' Roses", ["album"] = "Appetite for Destruction", ["track"] = "12", ["date"] = "1998" }, seconds: 0.3);
@@ -254,10 +254,10 @@ public class EditorTests
         Assert.Empty(lib.Queries.OtherCopies(target));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task A_moved_track_keeps_its_old_albums_artist_only_when_the_new_album_is_someone_elses()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.mp3", new() { ["title"] = "Sweet Child O' Mine", ["album_artist"] = "Guns N' Roses", ["album"] = "Single", ["track"] = "1" }, seconds: 0.3);
         lib.MakeTrack("b/7.mp3", new() { ["title"] = "My Michelle", ["artist"] = "Guns N’ Roses", ["album_artist"] = "Guns N’ Roses", ["album"] = "Appetite for Destruction", ["track"] = "7" }, seconds: 0.3);
@@ -280,10 +280,10 @@ public class EditorTests
         Assert.Equal("guns n roses", Normalize.Key(MetadataEditor.LoadAlbum(lib.Db, mix)!.Tracks.Single(t => t.TrackId == patience.TrackId).Artist));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Merging_copies_keeps_one_track_per_song()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.mp3", new() { ["title"] = "Welcome to the Jungle", ["artist"] = "Guns N' Roses", ["album"] = "Appetite for Destruction", ["track"] = "1", ["date"] = "1987" }, seconds: 0.3);
         lib.MakeTrack("b/1.flac", new() { ["title"] = "Welcome to the Jungle", ["artist"] = "Guns N' Roses", ["album"] = "Appetite for Destruction", ["track"] = "1", ["date"] = "1998" }, seconds: 0.4);

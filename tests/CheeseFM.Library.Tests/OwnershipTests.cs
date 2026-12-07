@@ -5,10 +5,10 @@ public sealed class OwnershipTests
     private static Dictionary<string, string> Tags(string title, string artist, string album) =>
         new() { ["title"] = title, ["artist"] = artist, ["album"] = album, ["track"] = "1" };
 
-    [SkippableFact]
+    [Fact]
     public async Task Tells_owned_songs_from_other_versions()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("Scorpions/01.flac", Tags("Rock You Like a Hurricane", "Scorpions", "Love at First Sting"), seconds: 3);
         await lib.ScanAsync();
@@ -34,10 +34,10 @@ public sealed class OwnershipTests
         Assert.Equal(OwnedKind.None, own.Find(null, "Rock You Like a Hurricane", null, 3000).Kind);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Missing_files_are_not_owned()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         string path = lib.MakeTrack("a.flac", Tags("Song", "Artist", "Album"));
         await lib.ScanAsync();

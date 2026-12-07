@@ -88,10 +88,10 @@ public class AlbumFinderTests
         lib.Queries.Albums().OrderBy(a => a.Title)
             .Select(a => (a.Title, lib.Queries.AlbumTracks(a.ReleaseId).Select(t => t.Title).Order().ToArray())).ToList();
 
-    [SkippableFact]
+    [Fact]
     public async Task Apply_reports_the_songs_that_are_not_on_the_release()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
         using var lib = new TempLibrary();
         var (svc, _) = Service(lib);
         var (_, result) = await WronglyMatched(lib, svc);
@@ -102,10 +102,10 @@ public class AlbumFinderTests
         Assert.Equal("2 songs aren't on “Dire Straits”", stray.Summary);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Songs_find_their_studio_album_not_the_compilation()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
         using var lib = new TempLibrary();
         var (svc, _) = Service(lib);
         foreach (var t in new[] { "Sultans of Swing", "Money for Nothing", "Walk of Life" })
@@ -122,10 +122,10 @@ public class AlbumFinderTests
         Assert.Equal(2, placed.Single(p => p.Title == "Brothers in Arms").Songs.Count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Find_their_albums_moves_the_strays_to_a_new_album()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
         using var lib = new TempLibrary();
         var (svc, _) = Service(lib);
         await WronglyMatched(lib, svc);
@@ -142,10 +142,10 @@ public class AlbumFinderTests
         Assert.Empty(AlbumChecks.FindOffline(lib.Db)); // everything is where it belongs now
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Scout_says_where_the_strays_belong_and_skips_confirmed_songs()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
         using var lib = new TempLibrary();
         var (svc, http) = Service(lib);
         await WronglyMatched(lib, svc);
@@ -164,10 +164,10 @@ public class AlbumFinderTests
         Assert.Empty(found);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Gathering_lone_songs_joins_the_album_already_in_the_library()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
         using var lib = new TempLibrary();
         var (svc, _) = Service(lib);
         await WronglyMatched(lib, svc);
@@ -186,10 +186,10 @@ public class AlbumFinderTests
         Assert.Equal(2, lib.Queries.Albums().Count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Same_album_twice_is_offered_as_a_merge()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.mp3", new() { ["title"] = "One", ["artist"] = "Band", ["album"] = "Record", ["date"] = "1990" }, seconds: 0.3);
         lib.MakeTrack("b/2.mp3", new() { ["title"] = "Two", ["artist"] = "Band", ["album"] = "Record", ["date"] = "2001" }, seconds: 0.3);
@@ -203,10 +203,10 @@ public class AlbumFinderTests
     }
 
     /// <summary>Progress&lt;T&gt; posts to the thread pool; tests want the callback inline.</summary>
-    [SkippableFact]
+    [Fact]
     public async Task A_song_a_scan_adds_to_a_matched_album_is_confirmed_not_moved()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
         using var lib = new TempLibrary();
         var (svc, _) = Service(lib);
         lib.MakeTrack("ds/Sultans of Swing.mp3", new() { ["title"] = "Sultans of Swing", ["artist"] = Ds, ["album"] = Ds }, seconds: 0.3);
@@ -229,10 +229,10 @@ public class AlbumFinderTests
         Assert.Equal(["Down to the Waterline", "Sultans of Swing"], songs);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task A_song_with_title_and_artist_swapped_is_still_found()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "ffmpeg CLI needed");
         using var lib = new TempLibrary();
         var (svc, _) = Service(lib);
         lib.MakeTrack("swapped.mp3", new() { ["title"] = Ds, ["artist"] = "Sultans of Swing" }, seconds: 0.3);

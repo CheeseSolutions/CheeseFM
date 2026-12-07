@@ -56,12 +56,31 @@ jobs:
             Windows) choco install ffmpeg -y --no-progress ;;
           esac
 
-      # --blame-hang names the test that hangs and stops the run instead of waiting for the job timeout.
+      # xUnit v3 on Microsoft.Testing.Platform (global.json), one suite at a time: dotnet test ignores
+      # --minimum-expected-tests for a whole solution, and a suite whose tests fail to start still exits 0. Each floor is
+      # a little under the suite's count (some tests skip on some OSes); raise them as the suites grow.
+      # --long-running with --xunit-diagnostics names a test still running after 5 minutes; --timeout stops the suite.
       - name: Tests
         run: |
           run=""
           [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
-          $run dotnet test CheeseFM.slnx --logger "console;verbosity=minimal" --blame-hang-timeout 10m --blame-hang-dump-type none
+          status=0
+          while read -r suite minimum; do
+            echo "::group::$suite"
+            $run dotnet test --project "tests/$suite" --minimum-expected-tests "$minimum" \
+              --long-running 300 --xunit-diagnostics on --timeout 10m || status=1
+            echo "::endgroup::"
+          done <<'SUITES'
+          CheeseFM.App.Tests 24
+          CheeseFM.Desktop.Tests 1
+          CheeseFM.Ingest.Tests 21
+          CheeseFM.Library.Tests 70
+          CheeseFM.Metadata.Tests 23
+          CheeseFM.Playback.Tests 31
+          CheeseFM.UI.Tests 29
+          CheeseFM.Vibe.Tests 55
+          SUITES
+          exit $status
 
       # A real publish: AOT and trim warnings only show there.
       - name: AOT publish

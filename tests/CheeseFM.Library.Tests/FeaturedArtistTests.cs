@@ -29,10 +29,10 @@ public sealed class FeaturedArtistTests
             """, r => (r.GetString(0), r.Str(1)));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Guests_do_not_split_an_album()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a.m4a", Tags("Promise (feat. Chris Cornell)", "Slash, Chris Cornell", 1));
         lib.MakeTrack("b.m4a", Tags("We're All Gonna Die (feat. Iggy Pop)", "Slash, Iggy Pop", 2));
@@ -41,10 +41,10 @@ public sealed class FeaturedArtistTests
         Assert.Equal([("Slash", "Slash")], Albums(lib));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Repair_joins_albums_split_by_guests()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         // Titles without "feat." import split, as older versions did; then the titles say who is featured.
         lib.MakeTrack("a.m4a", Tags("Promise", "Slash, Chris Cornell", 1));

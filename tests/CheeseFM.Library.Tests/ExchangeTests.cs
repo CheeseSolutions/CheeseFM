@@ -84,10 +84,10 @@ public class ExchangeTests
         Assert.Equal(1L, c.Scalar<long>("SELECT COUNT(*) FROM lyrics"));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Restores_into_an_empty_library_and_attaches_files_on_scan()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var a = await Curated();
         var bundle = Export(a);
 
@@ -103,10 +103,10 @@ public class ExchangeTests
         Assert.Equal(3, b.Queries.Tracks().Count);  // the files joined the imported tracks; no duplicates
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Merges_into_a_library_that_already_has_the_files()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var a = await Curated();
         var bundle = Export(a);
 

@@ -273,10 +273,10 @@ public class ServiceTests
          "release_year":1987,"webpage_url":"https://www.youtube.com/watch?v=vid00000001"}
         """;
 
-    [SkippableFact]
+    [Fact]
     public async Task Ytdlp_download_lands_in_the_library_with_its_metadata()
     {
-        Skip.IfNot(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
+        Assert.SkipUnless(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
         var fake = new FakeYtDlp
         {
             ResolveJson = """{"id":"vid00000001","title":"Nightrain","webpage_url":"https://www.youtube.com/watch?v=vid00000001"}""",
@@ -317,10 +317,10 @@ public class ServiceTests
         Assert.True(Assert.Single(again.Items).AlreadyInLibrary);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task A_files_own_tags_win_over_the_hint()
     {
-        Skip.IfNot(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
+        Assert.SkipUnless(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
         using var home = new TempHome();
         var source = await home.Service.EnsureSourceAsync();
         string path = home.MakeAudio(Path.Combine(source.Path, "a.mp3"), new() { ["title"] = "Real Title", ["artist"] = "Real Artist" });
@@ -332,10 +332,10 @@ public class ServiceTests
         Assert.Equal("Hint Album", c.Scalar<string>("SELECT title FROM release"));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Archive_import_files_by_tags_with_the_cover()
     {
-        Skip.IfNot(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
+        Assert.SkipUnless(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
         using var home = new TempHome();
         // A Takeout-style zip with a tagged track and a cover.
         string src = Path.Combine(home.Root, "zipsrc", "Takeout", "YouTube and YouTube Music", "music-uploads");

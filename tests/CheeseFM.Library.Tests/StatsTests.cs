@@ -12,10 +12,10 @@ public class StatsTests
         Assert.Equal((0, 3), ListeningStats.Streaks(days[..4], d));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Builds_totals_top_lists_and_time_shapes()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("a/1.flac", new() { ["title"] = "Blackout", ["artist"] = "Scorpions", ["album"] = "Blackout", ["track"] = "1" }, seconds: 0.3);
         lib.MakeTrack("a/2.flac", new() { ["title"] = "Arizona", ["artist"] = "Scorpions", ["album"] = "Blackout", ["track"] = "2" }, seconds: 0.3);

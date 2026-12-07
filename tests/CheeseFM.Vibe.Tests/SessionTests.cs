@@ -74,10 +74,10 @@ public sealed class SessionTests : IDisposable
         }
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Listener_follows_the_host_and_gets_its_own_queue_back()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         // 7 s: after the seek to 3 s, room for a correction (Follower's cooldown) before track 2.
         var hostTracks = await Album(_hostLib, "h", 3, 7);
         var ownTracks = await Album(_listenerLib, "own", 2, 2);
@@ -156,10 +156,10 @@ public sealed class SessionTests : IDisposable
         Assert.False(Directory.Exists(cacheDir));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Listener_gets_covers_lyrics_and_who_is_there()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         _hostLib.MakeTrack("c/1.flac", Tags("Covered", 1), 3, coverPng: _hostLib.MakePng());
         await _hostLib.ScanAsync();
         var tracks = _hostLib.Queries.AlbumTracks(_hostLib.Queries.Albums().Single().ReleaseId);
@@ -187,10 +187,10 @@ public sealed class SessionTests : IDisposable
         finally { await follower.DisposeAsync(); }
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task A_broken_connection_reconnects_and_the_music_goes_on()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         // Long enough that neither the host nor the listener runs out of music during the test, however slow the
         // runner: with 2 × 6 s the album could end inside the watch window (a 14 s run failed on macOS CI).
         var tracks = await Album(_hostLib, "r", 2, 30);
@@ -229,7 +229,7 @@ public sealed class SessionTests : IDisposable
         Assert.InRange(Offset(host, listener).TotalMilliseconds, -80, 80);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Nearby_vibes_are_found_on_the_network()
     {
         using var discovery = new LanDiscovery();
@@ -240,7 +240,7 @@ public sealed class SessionTests : IDisposable
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);
             while (discovery.Vibes.Count == 0 && DateTime.UtcNow < deadline) await Task.Delay(50);
-            Skip.If(discovery.Vibes.Count == 0, "no multicast on this machine");
+            Assert.SkipWhen(discovery.Vibes.Count == 0, "no multicast on this machine");
             Assert.Equal("Party", discovery.Vibes.Single().HostName);
             Assert.Equal(invite.Endpoints, discovery.Vibes.Single().Invite.Endpoints);
         }
@@ -257,10 +257,10 @@ public sealed class SessionTests : IDisposable
     public void Carrier_nat_is_recognised(string external, bool behind) =>
         Assert.Equal(behind, new PortMapping(IPAddress.Parse(external), 47811, "UPnP").BehindCarrierNat);
 
-    [SkippableFact]
+    [Fact]
     public async Task Wrong_secret_is_rejected_and_ending_the_vibe_tells_listeners()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (host, _) = Player(_hostLib);
         var vibe = new VibeHost(host, "Host", port: 0);
         try
