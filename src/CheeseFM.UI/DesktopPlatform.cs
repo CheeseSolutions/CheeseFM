@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using CheeseFM.Core;
@@ -8,6 +9,7 @@ using CheeseFM.UI.Views;
 namespace CheeseFM.UI;
 
 /// <summary>Linux, Windows and macOS: our own window, tray, miniplayer, MPRIS and Velopack.</summary>
+[SuppressMessage("Design", "CA1001", Justification = "Shutdown disposes both when the desktop lifetime exits.")]
 public sealed class DesktopPlatform : IAppPlatform
 {
     private AppHost? _host;

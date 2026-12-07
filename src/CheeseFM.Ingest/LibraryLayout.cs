@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace CheeseFM.Ingest;
@@ -23,7 +24,7 @@ public static class LibraryLayout
     public static string Destination(string root, ImportCandidate c, string extension)
     {
         var name = new StringBuilder();
-        if (c.Album is not null && c.TrackNumber is { } n) name.Append(n.ToString("00")).Append(' ');
+        if (c.Album is not null && c.TrackNumber is { } n) name.Append(n.ToString("00", CultureInfo.InvariantCulture)).Append(' ');
         name.Append(c.Title);
         var stem = Sanitize(name.ToString());
         // The video id keeps re-downloads recognisable, as yt-dlp names its files by default.

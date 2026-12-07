@@ -17,8 +17,8 @@ public class ExchangeTests
         lib.MakeTrack("okc/1.flac", new() { ["title"] = "Airbag", ["artist"] = "Radiohead", ["album"] = "OK Computer", ["track"] = "1" }, seconds: 0.6);
         await lib.ScanAsync();
 
-        var t1 = lib.Queries.Tracks().Single(t => t.Title.StartsWith("Blackout ("));
-        var t2 = lib.Queries.Tracks().Single(t => t.Title.StartsWith("Cant"));
+        var t1 = lib.Queries.Tracks().Single(t => t.Title.StartsWith("Blackout (", StringComparison.Ordinal));
+        var t2 = lib.Queries.Tracks().Single(t => t.Title.StartsWith("Cant", StringComparison.Ordinal));
         await lib.Db.Writer.Run((c, t) => MetadataEditor.Apply(new Tx(c, t),
         [
             new FieldChange("track", t1.TrackId, "title", "Blackout"),

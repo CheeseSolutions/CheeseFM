@@ -18,7 +18,7 @@ if (args.Length < 2 || args[0] is not ("host" or "join"))
 if (args.Contains("--debug")) Log.MinimumLevel = LogLevel.Debug;
 var mode = args.Contains("--null") ? OutputMode.Null : OutputMode.Device;
 var port = args.SkipWhile(a => a != "--port").Skip(1).Select(int.Parse).FirstOrDefault(TlsTransport.DefaultPort);
-var rest = args.Skip(1).Where((a, i) => !a.StartsWith("--") && (i == 0 || args[i] != "--port")).ToList();
+var rest = args.Skip(1).Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || args[i] != "--port")).ToList();
 
 var home = Path.Combine(Path.GetTempPath(), "cheesefm-vibecli-" + Environment.ProcessId);
 var paths = new AppPaths(home);
@@ -61,7 +61,7 @@ else
 
 while (!stop.Task.IsCompleted)
 {
-    await Task.WhenAny(stop.Task, Task.Delay(500));
+    await stop.Task.WaitAsync(TimeSpan.FromMilliseconds(500)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     var err = vibe.Follower?.LastError is { } e ? $" off {e.TotalMilliseconds,5:F0} ms" : "";
     Console.Write($"\r{player.Current?.Track.Title,-30} {player.Position:mm\\:ss\\.f} {player.State,-8}{err}   ");
 }

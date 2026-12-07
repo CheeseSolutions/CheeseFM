@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -411,6 +412,7 @@ public sealed partial class SourcesViewModel(MainViewModel main) : PageViewModel
     /// <summary>The phone has not allowed reading its music yet.</summary>
     [ObservableProperty] private bool _musicAccessMissing = App.Platform is { HasMusicAccess: false };
 
+    [SuppressMessage("Performance", "CA1822", Justification = "[RelayCommand] generates an instance command from it.")]
     [RelayCommand] private void AllowMusicAccess() => App.Platform?.RequestMusicAccess();
 
     /// <summary>After the permission prompt (or coming back from the app's settings).</summary>

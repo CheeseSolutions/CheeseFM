@@ -47,7 +47,7 @@ public sealed class TempHome : IDisposable
         if (p.ExitCode != 0) throw new InvalidOperationException($"ffmpeg {args}: {err}");
     }
 
-    public string MakeAudio(string path, Dictionary<string, string>? tags = null, int freq = 440)
+    public static string MakeAudio(string path, Dictionary<string, string>? tags = null, int freq = 440)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var meta = string.Join(" ", (tags ?? []).Select(kv => $"-metadata \"{kv.Key}={kv.Value}\""));
@@ -283,7 +283,7 @@ public class ServiceTests
             DownloadJson = Download.ReplaceLineEndings(""),
         };
         using var home = new TempHome(fake);
-        fake.DownloadSource = home.MakeAudio(Path.Combine(home.Root, "src", "untagged.mp3")); // no tags at all
+        fake.DownloadSource = TempHome.MakeAudio(Path.Combine(home.Root, "src", "untagged.mp3")); // no tags at all
         var exe = Path.Combine(home.Root, "yt-dlp");
         File.WriteAllText(exe, "");
         await home.Settings.SetAsync(ImportService.YtDlpPathSetting, exe);
@@ -323,7 +323,7 @@ public class ServiceTests
         Assert.SkipUnless(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
         using var home = new TempHome();
         var source = await home.Service.EnsureSourceAsync();
-        var path = home.MakeAudio(Path.Combine(source.Path, "a.mp3"), new() { ["title"] = "Real Title", ["artist"] = "Real Artist" });
+        var path = TempHome.MakeAudio(Path.Combine(source.Path, "a.mp3"), new() { ["title"] = "Real Title", ["artist"] = "Real Artist" });
         await ImportHints.PutAsync(home.Db, new ImportHint(path, "ytdlp", "zzzzzzzzzz1", null, "Hint Title", "Hint Artist", null, "Hint Album", null, null));
         await home.Scanner.ScanAsync(source);
 
@@ -339,7 +339,7 @@ public class ServiceTests
         using var home = new TempHome();
         // A Takeout-style zip with a tagged track and a cover.
         var src = Path.Combine(home.Root, "zipsrc", "Takeout", "YouTube and YouTube Music", "music-uploads");
-        home.MakeAudio(Path.Combine(src, "upload.mp3"), new() { ["title"] = "Song", ["artist"] = "Band", ["album"] = "Record", ["track"] = "2" });
+        TempHome.MakeAudio(Path.Combine(src, "upload.mp3"), new() { ["title"] = "Song", ["artist"] = "Band", ["album"] = "Record", ["track"] = "2" });
         TempHome.Ffmpeg($"-f lavfi -i \"color=c=red:s=64x64:d=1\" -frames:v 1 \"{Path.Combine(src, "cover.jpg")}\"");
         var zipPath = Path.Combine(home.Root, "takeout.zip");
         ZipFile.CreateFromDirectory(Path.Combine(home.Root, "zipsrc"), zipPath);

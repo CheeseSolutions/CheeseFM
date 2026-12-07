@@ -22,7 +22,7 @@ public partial class ImportView : UserControl
         }, DispatcherPriority.Background);
     }
 
-    private static IReadOnlyList<string> LocalPaths(DragEventArgs e) =>
+    private static List<string> LocalPaths(DragEventArgs e) =>
         e.DataTransfer.TryGetFiles() is { } items ? items.Select(i => i.TryGetLocalPath()).OfType<string>().ToList() : [];
 
     private void OnDragOver(object? sender, DragEventArgs e)

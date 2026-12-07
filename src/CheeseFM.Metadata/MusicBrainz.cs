@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using CheeseFM.Library.Enrich;
@@ -13,7 +14,7 @@ public sealed class MusicBrainz(CachedHttp http)
     public async Task<List<ReleaseCandidate>> SearchReleasesAsync(string album, string? artist, CancellationToken ct = default)
     {
         var q = new StringBuilder($"release:\"{Escape(album)}\"");
-        if (!string.IsNullOrWhiteSpace(artist)) q.Append($" AND artist:\"{Escape(artist)}\"");
+        if (!string.IsNullOrWhiteSpace(artist)) q.Append(CultureInfo.InvariantCulture, $" AND artist:\"{Escape(artist)}\"");
         var url = $"{Base}release/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=25";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(7), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return [];
@@ -32,9 +33,9 @@ public sealed class MusicBrainz(CachedHttp http)
         CancellationToken ct = default)
     {
         var q = new StringBuilder($"recording:\"{Escape(title)}\"");
-        if (!string.IsNullOrWhiteSpace(artist)) q.Append($" AND artist:\"{Escape(artist)}\"");
+        if (!string.IsNullOrWhiteSpace(artist)) q.Append(CultureInfo.InvariantCulture, $" AND artist:\"{Escape(artist)}\"");
         q.Append(" AND status:official");
-        if (around is { } a) q.Append($" AND dur:[{Math.Max(0, a.Ms - a.Slack)} TO {a.Ms + a.Slack}]");
+        if (around is { } a) q.Append(CultureInfo.InvariantCulture, $" AND dur:[{Math.Max(0, a.Ms - a.Slack)} TO {a.Ms + a.Slack}]");
         var url = $"{Base}recording/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=100";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(7), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return [];
@@ -50,7 +51,7 @@ public sealed class MusicBrainz(CachedHttp http)
     public async Task<List<RecordingRelease>> SearchSinglesAsync(string title, string? artist, CancellationToken ct = default)
     {
         var q = new StringBuilder($"releasegroup:\"{Escape(title)}\" AND primarytype:single");
-        if (!string.IsNullOrWhiteSpace(artist)) q.Append($" AND artist:\"{Escape(artist)}\"");
+        if (!string.IsNullOrWhiteSpace(artist)) q.Append(CultureInfo.InvariantCulture, $" AND artist:\"{Escape(artist)}\"");
         var url = $"{Base}release-group/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=25";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(7), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return [];

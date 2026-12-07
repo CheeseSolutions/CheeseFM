@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -420,8 +421,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The app as the updater sees it.</summary>
     private sealed class UpdaterHost(MainViewModel main) : IUpdaterHost
     {
-        public string? Get(string key) => main.Host.History.Get(key);
-        public void Set(string key, string value) => _ = main.Host.History.SetAsync(key, value);
+        public string? GetSetting(string key) => main.Host.History.Get(key);
+        public void SetSetting(string key, string value) => _ = main.Host.History.SetAsync(key, value);
         public void Notify(string message) => main.Notify(message);
         public bool IsPlaying => main.Host.Player.State == CheeseFM.Playback.PlaybackState.Playing;
         public bool InVibe => main.Host.Vibe.Role != CheeseFM.Vibe.VibeRole.None;

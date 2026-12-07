@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CheeseFM.Library;
 using CheeseFM.UI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -118,7 +119,7 @@ public sealed partial class StatsViewModel(MainViewModel main) : PageViewModel(m
         var every = Math.Max(1, (int)Math.Ceiling(r.Timeline.Count / 12.0));
         Timeline = new ChartData(
             r.Timeline.Select(b => b.ListenedMs / 60000.0).ToList(),
-            r.Timeline.Select((b, i) => (r.Timeline.Count - 1 - i) % every == 0 ? (r.TimelineByMonth ? b.Start.ToString("MMM") : b.Start.ToString("d MMM")) : "").ToList(),
+            r.Timeline.Select((b, i) => (r.Timeline.Count - 1 - i) % every == 0 ? (r.TimelineByMonth ? b.Start.ToString("MMM", CultureInfo.CurrentCulture) : b.Start.ToString("d MMM", CultureInfo.CurrentCulture)) : "").ToList(),
             r.Timeline.Select(b => $"{b.Label}: {Duration(b.ListenedMs)}, {b.Plays} play{(b.Plays == 1 ? "" : "s")}").ToList());
         Hours = new ChartData(
             r.ByHour.Select(ms => ms / 60000.0).ToList(),
@@ -219,7 +220,7 @@ public sealed partial class StatsViewModel(MainViewModel main) : PageViewModel(m
         var local = at.ToLocalTime();
         if (local.Date == DateTime.Today) return $"today {local:HH:mm}";
         if (local.Date == DateTime.Today.AddDays(-1)) return $"yesterday {local:HH:mm}";
-        if (d.TotalDays < 7) return local.ToString("dddd HH:mm");
-        return local.ToString("d MMM yyyy");
+        if (d.TotalDays < 7) return local.ToString("dddd HH:mm", CultureInfo.CurrentCulture);
+        return local.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using CheeseFM.App;
 using CheeseFM.Core;
@@ -26,9 +27,9 @@ public sealed class SessionTests : IDisposable
     }
 
     private static Dictionary<string, string> Tags(string title, int n) =>
-        new() { ["title"] = title, ["artist"] = "X", ["album"] = "Y", ["track"] = n.ToString() };
+        new() { ["title"] = title, ["artist"] = "X", ["album"] = "Y", ["track"] = n.ToString(CultureInfo.InvariantCulture) };
 
-    private async Task<IReadOnlyList<TrackInfo>> Album(TempLibrary lib, string prefix, int count, double seconds)
+    private static async Task<IReadOnlyList<TrackInfo>> Album(TempLibrary lib, string prefix, int count, double seconds)
     {
         for (var i = 1; i <= count; i++) lib.MakeTrack($"{prefix}/{i:00}.flac", Tags($"{prefix}{i}", i), seconds);
         await lib.ScanAsync();

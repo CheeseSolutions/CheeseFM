@@ -84,7 +84,7 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
             if (ParseProgress(line) is { } p) { progress.Report(p); return; }
             if (isErr) return;
             var t = line.Trim();
-            if (t.StartsWith('{')) { try { info = ParseEntry(JsonDocument.Parse(t).RootElement, null); } catch (JsonException) { } }
+            if (t.StartsWith('{')) { try { info = ParseEntry(JsonElement.Parse(t), null); } catch (JsonException) { } }
             else if (t.Length > 0 && File.Exists(t))
             {
                 path = t;

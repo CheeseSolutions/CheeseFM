@@ -356,7 +356,7 @@ public sealed class ImportService : IDisposable
         File.Move(tmp, path, overwrite: true);
     }
 
-    private Task SaveAsync(ImportJob j) => _db.Writer.Run((c, t) =>
+    private Task<int> SaveAsync(ImportJob j) => _db.Writer.Run((c, t) =>
         new Tx(c, t).Exec("""
             UPDATE import_job SET status = $2, progress = $3, error = $4, file_path = $5, title = $6, artist = $7, album = $8,
                 album_artist = $9, track_no = $10, date = $11, updated_at = $12

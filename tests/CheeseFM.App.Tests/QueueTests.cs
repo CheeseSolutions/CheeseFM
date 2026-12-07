@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.App;
 using CheeseFM.Core;
 using CheeseFM.Library;
@@ -48,7 +49,7 @@ public class QueueTests
     public void Shuffle_only_touches_upcoming_and_unshuffle_restores()
     {
         var q = new PlayQueue(new Random(42));
-        var tracks = Enumerable.Range(0, 20).Select(i => T(i.ToString())).ToList();
+        var tracks = Enumerable.Range(0, 20).Select(i => T(i.ToString(CultureInfo.InvariantCulture))).ToList();
         q.Replace(tracks, 5);
         var before = Titles(q);
         q.SetShuffle(true);

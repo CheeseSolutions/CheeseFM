@@ -16,7 +16,7 @@ public readonly struct Ulid : IEquatable<Ulid>, IComparable<Ulid>
 
     private Ulid(ulong hi, ulong lo) { _hi = hi; _lo = lo; }
 
-    public static readonly Ulid Empty = default;
+    public static readonly Ulid Empty;
 
     public static Ulid NewUlid() => NewUlid(DateTimeOffset.UtcNow);
 
@@ -82,4 +82,8 @@ public readonly struct Ulid : IEquatable<Ulid>, IComparable<Ulid>
     public int CompareTo(Ulid other) => _hi != other._hi ? _hi.CompareTo(other._hi) : _lo.CompareTo(other._lo);
     public static bool operator ==(Ulid a, Ulid b) => a.Equals(b);
     public static bool operator !=(Ulid a, Ulid b) => !a.Equals(b);
+    public static bool operator <(Ulid a, Ulid b) => a.CompareTo(b) < 0;
+    public static bool operator <=(Ulid a, Ulid b) => a.CompareTo(b) <= 0;
+    public static bool operator >(Ulid a, Ulid b) => a.CompareTo(b) > 0;
+    public static bool operator >=(Ulid a, Ulid b) => a.CompareTo(b) >= 0;
 }

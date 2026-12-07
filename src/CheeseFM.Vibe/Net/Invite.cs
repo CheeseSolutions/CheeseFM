@@ -75,7 +75,7 @@ public sealed record Invite(IReadOnlyList<IPEndPoint> Endpoints, byte[] Fingerpr
         public int U16() { int v = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(_at, 2)); _at += 2; return v; }
         public byte[] Bytes(int n)
         {
-            if (_at + n > data.Length) throw new IndexOutOfRangeException();
+            if (_at + n > data.Length) throw new FormatException("The invite is cut short.");
             var b = data[_at..(_at + n)];
             _at += n;
             return b;

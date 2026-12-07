@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.Library.Import;
@@ -8,7 +9,7 @@ public class LibraryTests
 {
     private static Dictionary<string, string> Tags(string title, string artist, string album, int track, string? date = null, int disc = 1, string? albumArtist = null)
     {
-        var d = new Dictionary<string, string> { ["title"] = title, ["artist"] = artist, ["album"] = album, ["track"] = track.ToString(), ["disc"] = disc.ToString() };
+        var d = new Dictionary<string, string> { ["title"] = title, ["artist"] = artist, ["album"] = album, ["track"] = track.ToString(CultureInfo.InvariantCulture), ["disc"] = disc.ToString(CultureInfo.InvariantCulture) };
         if (date is not null) d["date"] = date;
         if (albumArtist is not null) d["album_artist"] = albumArtist;
         return d;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.Core;
 using CheeseFM.Library.Import;
 
@@ -95,7 +96,7 @@ public static class ArtistProfiles
         SetAttr(tx, artistId, "members", Lines(p.Members), Source, now);
         SetAttr(tx, artistId, "member_of", Lines(p.MemberOf), Source, now);
         SetAttr(tx, artistId, "links", p.Links.Count == 0 ? null : string.Join('\n', p.Links.Select(l => $"{Clean(l.Label)}\t{Clean(l.Url)}")), Source, now);
-        SetAttr(tx, artistId, "profile_fetched", now.ToString(), Source, now);
+        SetAttr(tx, artistId, "profile_fetched", now.ToString(CultureInfo.InvariantCulture), Source, now);
         SetAttr(tx, artistId, "description", p.Description, WikiSource, now);
         SetAttr(tx, artistId, "bio", p.Bio, WikiSource, now);
         SetAttr(tx, artistId, "bio_url", p.BioUrl, WikiSource, now);

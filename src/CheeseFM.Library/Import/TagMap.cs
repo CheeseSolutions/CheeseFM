@@ -133,7 +133,7 @@ public sealed record FileTags
         return sb.ToString();
     }
 
-    private static IReadOnlyList<string> SplitMulti(string? v, bool splitSlash = false)
+    private static List<string> SplitMulti(string? v, bool splitSlash = false)
     {
         if (string.IsNullOrWhiteSpace(v)) return [];
         char[] seps = splitSlash ? [';', '\0', '/'] : [';', '\0'];

@@ -8,8 +8,8 @@ namespace CheeseFM.UI.ViewModels;
 /// <summary>What the updater needs from the app (MainViewModel; a fake in tests).</summary>
 public interface IUpdaterHost
 {
-    string? Get(string key);
-    void Set(string key, string value);
+    string? GetSetting(string key);
+    void SetSetting(string key, string value);
     void Notify(string message);
     /// <summary>Music is playing: restarting interrupts it for a moment.</summary>
     bool IsPlaying { get; }
@@ -51,8 +51,8 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     /// <summary>Check for updates when CheeseFM starts.</summary>
     public bool CheckOnStart
     {
-        get => host.Get(CheckKey) != "0";
-        set { host.Set(CheckKey, value ? "1" : "0"); OnPropertyChanged(); }
+        get => host.GetSetting(CheckKey) != "0";
+        set { host.SetSetting(CheckKey, value ? "1" : "0"); OnPropertyChanged(); }
     }
 
     /// <summary>The offered update; the banner shows while this is set.</summary>
@@ -88,7 +88,7 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
         if (service.Mode == UpdateMode.None || !CheckOnStart) return;
         try
         {
-            if (await service.CheckAsync() is { } update && update.Version != host.Get(SkippedKey)) Offer(update);
+            if (await service.CheckAsync() is { } update && update.Version != host.GetSetting(SkippedKey)) Offer(update);
         }
         catch (Exception)
         {
@@ -166,7 +166,7 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
         }
         catch (Exception e)
         {
-            host.Set(ResumeKey, "");
+            host.SetSetting(ResumeKey, "");
             host.Notify($"Could not install the update: {e.Message}");
         }
     }
@@ -182,8 +182,8 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
             await service.DownloadAsync(update, p => Dispatcher.UIThread.Post(() => Progress = Math.Clamp(p, 0, 100)));
             Progress = 100;
             // The new version shows these once it runs (What's new).
-            host.Set(NotesKey, update.NotesMarkdown ?? "");
-            host.Set(NotesVersionKey, update.Version);
+            host.SetSetting(NotesKey, update.NotesMarkdown ?? "");
+            host.SetSetting(NotesVersionKey, update.Version);
             return true;
         }
         catch (Exception e)
@@ -201,7 +201,7 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     private void Skip()
     {
         if (Available is not { } update) return;
-        host.Set(SkippedKey, update.Version);
+        host.SetSetting(SkippedKey, update.Version);
         Available = null;
     }
 
@@ -223,12 +223,12 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     /// <summary>The first start of a new version shows its notes once; notes of an update that never got installed are dropped.</summary>
     public void ShowWhatsNewIfUpdated()
     {
-        if (host.Get(NotesVersionKey) is not { Length: > 0 } version) return;
+        if (host.GetSetting(NotesVersionKey) is not { Length: > 0 } version) return;
         var order = ReleaseSource.CompareVersions(version, currentVersion);
         if (order > 0) return; // still waiting to be installed when CheeseFM quits
-        var notes = host.Get(NotesKey);
-        host.Set(NotesKey, "");
-        host.Set(NotesVersionKey, "");
+        var notes = host.GetSetting(NotesKey);
+        host.SetSetting(NotesKey, "");
+        host.SetSetting(NotesVersionKey, "");
         if (order == 0 && !string.IsNullOrWhiteSpace(notes))
         {
             WhatsNew = notes;
@@ -256,9 +256,9 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     public void CheckMenuEntry()
     {
         MenuStatus = DesktopEntry.Check(AppImagePath, DataHome);
-        if (CanAddToMenu && host.Get("appimage.menuHint") != "1")
+        if (CanAddToMenu && host.GetSetting("appimage.menuHint") != "1")
         {
-            host.Set("appimage.menuHint", "1");
+            host.SetSetting("appimage.menuHint", "1");
             host.Notify("Add CheeseFM to your applications menu from Sources → Updates.");
         }
     }

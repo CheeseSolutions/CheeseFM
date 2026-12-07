@@ -105,9 +105,9 @@ public sealed class Visualizer : Control
         TopLevel.GetTopLevel(this)?.RequestAnimationFrame(OnFrame);
     }
 
-    public override void Render(DrawingContext ctx)
+    public override void Render(DrawingContext context)
     {
-        base.Render(ctx);
+        base.Render(context);
         double w = Bounds.Width, h = Bounds.Height;
         if (w <= 0 || h <= 0 || !_running) return;
         var accent = (BarBrush as ISolidColorBrush)?.Color ?? Color.Parse("#E0567A");
@@ -115,9 +115,9 @@ public sealed class Visualizer : Control
 
         switch (Mode)
         {
-            case VisualizerMode.Spectrum when _analyzer is { } a: DrawSpectrum(ctx, w, h, a.Peaks, accent, light); break;
-            case VisualizerMode.Mirror: DrawMirror(ctx, w, h, accent, light); break;
-            case VisualizerMode.Wave: DrawWave(ctx, w, h, accent, light); break;
+            case VisualizerMode.Spectrum when _analyzer is { } a: DrawSpectrum(context, w, h, a.Peaks, accent, light); break;
+            case VisualizerMode.Mirror: DrawMirror(context, w, h, accent, light); break;
+            case VisualizerMode.Wave: DrawWave(context, w, h, accent, light); break;
         }
     }
 

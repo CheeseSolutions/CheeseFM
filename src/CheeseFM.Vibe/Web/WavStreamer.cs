@@ -11,7 +11,7 @@ namespace CheeseFM.Vibe.Web;
 /// up front from the duration, so players see an ordinary seekable file: a byte range maps to a frame, and the
 /// decoder seeks there. Short or long decodes are padded or cut to the promised size.
 /// </summary>
-public sealed class WavStreamer
+public static class WavStreamer
 {
     public const int HeaderSize = 44;
     public const int Channels = 2;
@@ -41,7 +41,7 @@ public sealed class WavStreamer
     }
 
     /// <summary>False when the connection should close.</summary>
-    public async Task<bool> ServeAsync(Stream s, HttpRequest req, MediaFile file, CancellationToken ct)
+    public static async Task<bool> ServeAsync(Stream s, HttpRequest req, MediaFile file, CancellationToken ct)
     {
         Decoder dec;
         try

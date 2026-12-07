@@ -3,7 +3,7 @@ using CheeseFM.Core;
 namespace CheeseFM.App.Tests;
 
 /// <summary>The one-time move of LocalFM's data folder (before the rename) into CheeseHub/CheeseFM.</summary>
-public class AppPathsTests : IDisposable
+public sealed class AppPathsTests : IDisposable
 {
     private readonly string _base = Path.Combine(Path.GetTempPath(), "cheesefm-pathtest-" + Guid.NewGuid().ToString("N"));
 

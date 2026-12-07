@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.Core;
 using CheeseFM.Library.Import;
 
@@ -112,10 +113,10 @@ public sealed class MetadataApplier(ImageStore images)
             var mediumId = EnsureMedium(tx, releaseId, m, src, now);
             if (mediumId != hit.MediumId)
                 tx.Exec("UPDATE track SET medium_id = $2 WHERE id = $1", hit.Id, mediumId);
-            SetField(tx, "track", hit.Id, "position", t.Position.ToString(), src, now);
+            SetField(tx, "track", hit.Id, "position", t.Position.ToString(CultureInfo.InvariantCulture), src, now);
             SetField(tx, "track", hit.Id, "title", t.Title, src, now);
             SetField(tx, "track", hit.Id, "number", t.Number, src, now);
-            SetField(tx, "track", hit.Id, "length_ms", t.LengthMs?.ToString(), src, now);
+            SetField(tx, "track", hit.Id, "length_ms", t.LengthMs?.ToString(CultureInfo.InvariantCulture), src, now);
             if (t.Credit.Count > 0)
                 SetField(tx, "track", hit.Id, "artist_credit_id", ResolveCredit(tx, t.Credit, src, now).ToString(), src, now);
             ReplaceExternal(tx, "track", hit.Id, src, t.Id);
@@ -235,7 +236,7 @@ public sealed class MetadataApplier(ImageStore images)
         Importer.AddExternal(tx, entityType, id, provider, externalId);
     }
 
-    private void ApplyRecording(Tx tx, LocalTrack track, RecordingData rec, string src, long now)
+    private static void ApplyRecording(Tx tx, LocalTrack track, RecordingData rec, string src, long now)
     {
         var recordingId = track.RecordingId;
         // The same recording may already exist locally (e.g. from a compilation): merge into it.
@@ -245,7 +246,7 @@ public sealed class MetadataApplier(ImageStore images)
             recordingId = known;
         }
         SetField(tx, "recording", recordingId, "title", rec.Title, src, now);
-        SetField(tx, "recording", recordingId, "length_ms", rec.LengthMs?.ToString(), src, now);
+        SetField(tx, "recording", recordingId, "length_ms", rec.LengthMs?.ToString(CultureInfo.InvariantCulture), src, now);
         if (rec.Credit.Count > 0)
             SetField(tx, "recording", recordingId, "artist_credit_id", ResolveCredit(tx, rec.Credit, src, now).ToString(), src, now);
         // Re-pointing a recording that other tracks share would relabel them too; only a sole user may replace.
@@ -302,7 +303,7 @@ public sealed class MetadataApplier(ImageStore images)
         {
             SetField(tx, "medium", id.Value, "format", m.Format, src, now);
             SetField(tx, "medium", id.Value, "title", Normalize.Text(m.Title), src, now);
-            SetField(tx, "medium", id.Value, "track_count", m.Tracks.Count.ToString(), src, now);
+            SetField(tx, "medium", id.Value, "track_count", m.Tracks.Count.ToString(CultureInfo.InvariantCulture), src, now);
         }
         return id.Value;
     }

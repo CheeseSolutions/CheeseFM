@@ -39,8 +39,8 @@ public sealed class UpdaterTests
         public bool IsPlaying { get; set; }
         public bool InVibe { get; set; }
 
-        public string? Get(string key) => Store.GetValueOrDefault(key);
-        public void Set(string key, string value) => Store[key] = value;
+        public string? GetSetting(string key) => Store.GetValueOrDefault(key);
+        public void SetSetting(string key, string value) => Store[key] = value;
         public void Notify(string message) => Notices.Add(message);
 
         public Task PrepareRestartAsync()
@@ -147,7 +147,7 @@ public sealed class UpdaterTests
         Assert.True(vm.ShowBanner);
         Assert.False(vm.CanRestart);
         await vm.RestartNowCommand.ExecuteAsync(null);
-        Assert.DoesNotContain(updates.Calls, c => c.StartsWith("restart"));
+        Assert.DoesNotContain(updates.Calls, c => c.StartsWith("restart", StringComparison.Ordinal));
 
         host.InVibe = false;
         vm.VibeChanged();

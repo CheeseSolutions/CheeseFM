@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using CheeseFM.Core;
 using CheeseFM.Library;
@@ -35,7 +36,7 @@ public class MetadataTests
                 ["title"] = title,
                 ["artist"] = "radiohead",
                 ["album"] = "ok computer",
-                ["track"] = (i + 1).ToString(),
+                ["track"] = (i + 1).ToString(CultureInfo.InvariantCulture),
             }, seconds: 0.3);
         }
         await lib.ScanAsync();
@@ -414,4 +415,4 @@ public class MetadataTests
 [System.Text.Json.Serialization.JsonSerializable(typeof(long))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(double))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(string))]
-internal partial class LrclibTestJson : System.Text.Json.Serialization.JsonSerializerContext;
+internal sealed partial class LrclibTestJson : System.Text.Json.Serialization.JsonSerializerContext;

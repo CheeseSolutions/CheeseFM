@@ -4,7 +4,7 @@ using CheeseFM.Vibe.Client;
 
 namespace CheeseFM.Vibe.Tests;
 
-public class RemoteMediaTests : IDisposable
+public sealed class RemoteMediaTests : IDisposable
 {
     private const int Rate = 48000;
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "cheesefm-tests", "vibe-cache-" + Guid.NewGuid().ToString("N"));

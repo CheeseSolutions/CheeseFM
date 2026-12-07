@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Threading;
 using CheeseFM.Core;
 using CheeseFM.Ingest;
@@ -116,6 +117,7 @@ public sealed partial class ImportViewModel : PageViewModel
     [ObservableProperty] private bool _updating;
     [ObservableProperty] private string _importFolder = "";
 
+    [SuppressMessage("Performance", "CA1822", Justification = "Bound from XAML, which binds instance members.")]
     public string ImportHint => "Import only music you have the rights to keep.";
 
     /// <summary>Failed jobs say why in the accent colour; others stay muted.</summary>

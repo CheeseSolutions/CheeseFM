@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.Library.Edit;
@@ -65,8 +66,8 @@ public sealed class TrackEditRow(TrackEditData t, IReadOnlyList<string> artists,
 {
     public Ulid TrackId { get; } = t.TrackId;
     public bool Focused { get; } = focused;
-    public EditField Disc { get; } = new("track", t.TrackId, "disc", "Disc", t.Disc.ToString(), t.States.GetValueOrDefault("disc"));
-    public EditField Position { get; } = new("track", t.TrackId, "position", "#", t.Position.ToString(), t.States.GetValueOrDefault("position"));
+    public EditField Disc { get; } = new("track", t.TrackId, "disc", "Disc", t.Disc.ToString(CultureInfo.InvariantCulture), t.States.GetValueOrDefault("disc"));
+    public EditField Position { get; } = new("track", t.TrackId, "position", "#", t.Position.ToString(CultureInfo.InvariantCulture), t.States.GetValueOrDefault("position"));
     public EditField Title { get; } = new("track", t.TrackId, "title", "Title", t.Title, t.States.GetValueOrDefault("title"));
     public EditField Artist { get; } = new("track", t.TrackId, "artist", "Artist", t.Artist, t.States.GetValueOrDefault("artist"), artists, albumArtist);
     public IEnumerable<EditField> Fields => [Disc, Position, Title, Artist];
@@ -362,7 +363,7 @@ public sealed partial class TidyViewModel(MainViewModel main) : PageViewModel(ma
         UpdateTabs();
     }
 
-    private async Task ApplyAlbums(IReadOnlyList<AlbumSuggestionViewModel> rows)
+    private async Task ApplyAlbums(List<AlbumSuggestionViewModel> rows)
     {
         if (rows.Count == 0) return;
         var moved = 0;

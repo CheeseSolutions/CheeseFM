@@ -63,7 +63,7 @@ public sealed partial class ShareViewModel : ObservableObject
         _applying = false;
         Error = _share.Error;
         var urls = _share.Urls;
-        Address = urls.FirstOrDefault();
+        Address = urls.Count > 0 ? urls[0] : null;
         OtherAddresses = urls.Count > 1 ? "Also reachable at " + string.Join(", ", urls.Skip(1)) : null;
         Pin = _share.Pin;
         var now = DateTimeOffset.UtcNow;

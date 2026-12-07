@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -14,6 +15,7 @@ namespace CheeseFM.UI.Controls;
 /// Drawn as one text layout with per-word colours, so there are no overlapping layers.
 /// Styled like any TextBlock; animates on the frame clock only while <see cref="Live"/>.
 /// </summary>
+[SuppressMessage("Design", "CA1001", Justification = "A control is not disposed: the layout is disposed when it is replaced and when the control leaves the visual tree.")]
 public sealed class KaraokeText : TextBlock
 {
     public static readonly StyledProperty<IReadOnlyList<WordTiming>?> WordsProperty =
@@ -50,6 +52,8 @@ public sealed class KaraokeText : TextBlock
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _layout?.Dispose();
+        _layout = null;
         _attached = false;
         _running = false;
     }

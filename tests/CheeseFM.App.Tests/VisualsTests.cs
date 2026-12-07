@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.App.Visuals;
 
 namespace CheeseFM.App.Tests;
@@ -18,7 +19,7 @@ public class VisualsTests
         var loudest = Array.IndexOf(levels, levels.Max());
         Assert.InRange(loudest, a.BandOf(hz) - 1, a.BandOf(hz) + 1);
         Assert.True(levels[loudest] > 0.6f);
-        Assert.True(levels.Where((_, i) => Math.Abs(i - loudest) > 4).All(l => l < levels[loudest] * 0.5f), $"{hz}: {string.Join(" ", levels.Select(l => l.ToString("0.00")))}");
+        Assert.True(levels.Where((_, i) => Math.Abs(i - loudest) > 4).All(l => l < levels[loudest] * 0.5f), $"{hz}: {string.Join(" ", levels.Select(l => l.ToString("0.00", CultureInfo.InvariantCulture)))}");
 
         // Silence: bars fall, peaks linger a moment, then fall too.
         Array.Clear(buf);

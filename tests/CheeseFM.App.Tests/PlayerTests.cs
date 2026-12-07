@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.App;
 using CheeseFM.Library;
 using CheeseFM.Library.Tests;
@@ -9,7 +10,7 @@ namespace CheeseFM.App.Tests;
 public class PlayerTests
 {
     private static Dictionary<string, string> Tags(string title, int n) =>
-        new() { ["title"] = title, ["artist"] = "X", ["album"] = "Y", ["track"] = n.ToString() };
+        new() { ["title"] = title, ["artist"] = "X", ["album"] = "Y", ["track"] = n.ToString(CultureInfo.InvariantCulture) };
 
     /// <summary>
     /// Plays an album through the real-time null device while the library is being scanned and

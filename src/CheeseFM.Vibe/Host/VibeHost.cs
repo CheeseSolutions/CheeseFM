@@ -147,7 +147,7 @@ public sealed class VibeHost : IAsyncDisposable
                 lock (_gate) owner = _peers.FirstOrDefault(p => p.Data is null && SecretEquals(p.DataToken, hello.Secret));
                 if (owner is null) throw new InvalidDataException("Unknown data token.");
                 owner.Data = wire;
-                _ = Task.Run(() => ServeData(owner, wire));
+                _ = Task.Run(() => ServeData(owner, wire), ct);
                 return;
             }
 

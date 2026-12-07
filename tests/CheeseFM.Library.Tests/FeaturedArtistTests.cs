@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.Library.Edit;
 
 namespace CheeseFM.Library.Tests;
@@ -18,7 +19,7 @@ public sealed class FeaturedArtistTests
         Assert.Equal(expected, Cleanup.WithoutFeatured(artist, title));
 
     private static Dictionary<string, string> Tags(string title, string artist, int n) =>
-        new() { ["title"] = title, ["artist"] = artist, ["album"] = "Slash", ["date"] = "2010", ["track"] = n.ToString() };
+        new() { ["title"] = title, ["artist"] = artist, ["album"] = "Slash", ["date"] = "2010", ["track"] = n.ToString(CultureInfo.InvariantCulture) };
 
     private static List<(string Album, string? Artist)> Albums(TempLibrary lib)
     {
