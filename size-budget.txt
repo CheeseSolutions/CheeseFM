@@ -5,4 +5,4 @@
 linux-x64      60
 win-x64        70
 osx-arm64      60
-android        50   # the APK (both ABIs), measured 42.5 MB
+android        50   # the APK (both ABIs), measured 39.9 MB (CoreCLR, .NET 11; 42.5 MB on Mono, .NET 10)

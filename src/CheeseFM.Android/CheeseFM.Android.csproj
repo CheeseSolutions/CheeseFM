@@ -23,6 +23,11 @@
          TreatWarningsAsErrors (CheeseSolutions.Sdk). -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104</WarningsNotAsErrors>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- CoreCLR's ReadyToRun (on by default in Release) grows the APK from 39.9 to 68 MB and did not start faster on the
+         emulator (1.91 s against 1.84 s cold start, 2026-12-07; Mono AOT on .NET 10 was 1.45 s). docs/android.md. -->
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <!-- adb install works without the IDE's fast deployment. -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>

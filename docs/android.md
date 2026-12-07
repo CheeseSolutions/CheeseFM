@@ -58,8 +58,10 @@ dotnet publish src/CheeseFM.Android -c Release -p:Version=x.y.z ...             
   page alignment for Android 15 devices, and loaded through `AndroidNativeLibrary` items; `LibraryImport` names are the
   same as on the desktop.
 - Debug builds embed the assemblies (`EmbedAssembliesIntoApk`) so `adb install` works without the IDE.
-- Release builds run on CoreCLR (the .NET 11 default; .NET 11 has no Mono for Android, so the Mono AOT settings of
-  the .NET 10 builds are gone) and the trimmer. IL2104 (another assembly has trim warnings) is a warning
+- Release builds run on CoreCLR (the .NET 11 default; .NET 11 has no Mono for Android, so the Mono AOT of the .NET 10
+  builds is gone) and the trimmer, without ReadyToRun: on the emulator (2026-12-07) ReadyToRun made the APK 68 MB
+  instead of 39.9 MB and cold start no faster (1.91 s against 1.84 s; Mono AOT was 1.45 s). Measure again before
+  turning it on (`am start -W`, TotalTime). IL2104 (another assembly has trim warnings) is a warning
   here, not an error: Avalonia's designer support and SQLite's Android bundle raise it. Run the Release APK on the
   emulator (below) before releasing.
 - Emulator: an x86_64 image works; with no GPU, `-gpu swangle_indirect` (SwiftShader crashes).
