@@ -191,7 +191,9 @@ public sealed class SessionTests : IDisposable
     public async Task A_broken_connection_reconnects_and_the_music_goes_on()
     {
         Skip.IfNot(TempLibrary.HaveFfmpeg);
-        var tracks = await Album(_hostLib, "r", 2, 6);
+        // Long enough that neither the host nor the listener runs out of music during the test, however slow the
+        // runner: with 2 × 6 s the album could end inside the watch window (a 14 s run failed on macOS CI).
+        var tracks = await Album(_hostLib, "r", 2, 30);
         var (host, _) = Player(_hostLib);
         var (listener, _) = Player(_listenerLib);
         host.PlayTracks(tracks, 0);
@@ -200,17 +202,26 @@ public sealed class SessionTests : IDisposable
         await service.JoinAsync(Loopback(vibe), "Friend");
         await Until(() => listener.State == PlaybackState.Playing && listener.AudibleItem == host.Current!.Id, 10, "listening");
 
-        bool stopped = false, sawReconnecting = false;
+        bool sawReconnecting = false;
+        string? stopped = null;
         service.Changed += () => { if (service.Reconnecting) sawReconnecting = true; };
+        var dropped = DateTime.UtcNow;
         await vibe.DropConnectionsAsync();
+        // Two seconds by the clock, not by a count of delays: on a starved thread pool each delay runs long.
         var watch = Task.Run(async () =>
         {
-            for (int i = 0; i < 100; i++) { if (listener.State != PlaybackState.Playing) stopped = true; await Task.Delay(20); }
+            while (stopped is null && DateTime.UtcNow - dropped < TimeSpan.FromSeconds(2))
+            {
+                if (listener.State != PlaybackState.Playing)
+                    stopped = $"listener {listener.State} {(DateTime.UtcNow - dropped).TotalSeconds:F2} s after the drop; "
+                        + $"host {host.State} at {host.Current?.Track.Title} {host.Position.TotalSeconds:F2} s";
+                await Task.Delay(20);
+            }
         });
         await Until(() => sawReconnecting, 5, "noticing the break");
         await Until(() => !service.Reconnecting && vibe.Listeners.Count == 1, 10, "reconnecting");
         await watch;
-        Assert.False(stopped, "the music stopped while reconnecting");
+        Assert.True(stopped is null, $"the music stopped while reconnecting: {stopped}");
         Assert.Equal(VibeRole.Listening, service.Role);
         // A fresh clock estimate, then (after the correction cooldown) the usual tolerance.
         var until = DateTime.UtcNow.AddSeconds(5);
