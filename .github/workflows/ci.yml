@@ -52,12 +52,12 @@ jobs:
         if: runner.os == 'Linux'
         run: dotnet format CheeseFM.slnx --verify-no-changes --severity warn
       # The CheeseHub standards (CheeseHub docs/guides/cheese-tool.md); exceptions with reasons in cheese.json.
-      # Warn mode until the migration is done, then --strict.
+      # Strict: a new deviation fails the build (fix it, or record an exception in cheese.json).
       - name: cheese doctor
         if: runner.os == 'Linux'
         run: |
           dotnet tool restore
-          dotnet cheese doctor
+          dotnet cheese doctor --strict
 
       # The ffmpeg command line makes the test fixtures (the app itself uses the bundled libraries).
       - name: ffmpeg CLI for fixtures
