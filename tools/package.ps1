@@ -5,7 +5,7 @@ Builds the Windows release (ported from CheeseGit): a Native AOT publish, packed
   LocalFM-<v>-<rid>-full.nupkg    what the updater downloads
 The Windows counterpart of package.sh; docs/release.md has the whole flow.
 
-  .\package.ps1 -Version <x.y.z> [-Rid win-x64|win-arm64] [-Out <dir>] [-Notes <release-notes.md>] [-Previous <dir>] [-FfmpegPrefix <dir>]
+  .\tools\package.ps1 -Version <x.y.z> [-Rid win-x64|win-arm64] [-Out <dir>] [-Notes <release-notes.md>] [-Previous <dir>] [-FfmpegPrefix <dir>]
 
 Native code first: cheesefm_native and the audio-only FFmpeg go into native\out\<rid>\. -FfmpegPrefix names an
 FFmpeg built by native/ffmpeg/build.sh (in MSYS2 with the MSVC environment; CI caches it), and native/build.sh
@@ -28,7 +28,8 @@ param(
     [string]$FfmpegPrefix = $env:FFMPEG_PREFIX
 )
 $ErrorActionPreference = "Stop"
-Set-Location $PSScriptRoot
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
 
 function Invoke-Checked([scriptblock]$Command, [string]$What) {
     & $Command
@@ -55,7 +56,7 @@ Invoke-Checked { dotnet publish src\CheeseFM.UI -c Release -r $Rid -o $publish -
 Invoke-Checked { dotnet tool restore | Out-Null } "dotnet tool restore"
 
 # The build generates the .ico from Assets/icon.png (CheeseFM.UI.csproj, GenerateAppIcon).
-$icon = Join-Path $PSScriptRoot "src\CheeseFM.UI\obj\CheeseFM.ico"
+$icon = Join-Path $root "src\CheeseFM.UI\obj\CheeseFM.ico"
 $log = Join-Path $Out "vpk.log"
 $notesArgs = @()
 if ($Notes) { $notesArgs = @("--releaseNotes", (Resolve-Path $Notes).Path) }

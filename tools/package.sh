@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the release for this machine's OS (Native AOT does not cross-compile between operating systems;
 # package.ps1 is the Windows side). Ported from CheeseGit; docs/release.md has the whole flow.
-#   ./package.sh <version>        RID=linux-arm64|osx-x64 OUT=dir NOTES=release-notes.md PREVIOUS=dir FFMPEG_PREFIX=dir
+#   tools/package.sh <version>        RID=linux-arm64|osx-x64 OUT=dir NOTES=release-notes.md PREVIOUS=dir FFMPEG_PREFIX=dir
 #
 # Native code first: cheesefm_native and the audio-only FFmpeg it ships with go into native/out/<rid>/.
 # FFMPEG_PREFIX names an FFmpeg built by native/ffmpeg/build.sh (CI caches it); without one, an existing
@@ -19,7 +19,7 @@
 # VPK_SIGN_APP_IDENTITY, VPK_SIGN_INSTALL_IDENTITY, VPK_NOTARY_PROFILE (macOS; the .dmg is notarized with the
 # same profile). The Velopack channel is the RID, so every architecture can share one GitHub release.
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 here=$(pwd)
 version=$1
 [ -n "$version" ] || { echo "usage: package.sh <version>" >&2; exit 2; }

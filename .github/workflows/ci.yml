@@ -51,6 +51,13 @@ jobs:
       - name: Code style
         if: runner.os == 'Linux'
         run: dotnet format CheeseFM.slnx --verify-no-changes --severity warn
+      # The CheeseHub standards (CheeseHub docs/guides/cheese-tool.md); exceptions with reasons in cheese.json.
+      # Warn mode until the migration is done, then --strict.
+      - name: cheese doctor
+        if: runner.os == 'Linux'
+        run: |
+          dotnet tool restore
+          dotnet cheese doctor
 
       # The ffmpeg command line makes the test fixtures (the app itself uses the bundled libraries).
       - name: ffmpeg CLI for fixtures
@@ -92,7 +99,7 @@ jobs:
       # A real publish: AOT and trim warnings only show there.
       - name: AOT publish
         run: dotnet publish src/CheeseFM.UI -c Release -r "$RID" -o "$RUNNER_TEMP/publish" --nologo
-      - run: ./check-size.sh "$RUNNER_TEMP/publish" "$RID"
+      - run: tools/check-size.sh "$RUNNER_TEMP/publish" "$RID"
 
       # The published app on a one-song library, rendered to a PNG by its snapshot mode (no audio device needed).
       # The first run adds the folder and scans it; the second plays the song and takes the screenshot.
@@ -162,7 +169,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/apk-size"
           cp "$RUNNER_TEMP"/apk/*-Signed.apk "$RUNNER_TEMP/apk-size/"
-          ./check-size.sh "$RUNNER_TEMP/apk-size" android
+          tools/check-size.sh "$RUNNER_TEMP/apk-size" android
       - uses: actions/upload-artifact@v7
         with:
           name: apk

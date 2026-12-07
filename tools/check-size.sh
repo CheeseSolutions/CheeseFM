@@ -1,19 +1,19 @@
 #!/bin/sh
 # Compares an AOT publish folder with its budget in size-budget.txt and fails when it is over.
-#   ./check-size.sh <publish-dir> <rid>
+#   tools/check-size.sh <publish-dir> <rid>
 set -e
-cd "$(dirname "$0")"
+budgets="$(dirname "$0")/size-budget.txt"
 dir=$1
 rid=$2
 [ -d "$dir" ] && [ -n "$rid" ] || { echo "usage: check-size.sh <publish-dir> <rid>" >&2; exit 2; }
 # du -k works on GNU, BSD (macOS) and Git Bash alike.
 kb=$(du -sk "$dir" | cut -f1)
 mb=$(LC_ALL=C awk -v k="$kb" 'BEGIN { printf "%.1f", k * 1024 / 1000000 }')
-budget=$(awk -v r="$rid" '$1 == r { print $2 }' size-budget.txt)
+budget=$(awk -v r="$rid" '$1 == r { print $2 }' "$budgets")
 # What the size is made of: the largest files (KB), so a jump points at its cause.
 (cd "$dir" && find . -type f -exec du -k {} + | sort -rn | head -12 | sed 's/^/  /')
 if [ -z "$budget" ]; then
-    echo "$rid: $mb MB (no budget yet; add a line to size-budget.txt)"
+    echo "$rid: $mb MB (no budget yet; add a line to tools/size-budget.txt)"
     exit 0
 fi
 echo "$rid: $mb MB of $budget MB"

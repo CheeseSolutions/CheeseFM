@@ -27,6 +27,9 @@ Code style comes from `.editorconfig`, which CheeseHub manages: change it there,
 errors. `dotnet format` fixes them; the Android project is outside the solution, so format it on its own
 (`dotnet format src/CheeseFM.Android/CheeseFM.Android.csproj --severity warn`, needs the Android workload).
 
+`dotnet tool restore` then `dotnet cheese doctor` checks the repo against the CheeseHub standards (CI runs it too). An
+accepted deviation goes in `cheese.json` with its reason (and a comment at the override in `Directory.Build.props`).
+
 On macOS and Windows (and to use the bundled FFmpeg on Linux), build the native folder first:
 
 ```sh
@@ -35,7 +38,7 @@ native/build.sh <rid> /tmp/ffmpeg           # cheesefm_native + FFmpeg's librari
 ```
 
 ## Package and release
-`./package.sh <version>` (`package.ps1` on Windows) builds every package locally. [release.md](release.md) has the
+`tools/package.sh <version>` (`tools/package.ps1` on Windows) builds every package locally. [release.md](release.md) has the
 whole flow, CI and how to make a release.
 
 ## Environment variables
