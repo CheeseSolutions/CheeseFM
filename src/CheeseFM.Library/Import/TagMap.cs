@@ -60,7 +60,7 @@ public sealed record FileTags
         {
             if (string.IsNullOrWhiteSpace(v)) continue;
             raw.TryAdd(k, v);
-            string nk = NormKey(k);
+            var nk = NormKey(k);
             // lyrics-eng, lyrics-XXX (ID3 USLT with language) → lyrics
             if (nk.StartsWith("lyrics", StringComparison.Ordinal)) nk = "lyrics";
             norm.TryAdd(nk, v.Trim());
@@ -75,7 +75,7 @@ public sealed record FileTags
 
         var (track, trackTotal) = SplitNumber(Get("track", "tracknumber", "trck"));
         var (disc, discTotal) = SplitNumber(Get("disc", "discnumber", "tpos", "disk"));
-        string? artist = Get("artist", "tpe1");
+        var artist = Get("artist", "tpe1");
 
         return new FileTags
         {
@@ -127,7 +127,7 @@ public sealed record FileTags
     public static string NormKey(string key)
     {
         var sb = new StringBuilder(key.Length);
-        foreach (char c in key)
+        foreach (var c in key)
             if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
         // MP4 atoms come through as "©nam" etc. in some builds; FFmpeg maps them, but be lenient.
         return sb.ToString();
@@ -152,13 +152,13 @@ public sealed record FileTags
     {
         if (v is null) return null;
         v = v.Trim();
-        int end = 0;
+        var end = 0;
         while (end < v.Length && char.IsDigit(v[end])) end++;
-        return end > 0 && int.TryParse(v.AsSpan(0, end), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : null;
+        return end > 0 && int.TryParse(v.AsSpan(0, end), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
     }
 
     private static double? ParseDouble(string? v) =>
-        v is not null && double.TryParse(v.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : null;
+        v is not null && double.TryParse(v.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
 
     private static double? ParseGain(string? v) =>
         v is null ? null : ParseDouble(v.Replace("dB", "", StringComparison.OrdinalIgnoreCase).Trim());

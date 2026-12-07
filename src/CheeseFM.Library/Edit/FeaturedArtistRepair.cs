@@ -16,7 +16,7 @@ public static class FeaturedArtistRepair
     /// <summary>Returns how many songs were re-credited.</summary>
     public static int Run(Tx tx)
     {
-        long now = Sql.Now();
+        var now = Sql.Now();
         // Single-name credits only: a credit built from separate artists (ARTISTS tags, MusicBrainz) is deliberate.
         var rows = tx.Query("""
             SELECT t.id, t.title, t.artist_credit_id, ac.display_name, t.recording_id,
@@ -36,16 +36,16 @@ public static class FeaturedArtistRepair
             .ToList();
         if (rows.Count == 0) return 0;
 
-        int fixedCount = 0;
+        var fixedCount = 0;
         foreach (var album in rows.GroupBy(x => x.Row.Release))
         {
             var first = album.First().Row;
             var leads = album.Select(x => Normalize.Key(x.Lead)).Distinct().ToList();
-            Ulid lead = Importer.ResolveCredit(tx, album.First().Lead!, [], [], now);
+            var lead = Importer.ResolveCredit(tx, album.First().Lead!, [], [], now);
 
             foreach (var (row, l) in album)
             {
-                Ulid credit = Normalize.Key(l) == Normalize.Key(album.First().Lead) ? lead : Importer.ResolveCredit(tx, l!, [], [], now);
+                var credit = Normalize.Key(l) == Normalize.Key(album.First().Lead) ? lead : Importer.ResolveCredit(tx, l!, [], [], now);
                 tx.Exec("UPDATE track SET artist_credit_id = $2, updated_at = $3 WHERE id = $1", row.Track, credit, now);
                 tx.Exec("""
                     UPDATE recording SET artist_credit_id = $3, updated_at = $4 WHERE id = $1 AND artist_credit_id = $2
@@ -56,13 +56,13 @@ public static class FeaturedArtistRepair
 
             // The album took its artist from these songs (no album-artist tag): it is the lead's album, possibly one
             // that another guest's song already started. Only when every song on it agrees, and nothing is curated.
-            bool albumFromSongs = first.ReleaseCredit == first.Credit && leads.Count == 1
+            var albumFromSongs = first.ReleaseCredit == first.Credit && leads.Count == 1
                 && tx.Long("SELECT COUNT(*) FROM track t JOIN medium m ON m.id = t.medium_id WHERE m.release_id = $1", first.Release) == album.Count()
                 && tx.Long("SELECT COUNT(*) FROM field_provenance WHERE entity_type IN ('release','release_group') AND entity_id IN ($1,$2)", first.Release, first.Group) == 0
                 && tx.Long("SELECT COUNT(*) FROM external_id WHERE entity_type = 'release' AND entity_id = $1 AND provider = 'musicbrainz'", first.Release) == 0;
             if (!albumFromSongs) continue;
 
-            string? year = Year(first.Date);
+            var year = Year(first.Date);
             var into = tx.Query("""
                     SELECT id, date FROM release WHERE title_key = $1 AND artist_credit_id = $2 AND id <> $3 ORDER BY created_at
                     """, r => (Id: r.Id(0), Date: r.Str(1)), first.AlbumKey, lead, first.Release)

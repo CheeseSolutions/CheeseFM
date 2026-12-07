@@ -29,7 +29,7 @@ public sealed class BarChart : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        int i = IndexAt(e.GetPosition(this).X);
+        var i = IndexAt(e.GetPosition(this).X);
         if (i != _hover) { _hover = i; InvalidateVisual(); }
     }
 
@@ -42,7 +42,7 @@ public sealed class BarChart : Control
     private int IndexAt(double x)
     {
         if (Data is not { Values.Count: > 0 } d || Bounds.Width <= 0) return -1;
-        int i = (int)(x / (Bounds.Width / d.Values.Count));
+        var i = (int)(x / (Bounds.Width / d.Values.Count));
         return i >= 0 && i < d.Values.Count ? i : -1;
     }
 
@@ -54,17 +54,17 @@ public sealed class BarChart : Control
         var bar = BarBrush ?? Brushes.HotPink;
         var label = LabelBrush ?? Brushes.Gray;
         double w = Bounds.Width, h = Bounds.Height - LabelHeight, top = TipHeight;
-        double max = Math.Max(d.Values.Max(), 1e-9);
-        double slot = w / d.Values.Count;
+        var max = Math.Max(d.Values.Max(), 1e-9);
+        var slot = w / d.Values.Count;
         double gap = Math.Min(slot * 0.25, 6), barW = Math.Max(1, slot - gap);
         var typeface = new Typeface(FontFamily.Default);
-        double labelEnd = double.NegativeInfinity; // labels that would touch the previous one are skipped (narrow charts)
+        var labelEnd = double.NegativeInfinity; // labels that would touch the previous one are skipped (narrow charts)
 
-        for (int i = 0; i < d.Values.Count; i++)
+        for (var i = 0; i < d.Values.Count; i++)
         {
-            double v = d.Values[i];
-            double bh = v <= 0 ? 0 : Math.Max(2, (h - top) * v / max);
-            double x = i * slot + gap / 2;
+            var v = d.Values[i];
+            var bh = v <= 0 ? 0 : Math.Max(2, (h - top) * v / max);
+            var x = i * slot + gap / 2;
             var rect = new Rect(x, h - bh, barW, bh);
             if (bh > 0)
                 ctx.DrawRectangle(bar, null, new RoundedRect(rect, Math.Min(3, barW / 2), Math.Min(3, barW / 2), 0, 0));
@@ -72,7 +72,7 @@ public sealed class BarChart : Control
             if (i < d.Labels.Count && d.Labels[i] is { Length: > 0 } text)
             {
                 var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 11, label);
-                double lx = Math.Clamp(x + barW / 2 - ft.Width / 2, 0, Math.Max(0, w - ft.Width));
+                var lx = Math.Clamp(x + barW / 2 - ft.Width / 2, 0, Math.Max(0, w - ft.Width));
                 if (lx >= labelEnd + 8)
                 {
                     ctx.DrawText(ft, new Point(lx, h + 3));
@@ -85,8 +85,8 @@ public sealed class BarChart : Control
         if (_hover >= 0 && _hover < d.Tips.Count && d.Tips[_hover] is { Length: > 0 } tip)
         {
             var ft = new FormattedText(tip, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, Brushes.White);
-            double cx = _hover * slot + slot / 2;
-            double tx = Math.Clamp(cx - ft.Width / 2 - 8, 0, Math.Max(0, w - ft.Width - 16));
+            var cx = _hover * slot + slot / 2;
+            var tx = Math.Clamp(cx - ft.Width / 2 - 8, 0, Math.Max(0, w - ft.Width - 16));
             ctx.DrawRectangle(new SolidColorBrush(Color.Parse("#2C2C34")), null, new RoundedRect(new Rect(tx, 0, ft.Width + 16, TipHeight - 3), 5));
             ctx.DrawText(ft, new Point(tx + 8, (TipHeight - 3 - ft.Height) / 2));
         }

@@ -77,9 +77,9 @@ public sealed class LanDiscovery : IDisposable
             while (!_cts.IsCancellationRequested)
             {
                 var r = await udp.ReceiveAsync(_cts.Token).ConfigureAwait(false);
-                string text = Encoding.UTF8.GetString(r.Buffer);
+                var text = Encoding.UTF8.GetString(r.Buffer);
                 if (!text.StartsWith("LFMVIBE1 ", StringComparison.Ordinal) || !Invite.TryDecode(text[9..], out var invite)) continue;
-                string key = Convert.ToHexString(invite.Fingerprint);
+                var key = Convert.ToHexString(invite.Fingerprint);
                 bool isNew;
                 lock (_gate)
                 {

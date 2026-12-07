@@ -22,7 +22,7 @@ public static class Fixtures
             UseShellExecute = false,
         };
         using var p = Process.Start(psi)!;
-        string err = p.StandardError.ReadToEnd();
+        var err = p.StandardError.ReadToEnd();
         p.WaitForExit();
         if (p.ExitCode != 0) throw new InvalidOperationException($"ffmpeg {args} failed: {err}");
     }
@@ -33,13 +33,13 @@ public static class Fixtures
         Directory.CreateDirectory(Dir);
         var files = new string[seconds.Length];
         long start = 0;
-        for (int i = 0; i < seconds.Length; i++)
+        for (var i = 0; i < seconds.Length; i++)
         {
-            long len = (long)(seconds[i] * rate);
+            var len = (long)(seconds[i] * rate);
             files[i] = Path.Combine(Dir, $"{name}-{i}.{ext}");
             if (!File.Exists(files[i]))
             {
-                string codec = ext == "mp3" ? "-c:a libmp3lame -b:a 192k" : "";
+                var codec = ext == "mp3" ? "-c:a libmp3lame -b:a 192k" : "";
                 Run($"-f lavfi -i \"sine=frequency=440:sample_rate={rate}:duration=60\" -ac 2 " +
                     $"-af \"atrim=start_sample={start}:end_sample={start + len},asetpts=N/SR/TB\" {codec} \"{files[i]}\"");
             }
@@ -52,7 +52,7 @@ public static class Fixtures
     public static string Sine(string name, int frequency, int rate, double seconds)
     {
         Directory.CreateDirectory(Dir);
-        string file = Path.Combine(Dir, $"{name}.flac");
+        var file = Path.Combine(Dir, $"{name}.flac");
         if (!File.Exists(file))
             Run($"-f lavfi -i \"sine=frequency={frequency}:sample_rate={rate}:duration={seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}\" -ac 2 \"{file}\"");
         return file;

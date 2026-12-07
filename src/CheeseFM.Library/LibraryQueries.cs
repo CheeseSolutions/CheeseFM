@@ -78,7 +78,7 @@ public sealed class LibraryQueries(Database db, ImageStore images)
     public List<AlbumSummary> Albums(string? search = null, Ulid? artistId = null, Ulid? releaseId = null, Ulid? copiesOf = null)
     {
         using var c = db.Open();
-        string where = "WHERE EXISTS (SELECT 1 FROM medium m JOIN track t ON t.medium_id = m.id JOIN audio_file f ON f.track_id = t.id WHERE m.release_id = rel.id AND f.missing = 0)";
+        var where = "WHERE EXISTS (SELECT 1 FROM medium m JOIN track t ON t.medium_id = m.id JOIN audio_file f ON f.track_id = t.id WHERE m.release_id = rel.id AND f.missing = 0)";
         var args = new List<object?>();
         if (releaseId is { } rid)
         {
@@ -88,7 +88,7 @@ public sealed class LibraryQueries(Database db, ImageStore images)
         if (copiesOf is { } cid)
         {
             args.Add(cid);
-            int n = args.Count;
+            var n = args.Count;
             where += $"""
                  AND rel.id <> ${n} AND EXISTS (SELECT 1 FROM release o WHERE o.id = ${n} AND (o.release_group_id = rel.release_group_id
                      OR (o.title_key = rel.title_key AND COALESCE(o.artist_credit_id, '') = COALESCE(rel.artist_credit_id, ''))))
@@ -127,7 +127,7 @@ public sealed class LibraryQueries(Database db, ImageStore images)
     public List<ArtistSummary> Artists(string? search = null)
     {
         using var c = db.Open();
-        string filter = string.IsNullOrWhiteSpace(search) ? "" : "AND a.name LIKE $1";
+        var filter = string.IsNullOrWhiteSpace(search) ? "" : "AND a.name LIKE $1";
         return c.Query($"""
             SELECT a.id, a.name, a.sort_name,
                    (SELECT COUNT(DISTINCT rel.id) FROM artist_credit_name n JOIN release rel ON rel.artist_credit_id = n.credit_id WHERE n.artist_id = a.id),
@@ -157,7 +157,7 @@ public sealed class LibraryQueries(Database db, ImageStore images)
     public List<TrackInfo> Tracks(string? search = null, int limit = 5000)
     {
         using var c = db.Open();
-        string where = string.IsNullOrWhiteSpace(search) ? "" : "WHERE t.title LIKE $2 OR tac.display_name LIKE $2 OR rel.title LIKE $2";
+        var where = string.IsNullOrWhiteSpace(search) ? "" : "WHERE t.title LIKE $2 OR tac.display_name LIKE $2 OR rel.title LIKE $2";
         return c.Query($"""
             {TrackSelect} {where}
             ORDER BY COALESCE(rac.display_name, tac.display_name) COLLATE NOCASE, rel.date, rel.title COLLATE NOCASE, m.position, t.position
@@ -173,7 +173,7 @@ public sealed class LibraryQueries(Database db, ImageStore images)
         var found = new Dictionary<Ulid, TrackInfo>();
         foreach (var chunk in recordingIds.Distinct().Chunk(500))
         {
-            string inList = string.Join(",", chunk.Select((_, i) => "$" + (i + 1)));
+            var inList = string.Join(",", chunk.Select((_, i) => "$" + (i + 1)));
             foreach (var t in c.Query($"{TrackSelect} WHERE t.recording_id IN ({inList})", MapTrack, [.. chunk.Cast<object?>()]))
                 found.TryAdd(t.RecordingId, t);
         }

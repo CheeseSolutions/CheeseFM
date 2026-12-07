@@ -20,7 +20,12 @@ dotnet test                                 # needs the ffmpeg CLI for fixtures
 dotnet test --project tests/CheeseFM.Vibe.Tests --filter-method "*reconnects*"   # one suite, some tests
 dotnet run --project src/CheeseFM.UI        # or: -- --add-folder ~/Music
 dotnet publish src/CheeseFM.UI -r linux-x64 -c Release   # Native AOT
+dotnet format CheeseFM.slnx --severity warn  # fix code style (CI checks it with --verify-no-changes)
 ```
+
+Code style comes from `.editorconfig`, which CheeseHub manages: change it there, not here. Style breaks are build
+errors. `dotnet format` fixes them; the Android project is outside the solution, so format it on its own
+(`dotnet format src/CheeseFM.Android/CheeseFM.Android.csproj --severity warn`, needs the Android workload).
 
 On macOS and Windows (and to use the bundled FFmpeg on Linux), build the native folder first:
 

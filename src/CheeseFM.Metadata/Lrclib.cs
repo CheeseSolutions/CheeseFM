@@ -25,7 +25,7 @@ public sealed partial class Lrclib(CachedHttp http)
     public async Task<List<Result>> CandidatesAsync(string artist, string title, string? album, TimeSpan? duration, CancellationToken ct = default)
     {
         var found = new List<(Result R, bool Exact)>();
-        string url = $"https://lrclib.net/api/get?artist_name={Uri.EscapeDataString(artist)}&track_name={Uri.EscapeDataString(title)}";
+        var url = $"https://lrclib.net/api/get?artist_name={Uri.EscapeDataString(artist)}&track_name={Uri.EscapeDataString(title)}";
         if (!string.IsNullOrWhiteSpace(album)) url += $"&album_name={Uri.EscapeDataString(album)}";
         if (duration is { } d) url += $"&duration={(int)Math.Round(d.TotalSeconds)}";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(60), ct: ct).ConfigureAwait(false);
@@ -35,12 +35,13 @@ public sealed partial class Lrclib(CachedHttp http)
             found.Add((Parse(doc.RootElement), true));
         }
 
-        string search = $"https://lrclib.net/api/search?artist_name={Uri.EscapeDataString(artist)}&track_name={Uri.EscapeDataString(title)}";
+        var search = $"https://lrclib.net/api/search?artist_name={Uri.EscapeDataString(artist)}&track_name={Uri.EscapeDataString(title)}";
         var sres = await http.GetAsync(Provider, search, TimeSpan.FromDays(30), ct: ct).ConfigureAwait(false);
         if (sres.Ok)
         {
             using var sdoc = JsonDocument.Parse(sres.Body);
             if (sdoc.RootElement.ValueKind == JsonValueKind.Array)
+            {
                 foreach (var e in sdoc.RootElement.EnumerateArray())
                 {
                     if (Normalize.Key(e.Str("trackName")) != Normalize.Key(title)) continue;
@@ -48,6 +49,7 @@ public sealed partial class Lrclib(CachedHttp http)
                     var r = Parse(e);
                     if (!found.Any(f => f.R.Id == r.Id && r.Id != 0)) found.Add((r, false));
                 }
+            }
         }
         return Rank(found);
     }
@@ -59,8 +61,11 @@ public sealed partial class Lrclib(CachedHttp http)
         {
             double agreement = 0;
             if (timings[i] is { } mine)
-                for (int j = 0; j < found.Count; j++)
+            {
+                for (var j = 0; j < found.Count; j++)
                     if (j != i && timings[j] is { } other) agreement += TimingAgreement(mine, other);
+            }
+
             return (f.R, f.Exact, Agreement: agreement, Index: i);
         });
         return scored
@@ -92,8 +97,8 @@ public sealed partial class Lrclib(CachedHttp http)
 
     private static Result Parse(JsonElement e)
     {
-        string? synced = e.Str("syncedLyrics");
-        string? plain = e.Str("plainLyrics");
+        var synced = e.Str("syncedLyrics");
+        var plain = e.Str("plainLyrics");
         var format = synced is not null && WordTag().IsMatch(synced) ? LyricsFormat.EnhancedLrc : LyricsFormat.Lrc;
         return new Result(
             synced is null ? null : new LyricsData(Provider, format, synced),
@@ -164,20 +169,20 @@ public static partial class Lrc
             sb.Append(piece);
         }
         Append(text[..tags[0].Index]);
-        for (int i = 0; i < tags.Count; i++)
+        for (var i = 0; i < tags.Count; i++)
         {
-            int from = tags[i].Index + tags[i].Length;
-            int to = i + 1 < tags.Count ? tags[i + 1].Index : text.Length;
-            string piece = text[from..to];
+            var from = tags[i].Index + tags[i].Length;
+            var to = i + 1 < tags.Count ? tags[i + 1].Index : text.Length;
+            var piece = text[from..to];
             if (piece.Trim().Length == 0) { Append(piece); continue; }
             Append(piece);
-            string tidy = Spaces().Replace(piece, " ");
-            int end = sb.Length - (tidy.Length - tidy.TrimEnd().Length);
-            int length = tidy.Trim().Length;
+            var tidy = Spaces().Replace(piece, " ");
+            var end = sb.Length - (tidy.Length - tidy.TrimEnd().Length);
+            var length = tidy.Trim().Length;
             TimeSpan? until = i + 1 < tags.Count ? Time(tags[i + 1]) - shift : null;
             words.Add(new LyricWord(Time(tags[i]) - shift, until, end - length, length));
         }
-        int lead = sb.Length - sb.ToString().TrimStart().Length;
+        var lead = sb.Length - sb.ToString().TrimStart().Length;
         var result = sb.ToString().Trim();
         return (result, words.Select(w => w with { CharStart = w.CharStart - lead })
             .Where(w => w.CharStart >= 0 && w.CharStart + w.CharLength <= result.Length).ToList());
@@ -185,8 +190,8 @@ public static partial class Lrc
 
     private static TimeSpan Time(Match m)
     {
-        int min = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
-        double sec = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+        var min = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+        var sec = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
         return TimeSpan.FromSeconds(min * 60 + sec);
     }
 

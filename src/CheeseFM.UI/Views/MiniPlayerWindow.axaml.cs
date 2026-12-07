@@ -98,7 +98,7 @@ public partial class MiniPlayerWindow : Window
 
     private void LayOutTop()
     {
-        bool line = _lyrics?.MiniLineShown == true;
+        var line = _lyrics?.MiniLineShown == true;
         Top.ColumnDefinitions[0].Width = line ? GridLength.Auto : GridLength.Star;
         Top.ColumnDefinitions[1].Width = line ? GridLength.Star : new GridLength(0);
         Info.MaxWidth = line ? 140 : double.PositiveInfinity;

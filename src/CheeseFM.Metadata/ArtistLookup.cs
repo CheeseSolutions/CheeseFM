@@ -1,6 +1,6 @@
-using CheeseFM.Core;
 using System.Globalization;
 using System.Text.Json;
+using CheeseFM.Core;
 using CheeseFM.Library.Enrich;
 
 namespace CheeseFM.Metadata;
@@ -30,8 +30,8 @@ public sealed class MusicBrainzArtists(CachedHttp http)
 
     public async Task<List<ArtistCandidate>> SearchAsync(string name, CancellationToken ct = default)
     {
-        string q = $"artist:\"{name.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
-        string url = $"{Base}artist/?query={Uri.EscapeDataString(q)}&fmt=json&limit=10";
+        var q = $"artist:\"{name.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+        var url = $"{Base}artist/?query={Uri.EscapeDataString(q)}&fmt=json&limit=10";
         var res = await http.GetAsync(MusicBrainz.Provider, url, TimeSpan.FromDays(7), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return [];
         using var doc = JsonDocument.Parse(res.Body);
@@ -42,7 +42,7 @@ public sealed class MusicBrainzArtists(CachedHttp http)
 
     public async Task<ArtistProfileData?> GetAsync(string mbid, CancellationToken ct = default)
     {
-        string url = $"{Base}artist/{Uri.EscapeDataString(mbid)}?inc=url-rels+artist-rels+genres&fmt=json";
+        var url = $"{Base}artist/{Uri.EscapeDataString(mbid)}?inc=url-rels+artist-rels+genres&fmt=json";
         var res = await http.GetAsync(MusicBrainz.Provider, url, TimeSpan.FromDays(30), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return null;
         using var doc = JsonDocument.Parse(res.Body);
@@ -88,7 +88,7 @@ public sealed class MusicBrainzArtists(CachedHttp http)
         .Select(g =>
         {
             var all = g.ToList();
-            bool current = all.Any(m => !m.Ended && m.End is null);
+            var current = all.Any(m => !m.Ended && m.End is null);
             var roles = all.SelectMany(m => (m.Roles ?? "").Split(", ", StringSplitOptions.RemoveEmptyEntries)).Distinct().ToList();
             return new ArtistMember(all[0].Name, all[0].Mbid,
                 all.Select(m => m.Begin).Where(b => b is not null).Order(StringComparer.Ordinal).FirstOrDefault(),
@@ -108,19 +108,22 @@ public sealed class Wikimedia(CachedHttp http)
     public async Task<Entity?> EntityAsync(string qid, string lang, CancellationToken ct = default)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(qid, "^Q[0-9]+$")) return null;
-        string url = $"https://www.wikidata.org/wiki/Special:EntityData/{qid}.json";
+        var url = $"https://www.wikidata.org/wiki/Special:EntityData/{qid}.json";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(30), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return null;
         using var doc = JsonDocument.Parse(res.Body);
         var e = doc.RootElement.Obj("entities").EnumerateObject().Select(p => p.Value).FirstOrDefault();
         if (e.ValueKind != JsonValueKind.Object) return null;
-        string? image = e.Obj("claims").Arr("P18").Select(c => c.Obj("mainsnak").Obj("datavalue").Str("value")).FirstOrDefault(v => v is not null);
+        var image = e.Obj("claims").Arr("P18").Select(c => c.Obj("mainsnak").Obj("datavalue").Str("value")).FirstOrDefault(v => v is not null);
         var desc = e.Obj("descriptions");
-        string? description = desc.Obj(lang).Str("value") ?? desc.Obj("en").Str("value");
+        var description = desc.Obj(lang).Str("value") ?? desc.Obj("en").Str("value");
         var sitelinks = new Dictionary<string, string>();
         if (e.Obj("sitelinks") is { ValueKind: JsonValueKind.Object } sl)
+        {
             foreach (var p in sl.EnumerateObject())
                 if (p.Value.Str("title") is { } t) sitelinks[p.Name] = t;
+        }
+
         return new Entity(image, description, sitelinks);
     }
 
@@ -128,7 +131,7 @@ public sealed class Wikimedia(CachedHttp http)
     public async Task<(string Extract, string Url)?> SummaryAsync(string lang, string title, CancellationToken ct = default)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(lang, "^[a-z-]{2,12}$")) return null;
-        string url = $"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{Uri.EscapeDataString(title.Replace(' ', '_'))}";
+        var url = $"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{Uri.EscapeDataString(title.Replace(' ', '_'))}";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(30), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return null;
         using var doc = JsonDocument.Parse(res.Body);
@@ -140,14 +143,14 @@ public sealed class Wikimedia(CachedHttp http)
     /// <summary>A Commons file scaled to a sensible size (the image itself is stored in the image store, not the HTTP cache).</summary>
     public async Task<ImageBytes?> FileAsync(string fileName, CancellationToken ct = default)
     {
-        string url = $"https://commons.wikimedia.org/wiki/Special:FilePath/{Uri.EscapeDataString(fileName.Replace(' ', '_'))}?width=800";
+        var url = $"https://commons.wikimedia.org/wiki/Special:FilePath/{Uri.EscapeDataString(fileName.Replace(' ', '_'))}?width=800";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(30), cache: false, ct: ct, accept: "image/*").ConfigureAwait(false);
         if (!res.Ok || res.Body.Length < 100)
         {
             Log.Info("Artist", $"No photo from Commons for '{fileName}' (HTTP {res.Status})");
             return null;
         }
-        string mime = res.ContentType?.Split(';')[0].Trim() ?? "image/jpeg";
+        var mime = res.ContentType?.Split(';')[0].Trim() ?? "image/jpeg";
         return mime.StartsWith("image/", StringComparison.Ordinal) && mime != "image/svg+xml" ? new ImageBytes(res.Body, mime, Provider) : null;
     }
 }

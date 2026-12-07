@@ -117,7 +117,7 @@ public sealed class PlaybackEngine : IDisposable
         {
             var a = _active;
             if (a?.Source is null) return TimeSpan.Zero;
-            long frames = a.StartFrame + Math.Max(0, _out.SmoothReadIndex - a.WriteIndex);
+            var frames = a.StartFrame + Math.Max(0, _out.SmoothReadIndex - a.WriteIndex);
             var pos = TimeSpan.FromSeconds((double)frames / SampleRate);
             return a.Source.Duration is { } d && pos > d ? d : pos;
         }
@@ -209,7 +209,7 @@ public sealed class PlaybackEngine : IDisposable
         _stats = _out.ReadStats();
         while (_running)
         {
-            long start = Stopwatch.GetTimestamp();
+            var start = Stopwatch.GetTimestamp();
             try
             {
                 while (_commands.TryDequeue(out var cmd)) cmd();
@@ -231,15 +231,17 @@ public sealed class PlaybackEngine : IDisposable
     /// counters a few times a second, and the log only queues the line.</summary>
     private void CheckHealth(long loopStart)
     {
-        long now = Stopwatch.GetTimestamp();
+        var now = Stopwatch.GetTimestamp();
         // The loop waits 5 ms between rounds; much longer means the thread was not run, or a round took long.
         if (_lastLoopEnd != 0 && _state == PlaybackState.Playing)
         {
-            double idleMs = Stopwatch.GetElapsedTime(_lastLoopEnd, loopStart).TotalMilliseconds;
-            double workMs = Stopwatch.GetElapsedTime(loopStart, now).TotalMilliseconds;
+            var idleMs = Stopwatch.GetElapsedTime(_lastLoopEnd, loopStart).TotalMilliseconds;
+            var workMs = Stopwatch.GetElapsedTime(loopStart, now).TotalMilliseconds;
             if (idleMs > 250 || workMs > 250)
+            {
                 Log.Warn(Area, $"Engine thread late: {(idleMs > 250 ? $"not run for {idleMs:F0} ms" : $"one round took {workMs:F0} ms")}, " +
                                $"{1000.0 * BufferedFrames / SampleRate:F0} ms buffered, {Where()}");
+            }
         }
         if (now < _nextHealthCheck) return;
         _nextHealthCheck = now + Stopwatch.Frequency / 4;
@@ -251,8 +253,11 @@ public sealed class PlaybackEngine : IDisposable
         if (s.Underruns > old.Underruns && _state == PlaybackState.Playing && !_endWritten)
             Log.Warn(Area, $"Underrun: the device found nothing to play ({s.Underruns - old.Underruns}x), {Where()}");
         if (s.LateCallbacks > old.LateCallbacks && _state == PlaybackState.Playing) // silence has no gaps to hear
+        {
             Log.Warn(Area, $"Audio gap: the system ran the audio thread late ({s.LateCallbacks - old.LateCallbacks}x, " +
                            $"up to {s.WorstGapNs / 1e6:F0} ms without sound), {Where()}");
+        }
+
         if (s.Stopped > old.Stopped) Log.Warn(Area, $"The audio device stopped, {Where()}");
         if (s.Rerouted > old.Rerouted) Log.Info(Area, $"Audio moved to another device: {_out.Describe()}");
         if (s.Interruptions > old.Interruptions) Log.Warn(Area, $"The system interrupted audio, {Where()}");
@@ -271,7 +276,7 @@ public sealed class PlaybackEngine : IDisposable
             if (!cur.AtEnd && AwaitingFadePartner(cur)) return;
             if (!cur.AtEnd)
             {
-                int n = Read(cur, _buf, ChunkFrames);
+                var n = Read(cur, _buf, ChunkFrames);
                 if (n > 0) _out.Write(_buf.AsSpan(0, n * 2));
                 if (n < ChunkFrames) cur.AtEnd = true;
             }
@@ -316,7 +321,7 @@ public sealed class PlaybackEngine : IDisposable
     /// Never more than a third of either track (short intros, interludes).</summary>
     private long FadeFrames(Source cur, TrackHandle next, Source? opened)
     {
-        long fade = (long)(Crossfade.TotalSeconds * SampleRate);
+        var fade = (long)(Crossfade.TotalSeconds * SampleRate);
         if (fade < SampleRate / 10 || next.JoinGapless || cur.DurationFrames <= 0) return 0;
         fade = Math.Min(fade, cur.DurationFrames / 3);
         if (opened?.DurationFrames > 0) fade = Math.Min(fade, opened.DurationFrames / 3);
@@ -328,7 +333,7 @@ public sealed class PlaybackEngine : IDisposable
     private bool AwaitingFadePartner(Source cur)
     {
         if (_nextRequest is not { } req || !ReferenceEquals(_nextFor, cur.Track)) return false;
-        long fade = FadeFrames(cur, req, null);
+        var fade = FadeFrames(cur, req, null);
         if (fade == 0 || cur.DurationFrames - cur.Pos > fade) return false;
         return BufferedFrames > SampleRate / 4;
     }
@@ -337,9 +342,9 @@ public sealed class PlaybackEngine : IDisposable
     private bool TryStartFade(Source cur)
     {
         if (_next is not { } nx || !ReferenceEquals(_nextFor, cur.Track)) return false;
-        long fade = FadeFrames(cur, nx.Track, nx);
+        var fade = FadeFrames(cur, nx.Track, nx);
         if (fade == 0) return false;
-        long remaining = cur.DurationFrames - cur.Pos;
+        var remaining = cur.DurationFrames - cur.Pos;
         if (remaining > fade || remaining < ChunkFrames) return false;
 
         _next = null;
@@ -353,17 +358,17 @@ public sealed class PlaybackEngine : IDisposable
 
     private void MixFade(Source cur, Source inc)
     {
-        int want = (int)Math.Clamp(_fadeLen - _fadePos, 1, ChunkFrames);
-        int n1 = cur.AtEnd ? 0 : Read(cur, _buf, want);
+        var want = (int)Math.Clamp(_fadeLen - _fadePos, 1, ChunkFrames);
+        var n1 = cur.AtEnd ? 0 : Read(cur, _buf, want);
         if (n1 < want) cur.AtEnd = true;
-        int n2 = inc.AtEnd ? 0 : Read(inc, _buf2, want);
+        var n2 = inc.AtEnd ? 0 : Read(inc, _buf2, want);
         if (n2 < want) inc.AtEnd = true;
-        int n = Math.Max(n1, n2);
+        var n = Math.Max(n1, n2);
         if (n1 < n) _buf.AsSpan(n1 * 2, (n - n1) * 2).Clear();
         if (n2 < n) _buf2.AsSpan(n2 * 2, (n - n2) * 2).Clear();
-        for (int i = 0; i < n; i++)
+        for (var i = 0; i < n; i++)
         {
-            double t = Math.Clamp((_fadePos + i + 0.5) / _fadeLen, 0, 1);
+            var t = Math.Clamp((_fadePos + i + 0.5) / _fadeLen, 0, 1);
             float gOut = (float)Math.Cos(t * Math.PI / 2), gIn = (float)Math.Sin(t * Math.PI / 2);
             _buf[2 * i] = _buf[2 * i] * gOut + _buf2[2 * i] * gIn;
             _buf[2 * i + 1] = _buf[2 * i + 1] * gOut + _buf2[2 * i + 1] * gIn;
@@ -383,7 +388,7 @@ public sealed class PlaybackEngine : IDisposable
     private void Process(Span<float> samples, float gain)
     {
         if (gain != 1f)
-            for (int i = 0; i < samples.Length; i++) samples[i] *= gain;
+            for (var i = 0; i < samples.Length; i++) samples[i] *= gain;
         foreach (var p in _processors) p.Process(samples, SampleRate);
     }
 
@@ -391,7 +396,7 @@ public sealed class PlaybackEngine : IDisposable
     private void Advance()
     {
         if (_pending.Count == 0) return;
-        long read = _out.ReadIndex;
+        var read = _out.ReadIndex;
         while (_pending.Count > 0 && _pending[0].WriteIndex <= read)
         {
             var seg = _pending[0];
@@ -416,18 +421,18 @@ public sealed class PlaybackEngine : IDisposable
 
     private void DoPlay(TrackHandle track, Func<TimeSpan> startAt, bool moving)
     {
-        int gen = ++_playGen;
+        var gen = ++_playGen;
         _anchor = track;
         _nextFor = null;
         CancelNext();
-        int rate = SampleRate;
+        var rate = SampleRate;
         Task.Run(() =>
         {
             Decoder? dec = null;
             try
             {
                 dec = track.OpenDecoder(rate);
-                long frame = (long)(startAt().TotalSeconds * rate);
+                var frame = (long)(startAt().TotalSeconds * rate);
                 if (frame > 0) dec.Seek(frame); // for a moving target this fetches the bytes; it is settled later
                 var opened = dec;
                 Post(() => OnPlayOpened(gen, track, opened, Math.Max(0, frame), moving ? startAt : null));
@@ -462,9 +467,9 @@ public sealed class PlaybackEngine : IDisposable
     /// seeking (a remote file can take a while; the bytes are there the second time). Returns the frame.</summary>
     private long Settle(Source src, long frame, Func<TimeSpan> target)
     {
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
-            long want = ClampFrame(src, target());
+            var want = ClampFrame(src, target());
             if (Math.Abs(want - frame) < SampleRate / 200) break; // within 5 ms
             frame = want;
             src.AtEnd = !src.Decoder.Seek(frame);
@@ -475,7 +480,7 @@ public sealed class PlaybackEngine : IDisposable
 
     private long ClampFrame(Source src, TimeSpan t)
     {
-        long frame = Math.Max(0, (long)(t.TotalSeconds * SampleRate));
+        var frame = Math.Max(0, (long)(t.TotalSeconds * SampleRate));
         return src.Duration is { } d ? Math.Min(frame, (long)(d.TotalSeconds * SampleRate)) : frame;
     }
 
@@ -484,7 +489,7 @@ public sealed class PlaybackEngine : IDisposable
     /// empty in between (that would delay the audio by a whole device period and put the position off by as much).</summary>
     private void Jump(Source src, long frame)
     {
-        int n = src.AtEnd ? 0 : Read(src, _buf, ChunkFrames);
+        var n = src.AtEnd ? 0 : Read(src, _buf, ChunkFrames);
         if (n < ChunkFrames) src.AtEnd = true;
         _out.Flush();
         _pending.Clear();
@@ -501,7 +506,7 @@ public sealed class PlaybackEngine : IDisposable
             && ReferenceEquals(_anchor, anchorSrc.Track))
         {
             if (next is not null && lead.Track == next) return; // same decision, keep the splice
-            int idx = _pending.FindIndex(s => ReferenceEquals(s.Source, lead));
+            var idx = _pending.FindIndex(s => ReferenceEquals(s.Source, lead));
             if (idx < 0 || !_out.Truncate(_pending[idx].WriteIndex))
             {
                 Log.Debug(Area, "Next changed too late to undo the splice");
@@ -522,7 +527,7 @@ public sealed class PlaybackEngine : IDisposable
         else if (_current is null && anchorSrc is not null && ReferenceEquals(_anchor, anchorSrc.Track))
         {
             // Playback was about to end after the anchor; undo the end marker if possible.
-            int idx = _pending.FindIndex(s => s.Source is null);
+            var idx = _pending.FindIndex(s => s.Source is null);
             if (idx >= 0)
             {
                 if (next is null) return;
@@ -539,9 +544,9 @@ public sealed class PlaybackEngine : IDisposable
         CancelNext();
         if (next is null) return;
 
-        int gen = _nextGen;
+        var gen = _nextGen;
         _nextRequest = next;
-        int rate = SampleRate;
+        var rate = SampleRate;
         Task.Run(() =>
         {
             try
@@ -585,7 +590,10 @@ public sealed class PlaybackEngine : IDisposable
         if (_fadeIn is { } fi)
         {
             _fadeIn = null;
-            if (ReferenceEquals(fi, src)) _current = src; // seeking in the track fading in: the old one is done
+            if (ReferenceEquals(fi, src))
+            {
+                _current = src; // seeking in the track fading in: the old one is done
+            }
             else if (fi.Decoder.Seek(0))
             {
                 // Seeking in the outgoing track: the incoming one goes back to being "next".
@@ -608,7 +616,7 @@ public sealed class PlaybackEngine : IDisposable
             _nextFor = src.Track;
             _live.Add(cur);
         }
-        long frame = ClampFrame(src, target());
+        var frame = ClampFrame(src, target());
         src.AtEnd = !src.Decoder.Seek(frame);
         src.Pos = frame;
         frame = Settle(src, frame, target);
@@ -640,8 +648,12 @@ public sealed class PlaybackEngine : IDisposable
         foreach (var s in _live)
         {
             if (ReferenceEquals(s, _current) || ReferenceEquals(s, _next) || ReferenceEquals(s, _fadeIn)
-                || ReferenceEquals(s, _active?.Source)) continue;
-            bool queued = false;
+                || ReferenceEquals(s, _active?.Source))
+            {
+                continue;
+            }
+
+            var queued = false;
             foreach (var p in _pending) if (ReferenceEquals(p.Source, s)) { queued = true; break; }
             if (!queued) (dead ??= new()).Add(s);
         }

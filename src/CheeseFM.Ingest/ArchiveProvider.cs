@@ -24,7 +24,7 @@ public sealed class ArchiveProvider(string previewRoot) : IImportProvider
 
     public bool CanHandle(string input)
     {
-        string p = input.Trim();
+        var p = input.Trim();
         if (p.Length == 0 || p.Contains("://", StringComparison.Ordinal)) return false;
         return Directory.Exists(p) || (File.Exists(p) && (IsZip(p) || Scanner.AudioExtensions.Contains(Path.GetExtension(p))));
     }
@@ -33,7 +33,7 @@ public sealed class ArchiveProvider(string previewRoot) : IImportProvider
 
     public Task<ImportPreview> ResolveAsync(string input, CancellationToken ct = default) => Task.Run(() =>
     {
-        string path = input.Trim();
+        var path = input.Trim();
         string root;
         string title;
         if (Directory.Exists(path)) { root = path; title = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar)); }
@@ -63,7 +63,7 @@ public sealed class ArchiveProvider(string previewRoot) : IImportProvider
     {
         if (!File.Exists(candidate.Input)) throw new ImportException("The file is no longer there.");
         Directory.CreateDirectory(stagingDir);
-        string target = Path.Combine(stagingDir, Path.GetFileName(candidate.Input));
+        var target = Path.Combine(stagingDir, Path.GetFileName(candidate.Input));
         File.Copy(candidate.Input, target, overwrite: true);
         progress.Report(1);
         return new FetchedFile(target, candidate, FindCover(Path.GetDirectoryName(candidate.Input)!));
@@ -72,7 +72,7 @@ public sealed class ArchiveProvider(string previewRoot) : IImportProvider
     /// <summary>A file's tags as a candidate. Untagged files keep their name as the title.</summary>
     internal static ImportCandidate Describe(string path)
     {
-        string fallback = Path.GetFileNameWithoutExtension(path);
+        var fallback = Path.GetFileNameWithoutExtension(path);
         if (!MediaProbe.TryOpen(path, out var probe) || probe is null)
             return new ImportCandidate(ProviderId, path, fallback);
         using (probe)
@@ -94,17 +94,17 @@ public sealed class ArchiveProvider(string previewRoot) : IImportProvider
     /// it ("../" paths) are refused.</summary>
     internal string Extract(string zipPath, CancellationToken ct)
     {
-        string dir = Path.Combine(previewRoot, "preview-" + Ulid.NewUlid());
+        var dir = Path.Combine(previewRoot, "preview-" + Ulid.NewUlid());
         Directory.CreateDirectory(dir);
-        string rootFull = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
+        var rootFull = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
         using var zip = ZipFile.OpenRead(zipPath);
         foreach (var entry in zip.Entries)
         {
             ct.ThrowIfCancellationRequested();
             if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\')) continue;
-            string ext = Path.GetExtension(entry.FullName);
+            var ext = Path.GetExtension(entry.FullName);
             if (!Scanner.AudioExtensions.Contains(ext) && !ImageExtensions.Contains(ext)) continue;
-            string target = Path.GetFullPath(Path.Combine(dir, entry.FullName.Replace('\\', '/')));
+            var target = Path.GetFullPath(Path.Combine(dir, entry.FullName.Replace('\\', '/')));
             if (!target.StartsWith(rootFull, StringComparison.Ordinal))
             {
                 Log.Warn("Import", $"Skipping unsafe zip entry '{entry.FullName}'");

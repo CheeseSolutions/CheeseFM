@@ -103,7 +103,7 @@ public sealed class WebGateway : IAsyncDisposable
 
     private static TcpListener? Bind(int port)
     {
-        for (int p = port; p < port + 8; p++)
+        for (var p = port; p < port + 8; p++)
         {
             try
             {
@@ -176,7 +176,7 @@ public sealed class WebGateway : IAsyncDisposable
                 await WebSocketAsync(stream, req, ct).ConfigureAwait(false);
                 return;
             }
-            bool keep = await RouteAsync(stream, req, ct).ConfigureAwait(false) && req.KeepAlive;
+            var keep = await RouteAsync(stream, req, ct).ConfigureAwait(false) && req.KeepAlive;
             if (!keep) return;
         }
     }
@@ -198,7 +198,7 @@ public sealed class WebGateway : IAsyncDisposable
             await Respond(s, 405, req.KeepAlive, ct).ConfigureAwait(false);
             return true;
         }
-        bool head = req.Method == "HEAD";
+        var head = req.Method == "HEAD";
 
         if (req.Path == "/api/info")
         {
@@ -221,15 +221,15 @@ public sealed class WebGateway : IAsyncDisposable
                 if (_api.Media.Image(req.Path[5..]) is not { } img) { await Respond(s, 404, req.KeepAlive, ct).ConfigureAwait(false); return true; }
                 return await FileAsync(s, req, img, Http.ContentType(img), "private, max-age=86400", ct).ConfigureAwait(false);
             }
-            string id = req.Path[7..];
-            bool wav = id.EndsWith(".wav", StringComparison.Ordinal);
+            var id = req.Path[7..];
+            var wav = id.EndsWith(".wav", StringComparison.Ordinal);
             if (wav) id = id[..^4];
             if (_api.Media.Track(id) is not { } file) { await Respond(s, 404, req.KeepAlive, ct).ConfigureAwait(false); return true; }
             if (wav) return await _wav.ServeAsync(s, req, file, ct).ConfigureAwait(false);
             return await FileAsync(s, req, file.Path, AudioType(file), "private, no-cache", ct).ConfigureAwait(false);
         }
 
-        string path = req.Path == "/" ? "index.html" : req.Path.TrimStart('/');
+        var path = req.Path == "/" ? "index.html" : req.Path.TrimStart('/');
         if (ClientFiles.Get(path) is not { } bytes)
         {
             await Respond(s, 404, req.KeepAlive, ct).ConfigureAwait(false);
@@ -278,7 +278,7 @@ public sealed class WebGateway : IAsyncDisposable
         }
         using (h)
         {
-            long length = RandomAccess.GetLength(h);
+            var length = RandomAccess.GetLength(h);
             var range = Http.Range(req.Header("Range"), length);
             if (range is (-1, -1))
             {
@@ -286,7 +286,7 @@ public sealed class WebGateway : IAsyncDisposable
                 return true;
             }
             long start = range?.Start ?? 0, end = range?.End ?? length - 1;
-            long count = end - start + 1;
+            var count = end - start + 1;
             var headers = new List<(string, string)> { ("Accept-Ranges", "bytes"), ("Cache-Control", cache) };
             if (range is not null) headers.Add(("Content-Range", $"bytes {start}-{end}/{length}"));
             await WriteHeadAsync(s, range is null ? 200 : 206, count, type, req.KeepAlive, ct, [.. headers]).ConfigureAwait(false);
@@ -294,11 +294,11 @@ public sealed class WebGateway : IAsyncDisposable
             var buf = ArrayPool<byte>.Shared.Rent(64 * 1024);
             try
             {
-                long at = start;
+                var at = start;
                 while (at <= end)
                 {
-                    int want = (int)Math.Min(buf.Length, end - at + 1);
-                    int n = await RandomAccess.ReadAsync(h, buf.AsMemory(0, want), at, ct).ConfigureAwait(false);
+                    var want = (int)Math.Min(buf.Length, end - at + 1);
+                    var n = await RandomAccess.ReadAsync(h, buf.AsMemory(0, want), at, ct).ConfigureAwait(false);
                     if (n <= 0) return false; // the file shrank: the promised length can't be kept
                     await s.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
                     at += n;
@@ -374,8 +374,10 @@ public sealed class WebGateway : IAsyncDisposable
         {
             _sockets.TryRemove(ws, out _);
             if (ws.State == WebSocketState.Open)
+            {
                 try { await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); }
                 catch { }
+            }
         }
     }
 
@@ -436,7 +438,7 @@ public sealed class WebGateway : IAsyncDisposable
         {
             while (true)
             {
-                int n = 0;
+                var n = 0;
                 ValueWebSocketReceiveResult r;
                 do
                 {
@@ -454,7 +456,7 @@ public sealed class WebGateway : IAsyncDisposable
 
         public async Task SendAsync(Message m, CancellationToken ct)
         {
-            byte[] json = JsonSerializer.SerializeToUtf8Bytes(m, WireJson.Default.Message);
+            var json = JsonSerializer.SerializeToUtf8Bytes(m, WireJson.Default.Message);
             await _send.WaitAsync(ct).ConfigureAwait(false);
             try { await ws.SendAsync(json, WebSocketMessageType.Text, true, ct).ConfigureAwait(false); }
             finally { _send.Release(); }
@@ -474,17 +476,17 @@ public sealed class WebGateway : IAsyncDisposable
         {
             while (true)
             {
-                int end = _buf.AsSpan(0, _len).IndexOf("\r\n\r\n"u8);
+                var end = _buf.AsSpan(0, _len).IndexOf("\r\n\r\n"u8);
                 if (end >= 0)
                 {
                     var head = _buf[..end];
-                    int rest = _len - end - 4;
+                    var rest = _len - end - 4;
                     Buffer.BlockCopy(_buf, end + 4, _buf, 0, rest);
                     _len = rest;
                     return head;
                 }
                 if (_len == _buf.Length) return null;
-                int n = await s.ReadAsync(_buf.AsMemory(_len), ct).ConfigureAwait(false);
+                var n = await s.ReadAsync(_buf.AsMemory(_len), ct).ConfigureAwait(false);
                 if (n == 0) return null;
                 _len += n;
             }

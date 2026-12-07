@@ -30,7 +30,7 @@ public sealed class SessionTests : IDisposable
 
     private async Task<IReadOnlyList<TrackInfo>> Album(TempLibrary lib, string prefix, int count, double seconds)
     {
-        for (int i = 1; i <= count; i++) lib.MakeTrack($"{prefix}/{i:00}.flac", Tags($"{prefix}{i}", i), seconds);
+        for (var i = 1; i <= count; i++) lib.MakeTrack($"{prefix}/{i:00}.flac", Tags($"{prefix}{i}", i), seconds);
         await lib.ScanAsync();
         return lib.Queries.AlbumTracks(lib.Queries.Albums().Single().ReleaseId);
     }
@@ -138,7 +138,7 @@ public sealed class SessionTests : IDisposable
 
         // Back to our own queue, where we left it; the vibe left no trace in our history or disk.
         Assert.False(listener.IsFollowing);
-        Assert.Equal(ownTracks.Select(t => t.TrackId), listener.Snapshot(out int idx).Select(i => i.Track.TrackId));
+        Assert.Equal(ownTracks.Select(t => t.TrackId), listener.Snapshot(out var idx).Select(i => i.Track.TrackId));
         Assert.Equal(1, idx);
         Assert.Equal(PlaybackState.Stopped, listener.State);
         Assert.InRange((listener.Position - ownPosition).Duration().TotalMilliseconds, 0, 50);
@@ -202,7 +202,7 @@ public sealed class SessionTests : IDisposable
         await service.JoinAsync(Loopback(vibe), "Friend");
         await Until(() => listener.State == PlaybackState.Playing && listener.AudibleItem == host.Current!.Id, 10, "listening");
 
-        bool sawReconnecting = false;
+        var sawReconnecting = false;
         string? stopped = null;
         service.Changed += () => { if (service.Reconnecting) sawReconnecting = true; };
         var dropped = DateTime.UtcNow;
@@ -213,8 +213,11 @@ public sealed class SessionTests : IDisposable
             while (stopped is null && DateTime.UtcNow - dropped < TimeSpan.FromSeconds(2))
             {
                 if (listener.State != PlaybackState.Playing)
+                {
                     stopped = $"listener {listener.State} {(DateTime.UtcNow - dropped).TotalSeconds:F2} s after the drop; "
                         + $"host {host.State} at {host.Current?.Track.Title} {host.Position.TotalSeconds:F2} s";
+                }
+
                 await Task.Delay(20);
             }
         });

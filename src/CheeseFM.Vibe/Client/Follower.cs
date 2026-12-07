@@ -107,7 +107,7 @@ public sealed class Follower : IFollowSource, IRangeSource, IAsyncDisposable
             foreach (var o in window)
             {
                 if (!Ulid.TryParse(o.ItemId, out var id)) continue;
-                string? cover = Cover(o);
+                var cover = Cover(o);
                 if (!_entries.TryGetValue(id, out var e) || e.Offer != o || e.Item.Track.CoverPath != cover)
                 {
                     _cache.Add(o.MediaId, o.Size);
@@ -152,9 +152,10 @@ public sealed class Follower : IFollowSource, IRangeSource, IAsyncDisposable
     private string? Cover(TrackOffer o)
     {
         if (o.CoverId is not { } id || o.CoverSize <= 0 || o.CoverSize > 32 << 20) return null;
-        string path = Path.Combine(_coverDir, id);
+        var path = Path.Combine(_coverDir, id);
         if (File.Exists(path)) return path;
         if (_coversWanted.Add(id))
+        {
             _ = Task.Run(async () =>
             {
                 try
@@ -166,6 +167,8 @@ public sealed class Follower : IFollowSource, IRangeSource, IAsyncDisposable
                 catch (OperationCanceledException) { }
                 finally { lock (_gate) _coversWanted.Remove(id); }
             });
+        }
+
         return null;
     }
 
@@ -205,7 +208,7 @@ public sealed class Follower : IFollowSource, IRangeSource, IAsyncDisposable
     /// <summary>Where the host's speaker is now in the host's current item.</summary>
     private TimeSpan HostHeardNow(Timeline t)
     {
-        long pos = t.PositionUs;
+        var pos = t.PositionUs;
         if (t.Playing) pos += _client.Clock.ToHost(VibeClock.NowUs) - t.HostTimeUs;
         return TimeSpan.FromMilliseconds(pos / 1000.0); // negative: still hearing the end of the previous track
     }
@@ -274,14 +277,17 @@ public sealed class Follower : IFollowSource, IRangeSource, IAsyncDisposable
     /// <summary>One of us is about to cross into the next track: let the engine do it gaplessly.</summary>
     private bool InTransition(List<Entry> entries, Ulid audible, Ulid hostItem, Timeline t)
     {
-        int ia = entries.FindIndex(e => e.Item.Id == audible);
-        int ih = entries.FindIndex(e => e.Item.Id == hostItem);
+        var ia = entries.FindIndex(e => e.Item.Id == audible);
+        var ih = entries.FindIndex(e => e.Item.Id == hostItem);
         if (ia < 0 || ih < 0) return false;
         if (ih == ia + 1 && _player.Duration is { } d) // we are behind: our track is ending
             return d - (_player.Position - _player.OutputLatency) < TransitionGrace;
         if (ia == ih + 1) // we are ahead: we just started the host's next track, or the host's track is ending
+        {
             return _player.Position - _player.OutputLatency < TransitionGrace
                 || (entries[ih].Offer.DurationMs is { } ms && TimeSpan.FromMilliseconds(ms) - HostHeardNow(t) < TransitionGrace);
+        }
+
         return false;
     }
 

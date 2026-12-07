@@ -318,7 +318,7 @@ public sealed class VibeHost : IAsyncDisposable
         {
             while (!ct.IsCancellationRequested)
             {
-                bool poked = await _changed.WaitAsync(Heartbeat, ct).ConfigureAwait(false);
+                var poked = await _changed.WaitAsync(Heartbeat, ct).ConfigureAwait(false);
                 if (poked)
                 {
                     await Task.Delay(Settle, ct).ConfigureAwait(false);
@@ -326,7 +326,7 @@ public sealed class VibeHost : IAsyncDisposable
                 }
                 // Right after a start or seek the position holds still until the device takes the new audio;
                 // a timeline from then would put listeners ahead.
-                for (int i = 0; i < 20 && !_player.PositionIsLive; i++) await Task.Delay(10, ct).ConfigureAwait(false);
+                for (var i = 0; i < 20 && !_player.PositionIsLive; i++) await Task.Delay(10, ct).ConfigureAwait(false);
                 try { await PublishAsync(ct).ConfigureAwait(false); }
                 catch (Exception ex) when (!ct.IsCancellationRequested) { Log.Warn(Area, "Publishing failed", ex); }
             }
@@ -337,8 +337,8 @@ public sealed class VibeHost : IAsyncDisposable
     private async Task PublishAsync(CancellationToken ct)
     {
         var window = BuildWindow();
-        string key = string.Join("|", window.Items.Select(i => i.ItemId + i.MediaId + i.JoinGapless + i.Title + i.Artist));
-        bool windowChanged = key != _windowKey;
+        var key = string.Join("|", window.Items.Select(i => i.ItemId + i.MediaId + i.JoinGapless + i.Title + i.Artist));
+        var windowChanged = key != _windowKey;
         if (windowChanged)
         {
             _windowKey = key;
@@ -367,7 +367,7 @@ public sealed class VibeHost : IAsyncDisposable
         var current = _player.Current;
         // Negative for the first moments of a track: the speaker still plays the end of the previous one.
         var heard = _player.Position - _player.OutputLatency;
-        long now = VibeClock.NowUs;
+        var now = VibeClock.NowUs;
         return new Timeline(current?.Id.ToString(), (long)(heard.TotalMilliseconds * 1000), now,
             _player.State == PlaybackState.Playing, _player.Crossfade.TotalSeconds);
     }
@@ -375,21 +375,21 @@ public sealed class VibeHost : IAsyncDisposable
     /// <summary>The current item and what plays after it, in order (as the engine will play them).</summary>
     internal QueueWindow BuildWindow()
     {
-        var items = _player.Snapshot(out int idx);
+        var items = _player.Snapshot(out var idx);
         var list = new List<QueueItem>();
         if (idx >= 0 && idx < items.Count)
         {
             list.Add(items[idx]);
-            bool wrap = _player.Repeat == RepeatMode.All;
-            for (int k = 1; list.Count < WindowSize && k < items.Count; k++)
+            var wrap = _player.Repeat == RepeatMode.All;
+            for (var k = 1; list.Count < WindowSize && k < items.Count; k++)
             {
-                int j = idx + k;
+                var j = idx + k;
                 if (j >= items.Count) { if (!wrap) break; j %= items.Count; }
                 list.Add(items[j]);
             }
         }
         var offers = new List<TrackOffer>();
-        for (int i = 0; i < list.Count; i++)
+        for (var i = 0; i < list.Count; i++)
         {
             var t = list[i].Track;
             if (Media(t.Path) is not { } m) continue;

@@ -13,7 +13,7 @@ public class ProtocolTests
     {
         var invite = new Invite([IPEndPoint.Parse("192.168.1.20:47811"), IPEndPoint.Parse("100.101.102.103:47811"),
             IPEndPoint.Parse("[2001:db8::1]:47811"), IPEndPoint.Parse("203.0.113.9:51000")], new byte[32].Select((_, i) => (byte)i).ToArray(), new byte[16].Select((_, i) => (byte)(200 + i)).ToArray(), "Péter");
-        string code = invite.Encode();
+        var code = invite.Encode();
         Assert.StartsWith("lfmvibe1-", code);
         Assert.True(code.Length < 200, code);
         Assert.True(Invite.TryDecode("  " + code[..20] + "\n" + code[20..] + " ", out var back)); // pasted with line breaks

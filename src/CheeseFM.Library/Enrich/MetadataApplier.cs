@@ -25,15 +25,15 @@ public sealed class MetadataApplier(ImageStore images)
     public ApplyResult ApplyRelease(Tx tx, Ulid releaseId, ReleaseData d, byte[]? cover, string? coverMime, string? coverSource,
         IReadOnlyDictionary<Ulid, string>? fileTitles = null)
     {
-        string src = d.Provider;
-        long now = Sql.Now();
+        var src = d.Provider;
+        var now = Sql.Now();
 
         // Match first, write after: a release none of our tracks fit is rejected untouched.
         List<LocalTrack> LocalTracks(Ulid release) => LoadLocalTracks(tx, release);
         var local = LocalTracks(releaseId);
         var remote = d.Media.SelectMany(m => m.Tracks.Select(t => (Medium: m, Track: t))).ToList();
         var assigned = MatchTracks(local, remote, fileTitles, d.Credit);
-        int matched = assigned.Count(a => a is not null);
+        var matched = assigned.Count(a => a is not null);
         if (matched == 0 && local.Count > 0)
             return new ApplyResult(0, local.Count, false, false, Applied: false);
 
@@ -65,7 +65,7 @@ public sealed class MetadataApplier(ImageStore images)
 
         // ---- release group: another local edition may already be linked to it; then join that group
         var groupId = tx.Single("SELECT release_group_id FROM release WHERE id = $1", r => r.IdN(0), releaseId)!.Value;
-        bool merged = false;
+        var merged = false;
         if (Importer.ByExternal(tx, "release_group", src, d.Group.Id) is { } existingGroup && existingGroup != groupId)
         {
             tx.Exec("UPDATE release SET release_group_id = $2, updated_at = $3 WHERE id = $1", releaseId, existingGroup, now);
@@ -88,7 +88,9 @@ public sealed class MetadataApplier(ImageStore images)
                 groupId = fresh;
             }
             else
+            {
                 tx.Exec("DELETE FROM external_id WHERE entity_type = 'release_group' AND entity_id = $1 AND provider = $2", groupId, src);
+            }
         }
         SetField(tx, "release_group", groupId, "title", d.Group.Title, src, now);
         SetField(tx, "release_group", groupId, "primary_type", d.Group.PrimaryType?.ToLowerInvariant(), src, now);
@@ -102,7 +104,7 @@ public sealed class MetadataApplier(ImageStore images)
         ReplaceGenres(tx, "release_group", groupId, d.Group.Genres.Count > 0 ? d.Group.Genres : d.Genres, src);
 
         // ---- media and tracks
-        for (int i = 0; i < remote.Count; i++)
+        for (var i = 0; i < remote.Count; i++)
         {
             if (assigned[i] is not { } hit) continue;
             var (m, t) = remote[i];
@@ -124,7 +126,7 @@ public sealed class MetadataApplier(ImageStore images)
         // Tracks may have moved between discs; drop media left empty.
         tx.Exec("DELETE FROM medium WHERE release_id = $1 AND NOT EXISTS (SELECT 1 FROM track t WHERE t.medium_id = medium.id)", releaseId);
 
-        bool coverStored = false;
+        var coverStored = false;
         if (cover is { Length: > 0 })
         {
             var img = images.Store(tx, cover, coverMime ?? "image/jpeg");
@@ -182,7 +184,7 @@ public sealed class MetadataApplier(ImageStore images)
 
         void Pass(Func<LocalTrack, int, bool> fits)
         {
-            for (int i = 0; i < remote.Count; i++)
+            for (var i = 0; i < remote.Count; i++)
             {
                 if (assigned[i] is not null) continue;
                 var hit = local.FirstOrDefault(l => !taken.Contains(l.Id) && fits(l, i));
@@ -201,13 +203,13 @@ public sealed class MetadataApplier(ImageStore images)
 
         // A track with a mangled title (e.g. "Track 07", a video rip) still matches when its length is unmistakable.
         const long Tight = 2000;
-        for (int i = 0; i < remote.Count; i++)
+        for (var i = 0; i < remote.Count; i++)
         {
             if (assigned[i] is not null || Len(remote[i].Track) is not { } rl) continue;
             var near = local.Where(l => !taken.Contains(l.Id) && l.LengthMs is { } ll && Math.Abs(ll - rl) <= Tight).ToList();
             if (near.Count != 1) continue;
-            long ll0 = near[0].LengthMs!.Value;
-            bool ambiguous = remote.Where((r, j) => j != i && assigned[j] is null && Len(r.Track) is { } o && Math.Abs(o - ll0) <= Tight).Any();
+            var ll0 = near[0].LengthMs!.Value;
+            var ambiguous = remote.Where((r, j) => j != i && assigned[j] is null && Len(r.Track) is { } o && Math.Abs(o - ll0) <= Tight).Any();
             if (ambiguous) continue;
             assigned[i] = near[0];
             taken.Add(near[0].Id);
@@ -254,8 +256,10 @@ public sealed class MetadataApplier(ImageStore images)
         foreach (var isrc in rec.Isrcs) Importer.AddExternal(tx, "recording", recordingId, "isrc", isrc);
         ReplaceGenres(tx, "recording", recordingId, rec.Genres, src);
         if (rec.FirstReleaseDate is { } frd)
+        {
             tx.Exec("INSERT OR REPLACE INTO attribute(entity_type, entity_id, key, value, source, updated_at) VALUES ('recording',$1,'first_release_date',$2,$3,$4)",
                 recordingId, frd, src, now);
+        }
     }
 
     /// <summary>Moves everything that points at <paramref name="from"/> to <paramref name="to"/> and deletes it.</summary>
@@ -305,7 +309,7 @@ public sealed class MetadataApplier(ImageStore images)
 
     private static Ulid ResolveCredit(Tx tx, IReadOnlyList<CreditPart> credit, string src, long now)
     {
-        string display = ReleaseData.CreditText(credit);
+        var display = ReleaseData.CreditText(credit);
         var names = credit.Select(c => c.CreditedName).ToList();
         var ids = credit.Select(c => c.Artist.Id).ToList();
         var creditId = Importer.ResolveCredit(tx, display, names.Count > 1 ? names : [],
@@ -313,11 +317,17 @@ public sealed class MetadataApplier(ImageStore images)
         // The credit may have matched an existing one spelled differently ("radiohead"): take the provider's spelling.
         tx.Exec("UPDATE artist_credit SET display_name = $2 WHERE id = $1", creditId, display);
         if (credit.Count > 1)
-            for (int i = 0; i < credit.Count; i++)
+        {
+            for (var i = 0; i < credit.Count; i++)
+            {
                 tx.Exec("UPDATE artist_credit_name SET credited_name = $3, join_phrase = $4 WHERE credit_id = $1 AND position = $2",
                     creditId, i, credit[i].CreditedName, credit[i].JoinPhrase);
+            }
+        }
         else
+        {
             tx.Exec("UPDATE artist_credit_name SET credited_name = $2 WHERE credit_id = $1", creditId, credit[0].CreditedName);
+        }
 
         // Canonical artist data from the provider.
         foreach (var part in credit)
@@ -365,14 +375,14 @@ public sealed class MetadataApplier(ImageStore images)
         if (!Writable.TryGetValue(entityType, out var cols) || !cols.Contains(field))
             throw new ArgumentException($"{entityType}.{field} is not writable");
         if (value is null && !lockIt) return false;
-        bool locked = tx.Long("SELECT locked FROM field_provenance WHERE entity_type = $1 AND entity_id = $2 AND field = $3",
+        var locked = tx.Long("SELECT locked FROM field_provenance WHERE entity_type = $1 AND entity_id = $2 AND field = $3",
             entityType, id, field) != 0;
         if (locked && !lockIt) return false;
 
         object? dbValue = field is "position" or "length_ms" or "track_count"
-            ? (value is null ? null : long.TryParse(value, out long n) ? n : null)
+            ? (value is null ? null : long.TryParse(value, out var n) ? n : null)
             : value;
-        bool hasUpdated = entityType != "medium";
+        var hasUpdated = entityType != "medium";
         tx.Exec($"UPDATE {entityType} SET {field} = $2{(hasUpdated ? ", updated_at = $3" : "")} WHERE id = $1", id, dbValue, now);
         if (field == "title" && entityType is "release" or "release_group")
             tx.Exec($"UPDATE {entityType} SET title_key = $2 WHERE id = $1", id, Normalize.Key(value));

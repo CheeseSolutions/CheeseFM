@@ -31,7 +31,7 @@ public static class WindowChrome
     private static void KeepSizeAcrossMonitors(Window w)
     {
         if (!OperatingSystem.IsWindows()) return;
-        bool dpiChanging = false;
+        var dpiChanging = false;
         Win32Properties.AddWndProcHookCallback(w, (nint _, uint msg, nint wParam, nint _, ref bool handled) =>
         {
             const uint WM_SIZE = 0x0005, WM_EXITSIZEMOVE = 0x0232, WM_DPICHANGED = 0x02E0, WM_GETDPISCALEDSIZE = 0x02E4;
@@ -142,7 +142,7 @@ public static class WindowChrome
 
         void Update()
         {
-            bool on = w.CanResize && w.WindowState == WindowState.Normal;
+            var on = w.CanResize && w.WindowState == WindowState.Normal;
             foreach (var g in grips) g.IsVisible = on;
         }
         w.PropertyChanged += (_, e) =>

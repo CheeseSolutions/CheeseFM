@@ -25,13 +25,13 @@ public static class LibraryLayout
         var name = new StringBuilder();
         if (c.Album is not null && c.TrackNumber is { } n) name.Append(n.ToString("00")).Append(' ');
         name.Append(c.Title);
-        string stem = Sanitize(name.ToString());
+        var stem = Sanitize(name.ToString());
         // The video id keeps re-downloads recognisable, as yt-dlp names its files by default.
         if (c.ProviderId == YtDlpProvider.ProviderId && c.ExternalId is { } id) stem += $" [{Sanitize(id)}]";
 
-        string dir = AlbumDir(root, c);
-        string path = Path.Combine(dir, stem + extension);
-        for (int i = 2; File.Exists(path); i++) path = Path.Combine(dir, $"{stem} ({i}){extension}");
+        var dir = AlbumDir(root, c);
+        var path = Path.Combine(dir, stem + extension);
+        for (var i = 2; File.Exists(path); i++) path = Path.Combine(dir, $"{stem} ({i}){extension}");
         return path;
     }
 
@@ -39,7 +39,7 @@ public static class LibraryLayout
     public static string Sanitize(string name)
     {
         var sb = new StringBuilder(name.Length);
-        foreach (char ch in name.Normalize(NormalizationForm.FormC))
+        foreach (var ch in name.Normalize(NormalizationForm.FormC))
         {
             if (char.IsControl(ch)) continue;
             sb.Append(ch switch
@@ -50,11 +50,11 @@ public static class LibraryLayout
                 _ => ch,
             });
         }
-        string s = sb.ToString().Trim().TrimEnd('.', ' ');
+        var s = sb.ToString().Trim().TrimEnd('.', ' ');
         while (s.Contains("  ", StringComparison.Ordinal)) s = s.Replace("  ", " ", StringComparison.Ordinal);
         if (s.Length > MaxNameLength)
         {
-            int cut = char.IsHighSurrogate(s[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength;
+            var cut = char.IsHighSurrogate(s[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength;
             s = s[..cut].TrimEnd('.', ' ');
         }
         if (s.Length == 0 || s.All(c => c == '.')) return "_";

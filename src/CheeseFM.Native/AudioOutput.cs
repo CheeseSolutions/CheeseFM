@@ -19,7 +19,7 @@ public sealed unsafe class AudioOutput : IDisposable
 
     public static AudioOutput Open(OutputMode mode, int sampleRate = 0, int ringMs = 1000)
     {
-        int r = NativeMethods.OutputOpen((int)mode, sampleRate, ringMs, out nint h);
+        var r = NativeMethods.OutputOpen((int)mode, sampleRate, ringMs, out var h);
         if (r != 0) throw new InvalidOperationException($"Could not open audio output ({mode}), error {r}.");
         return new AudioOutput(h);
     }
@@ -38,10 +38,10 @@ public sealed unsafe class AudioOutput : IDisposable
     {
         get
         {
-            NativeMethods.OutputReadClock(Handle, out _, out long period, out long ageNs);
+            NativeMethods.OutputReadClock(Handle, out _, out var period, out var ageNs);
             if (period <= 0) return TimeSpan.Zero;
-            double periodS = period / (double)SampleRate;
-            double wait = periodS - ageNs / 1e9;
+            var periodS = period / (double)SampleRate;
+            var wait = periodS - ageNs / 1e9;
             // A take due within a few ms (or overdue) will most likely happen before the new audio is written:
             // then the one after it is the one that counts.
             while (wait < 0.015) wait += periodS;
@@ -56,9 +56,9 @@ public sealed unsafe class AudioOutput : IDisposable
     {
         get
         {
-            long idx = NativeMethods.OutputReadClock(Handle, out long adv, out _, out long ageNs);
+            var idx = NativeMethods.OutputReadClock(Handle, out var adv, out _, out var ageNs);
             if (adv <= 0 || ageNs <= 0) return idx;
-            long played = (long)(ageNs * (SampleRate / 1e9));
+            var played = (long)(ageNs * (SampleRate / 1e9));
             return idx - adv + Math.Min(adv, played);
         }
     }
@@ -74,7 +74,7 @@ public sealed unsafe class AudioOutput : IDisposable
     /// <summary>Backend, device name, rates and buffering, in one line.</summary>
     public string Describe()
     {
-        byte* buf = stackalloc byte[512];
+        var buf = stackalloc byte[512];
         buf[0] = 0;
         NativeMethods.OutputDescribe(Handle, buf, 512);
         return System.Text.Encoding.UTF8.GetString(System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpanFromNullTerminated(buf));
@@ -102,7 +102,7 @@ public sealed unsafe class AudioOutput : IDisposable
     /// </summary>
     public long ReadTap(Span<float> interleaved)
     {
-        int frames = Math.Min(interleaved.Length / 2, NativeMethods.TapFrames);
+        var frames = Math.Min(interleaved.Length / 2, NativeMethods.TapFrames);
         fixed (float* p = interleaved) return NativeMethods.OutputTap(Handle, p, frames);
     }
 
@@ -121,7 +121,7 @@ public sealed unsafe class AudioOutput : IDisposable
 
     public void Dispose()
     {
-        nint h = Interlocked.Exchange(ref _h, 0);
+        var h = Interlocked.Exchange(ref _h, 0);
         if (h != 0) NativeMethods.OutputClose(h);
     }
 }

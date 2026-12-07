@@ -61,7 +61,7 @@ public sealed class AlbumFinder(MusicBrainz mb, Database db)
     public async Task<List<AlbumGuess>> FindAsync(IReadOnlyList<SongQuery> songs, IProgress<int>? progress = null, CancellationToken ct = default)
     {
         var perSong = new List<(SongQuery Song, List<RecordingRelease> Releases)>();
-        int done = 0;
+        var done = 0;
         foreach (var song in songs)
         {
             ct.ThrowIfCancellationRequested();
@@ -80,8 +80,8 @@ public sealed class AlbumFinder(MusicBrainz mb, Database db)
     /// </summary>
     public async Task<List<RecordingRelease>> ReleasesOfAsync(SongQuery song, CancellationToken ct = default)
     {
-        string title = Cleanup.CleanTitle(song.Title, song.Artist, remasterNotes: true)?.Text ?? song.Title;
-        string? artist = song.Artist is null ? null : Cleanup.CleanArtist(song.Artist)?.Text ?? song.Artist;
+        var title = Cleanup.CleanTitle(song.Title, song.Artist, remasterNotes: true)?.Text ?? song.Title;
+        var artist = song.Artist is null ? null : Cleanup.CleanArtist(song.Artist)?.Text ?? song.Artist;
         var tries = new List<(string Title, string? Artist)> { (title, artist) };
         // "Slash, Myles Kennedy, The Conspirators" matches no MusicBrainz credit as a phrase; "Slash" does.
         if (Cleanup.LeadArtist(artist) is { } lead) tries.Add((title, lead));
@@ -102,7 +102,7 @@ public sealed class AlbumFinder(MusicBrainz mb, Database db)
         // Only on compilations (or nowhere): the song may have come out as a single that its recording does not list.
         if (!found.Any(r => !IsSecondary(r)) && usedArtist is { Length: > 0 })
         {
-            string key = Cleanup.SongKey(usedTitle);
+            var key = Cleanup.SongKey(usedTitle);
             found.AddRange((await mb.SearchSinglesAsync(usedTitle, usedArtist, ct).ConfigureAwait(false))
                 .Where(r => !IsSecondary(r) && SameArtist(r.Artist, usedArtist))
                 .Where(r => r.Title.Split(" / ").Any(side => Cleanup.SongKey(side) == key)));
@@ -115,7 +115,7 @@ public sealed class AlbumFinder(MusicBrainz mb, Database db)
 
     private static List<RecordingRelease> Matching(List<RecordingHit> hits, string title, long? lengthMs)
     {
-        string key = Cleanup.SongKey(title);
+        var key = Cleanup.SongKey(title);
         return hits
             .Where(h => Cleanup.SongKey(h.Title) == key)
             .Where(h => lengthMs is not { } l || h.LengthMs is not { } hl || Math.Abs(hl - l) <= Slack(Math.Max(hl, l)))
@@ -141,13 +141,15 @@ public sealed class AlbumFinder(MusicBrainz mb, Database db)
     {
         var albums = new Dictionary<string, (List<RecordingRelease> Releases, HashSet<Ulid> Songs)>();
         foreach (var (song, releases) in perSong)
+        {
             foreach (var r in releases)
             {
-                string key = r.GroupId ?? r.Id;
+                var key = r.GroupId ?? r.Id;
                 if (!albums.TryGetValue(key, out var a)) albums[key] = a = ([], []);
                 a.Releases.Add(r);
                 a.Songs.Add(song.TrackId);
             }
+        }
 
         var (localReleases, localGroups) = LocalIds();
         var order = perSong.Select((p, i) => (p.Song.TrackId, i)).ToDictionary(x => x.TrackId, x => x.i);
@@ -162,10 +164,10 @@ public sealed class AlbumFinder(MusicBrainz mb, Database db)
                 .First();
             Ulid? local = localReleases.TryGetValue(edition.Id, out var lr) ? lr
                 : edition.GroupId is not null && localGroups.TryGetValue(edition.GroupId, out var lg) ? lg : null;
-            string? year = a.Releases.Select(r => r.Date).Where(d => d is { Length: >= 4 }).Select(d => d![..4]).Order().FirstOrDefault();
+            var year = a.Releases.Select(r => r.Date).Where(d => d is { Length: >= 4 }).Select(d => d![..4]).Order().FirstOrDefault();
             guesses.Add(new AlbumGuess(edition.Id, edition.GroupId, edition.Title, edition.Artist, year, edition.TrackCount,
                 edition.PrimaryType, IsSecondary(edition), a.Songs.OrderBy(s => order[s]).ToList(), local)
-                { Editions = a.Releases.Select(r => r.Id).Distinct().Count() });
+            { Editions = a.Releases.Select(r => r.Id).Distinct().Count() });
         }
         return guesses
             .OrderByDescending(g => g.Songs.Count)

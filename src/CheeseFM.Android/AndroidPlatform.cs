@@ -36,7 +36,7 @@ public sealed class AndroidPlatform : IAppPlatform
 
     private static void Logcat(LogLevel level, string area, string msg, Exception? ex)
     {
-        string text = $"{area}: {msg}{(ex is null ? "" : " — " + ex)}";
+        var text = $"{area}: {msg}{(ex is null ? "" : " — " + ex)}";
         switch (level)
         {
             case LogLevel.Error: AndroidLog.Error(LogTag, text); break;
@@ -84,8 +84,8 @@ public sealed class AndroidPlatform : IAppPlatform
     /// <summary>"Pixel 7", or the manufacturer and model when the model alone says little.</summary>
     private static string DeviceName()
     {
-        string model = Build.Model ?? "";
-        string maker = Build.Manufacturer ?? "";
+        var model = Build.Model ?? "";
+        var maker = Build.Manufacturer ?? "";
         if (model.Length == 0) return "Phone";
         return maker.Length == 0 || model.StartsWith(maker, StringComparison.OrdinalIgnoreCase) || maker.Equals("google", StringComparison.OrdinalIgnoreCase)
             ? model
@@ -135,7 +135,7 @@ public sealed class AndroidPlatform : IAppPlatform
 
     public void PermissionsChanged()
     {
-        bool granted = HasMusicPermission();
+        var granted = HasMusicPermission();
         // Refused, and Android will not show the prompt again: the button opens the app's settings instead.
         _blocked = !granted && _activity?.TryGetTarget(out var activity) == true
                    && !activity.ShouldShowRequestPermissionRationale(MusicPermission);
@@ -176,7 +176,7 @@ public sealed class AndroidPlatform : IAppPlatform
     private void AddDefaultSourceIfNone()
     {
         if (_host is null || Sources.List(_host.Db).Count > 0) return;
-        string music = MusicFolder;
+        var music = MusicFolder;
         if (!Directory.Exists(music)) return;
         try { Sources.AddFolderAsync(_host.Db, music).GetAwaiter().GetResult(); }
         catch (Exception ex) { Log.Warn("Android", $"Could not add {music}", ex); }
@@ -192,9 +192,9 @@ public sealed class AndroidPlatform : IAppPlatform
         if (item is IStorageFolder) return TreeUriToPath(item.Path);
         if (item is IStorageFile file)
         {
-            string dir = Path.Combine(Context.CacheDir!.AbsolutePath, "picked");
+            var dir = Path.Combine(Context.CacheDir!.AbsolutePath, "picked");
             Directory.CreateDirectory(dir);
-            string target = Path.Combine(dir, Path.GetFileName(file.Name) is { Length: > 0 } n ? n : "picked");
+            var target = Path.Combine(dir, Path.GetFileName(file.Name) is { Length: > 0 } n ? n : "picked");
             await using var input = await file.OpenReadAsync();
             await using var output = File.Create(target);
             await input.CopyToAsync(output);
@@ -209,13 +209,13 @@ public sealed class AndroidPlatform : IAppPlatform
     {
         if (uri.Scheme != "content" || uri.Host != "com.android.externalstorage.documents") return null;
         var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        int tree = Array.IndexOf(segments, "tree");
+        var tree = Array.IndexOf(segments, "tree");
         if (tree < 0 || tree + 1 >= segments.Length) return null;
-        string docId = Uri.UnescapeDataString(segments[tree + 1]);
-        int colon = docId.IndexOf(':');
+        var docId = Uri.UnescapeDataString(segments[tree + 1]);
+        var colon = docId.IndexOf(':');
         if (colon < 0) return null;
         string volume = docId[..colon], rel = docId[(colon + 1)..];
-        string root = volume.Equals("primary", StringComparison.OrdinalIgnoreCase)
+        var root = volume.Equals("primary", StringComparison.OrdinalIgnoreCase)
             ? global::Android.OS.Environment.ExternalStorageDirectory?.AbsolutePath ?? "/storage/emulated/0"
             : "/storage/" + volume;
         return rel.Length == 0 ? root : Path.Combine(root, rel);

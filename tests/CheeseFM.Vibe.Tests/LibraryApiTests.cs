@@ -11,7 +11,7 @@ public sealed class LibraryApiTests
     private static async Task<(TempLibrary Lib, LibraryApi Api)> MakeAsync()
     {
         var lib = new TempLibrary();
-        string png = lib.MakePng();
+        var png = lib.MakePng();
         lib.MakeTrack("blackout/1.mp3", new() { ["title"] = "Blackout", ["artist"] = "Scorpions", ["album"] = "Blackout", ["track"] = "1" }, 0.4, png);
         lib.MakeTrack("blackout/2.mp3", new() { ["title"] = "Can't Live Without You", ["artist"] = "Scorpions", ["album"] = "Blackout", ["track"] = "2" }, 0.5, png);
         lib.MakeTrack("okc/1.flac", new() { ["title"] = "Airbag", ["artist"] = "Radiohead", ["album"] = "OK Computer", ["track"] = "1" }, 0.6);
@@ -99,7 +99,7 @@ public sealed class LibraryApiTests
     public void Library_messages_round_trip()
     {
         Message m = new LibraryRequest(7, LibraryOp.Albums, Search: "x");
-        string json = JsonSerializer.Serialize(m, WireJson.Default.Message);
+        var json = JsonSerializer.Serialize(m, WireJson.Default.Message);
         Assert.Contains("\"t\":\"lib\"", json);
         Assert.Equal(m, JsonSerializer.Deserialize(json, WireJson.Default.Message));
         // What a browser sends: camelCase, extra fields ignored.

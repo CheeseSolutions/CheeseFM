@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.Library.Edit;
 using CheeseFM.Library.Enrich;
 using CheeseFM.Metadata;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -56,8 +56,8 @@ public sealed partial class MatchViewModel : ObservableObject
     [ObservableProperty] private string? _artist;
     [ObservableProperty] private ReleaseCandidate? _selected;
     [ObservableProperty] private AlbumGuessRow? _selectedGuess;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowStatus))] private bool _busy;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowStatus))] private string? _status;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(ShowStatus))] private bool _busy;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(ShowStatus))] private string? _status;
     [ObservableProperty] private bool _fetchCover = true;
     /// <summary>0: by album title, 1: by songs.</summary>
     [ObservableProperty] private int _mode;
@@ -109,7 +109,7 @@ public sealed partial class MatchViewModel : ObservableObject
         Busy = true;
         Status = "Searching MusicBrainz…";
         _host.Metadata.Http.Retrying += OnRetrying;
-        bool none = false;
+        var none = false;
         try
         {
             var q = await Task.Run(() => _host.Metadata.DescribeAlbum(_releaseId));
@@ -154,7 +154,7 @@ public sealed partial class MatchViewModel : ObservableObject
             foreach (var g in AlbumFinder.Rank(guesses).Take(40)) Guesses.Add(new AlbumGuessRow(g, songs.Count));
             SelectedGuess = Guesses.FirstOrDefault();
             OnPropertyChanged(nameof(HasGuesses));
-            int placed = _placements.Sum(p => p.Songs.Count);
+            var placed = _placements.Sum(p => p.Songs.Count);
             SortSummary = _placements.Count >= 2
                 ? "Your songs are on " + string.Join(", ", _placements.Select(p => $"“{p.Title}” ({p.Songs.Count})")) + "."
                 : null;
@@ -188,8 +188,8 @@ public sealed partial class MatchViewModel : ObservableObject
             _shownTitle = LookupTitle = SingleSong ? Cleanup.CleanTitle(songs[0].Title, songs[0].Artist)?.Text ?? songs[0].Title : "";
             return songs;
         }
-        bool artistTyped = !string.IsNullOrWhiteSpace(LookupArtist) && LookupArtist != _shownArtist;
-        bool titleTyped = SingleSong && !string.IsNullOrWhiteSpace(LookupTitle) && LookupTitle != _shownTitle;
+        var artistTyped = !string.IsNullOrWhiteSpace(LookupArtist) && LookupArtist != _shownArtist;
+        var titleTyped = SingleSong && !string.IsNullOrWhiteSpace(LookupTitle) && LookupTitle != _shownTitle;
         return songs.Select(q => q with
         {
             Title = titleTyped ? LookupTitle!.Trim() : q.Title,
@@ -201,7 +201,7 @@ public sealed partial class MatchViewModel : ObservableObject
     private async Task SaveTypedTitleAsync()
     {
         if (_single is not { } track || !SingleSong || string.IsNullOrWhiteSpace(LookupTitle) || LookupTitle == _shownTitle) return;
-        string title = LookupTitle.Trim();
+        var title = LookupTitle.Trim();
         await _host.Db.Writer.Run((c, t) =>
             MetadataEditor.Apply(new Tx(c, t), [new FieldChange("track", track, "title", title)], MetadataEditor.CleanupSource, lockFields: false));
     }
@@ -268,7 +268,7 @@ public sealed partial class MatchViewModel : ObservableObject
         _host.Metadata.Http.Retrying += OnRetrying;
         try
         {
-            bool cover = FetchCover;
+            var cover = FetchCover;
             await SaveTypedTitleAsync();
             var report = await Task.Run(() => _host.Metadata.Organizer.SortAsync(placements, cover));
             Status = report.Problems.Count > 0 ? string.Join(" ", report.Problems) : null;

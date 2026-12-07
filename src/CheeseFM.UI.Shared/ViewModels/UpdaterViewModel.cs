@@ -1,7 +1,7 @@
 using Avalonia.Threading;
+using CheeseFM.UI.Updates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CheeseFM.UI.Updates;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -60,13 +60,13 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     [NotifyPropertyChangedFor(nameof(ShowBanner), nameof(BannerText), nameof(CanRestart))]
     private AvailableUpdate? _available;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(BannerText), nameof(CanAct))] private bool _isDownloading;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(BannerText))] private int _progress;
-    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(CheckNowCommand))] private bool _isChecking;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(BannerText), nameof(CanAct))] private bool _isDownloading;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(BannerText))] private int _progress;
+    [ObservableProperty][NotifyCanExecuteChangedFor(nameof(CheckNowCommand))] private bool _isChecking;
     /// <summary>Downloaded and handed to Velopack, which installs it once CheeseFM quits.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(StatusText))] private bool _readyOnExit;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(StatusText))] private bool _readyOnExit;
     /// <summary>The result of the last manual check (Updates section).</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(StatusText))] private string? _lastCheck;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(StatusText))] private string? _lastCheck;
 
     public bool ShowBanner => Available is not null;
     public bool CanAct => !IsDownloading;
@@ -107,7 +107,10 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
                 Offer(update);
                 LastCheck = $"CheeseFM {update.Version} is available.";
             }
-            else LastCheck = $"CheeseFM {currentVersion} is up to date.";
+            else
+            {
+                LastCheck = $"CheeseFM {currentVersion} is up to date.";
+            }
         }
         catch (Exception e)
         {
@@ -213,7 +216,7 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     // ------------------------------------------------------------------ What's new
 
     /// <summary>The installed version's notes, shown once after an update.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(WhatsNewTitle))] private string? _whatsNew;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(WhatsNewTitle))] private string? _whatsNew;
     [ObservableProperty] private bool _whatsNewOpen;
     public string WhatsNewTitle => $"What's new in {currentVersion}";
 
@@ -221,9 +224,9 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     public void ShowWhatsNewIfUpdated()
     {
         if (host.Get(NotesVersionKey) is not { Length: > 0 } version) return;
-        int order = ReleaseSource.CompareVersions(version, currentVersion);
+        var order = ReleaseSource.CompareVersions(version, currentVersion);
         if (order > 0) return; // still waiting to be installed when CheeseFM quits
-        string? notes = host.Get(NotesKey);
+        var notes = host.Get(NotesKey);
         host.Set(NotesKey, "");
         host.Set(NotesVersionKey, "");
         if (order == 0 && !string.IsNullOrWhiteSpace(notes))
@@ -240,7 +243,8 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     internal string? AppImagePath { get; set; } = DesktopEntry.AppImagePath;
     internal string DataHome { get; set; } = DesktopEntry.DataHome;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanAddToMenu), nameof(MenuText))]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAddToMenu), nameof(MenuText))]
     private DesktopEntryStatus _menuStatus = DesktopEntryStatus.NotApplicable;
 
     public bool CanAddToMenu => MenuStatus is DesktopEntryStatus.Missing or DesktopEntryStatus.Stale;

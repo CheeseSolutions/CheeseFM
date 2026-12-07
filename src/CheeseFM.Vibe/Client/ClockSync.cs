@@ -22,9 +22,9 @@ public sealed class ClockSync
     /// <param name="t2">Ours, when the pong arrived.</param>
     public void Add(long t0, long t1, long t2)
     {
-        long rtt = t2 - t0;
+        var rtt = t2 - t0;
         if (rtt < 0) return;
-        long offset = t1 - (t0 + t2) / 2;
+        var offset = t1 - (t0 + t2) / 2;
         lock (_gate)
         {
             _samples.Enqueue((offset, rtt));

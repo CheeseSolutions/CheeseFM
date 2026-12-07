@@ -51,8 +51,8 @@ public sealed class PlayQueue
     /// so playback is unaffected. Returns whether anything changed.</summary>
     public bool UpdateTracks(IReadOnlyDictionary<Ulid, TrackInfo> fresh)
     {
-        bool any = false;
-        for (int i = 0; i < _items.Count; i++)
+        var any = false;
+        for (var i = 0; i < _items.Count; i++)
         {
             var old = _items[i].Track;
             if (!fresh.TryGetValue(old.TrackId, out var t)) continue;
@@ -93,11 +93,11 @@ public sealed class PlayQueue
     public void InsertNext(IEnumerable<TrackInfo> tracks)
     {
         var added = tracks.Select(QueueItem.For).ToList();
-        int at = CurrentIndex + 1;
+        var at = CurrentIndex + 1;
         _items.InsertRange(at, added);
         if (_originalOrder is not null)
         {
-            int origAt = Current is { } c ? _originalOrder.IndexOf(c.Id) + 1 : 0;
+            var origAt = Current is { } c ? _originalOrder.IndexOf(c.Id) + 1 : 0;
             _originalOrder.InsertRange(origAt, added.Select(a => a.Id));
         }
         if (CurrentIndex < 0 && _items.Count > 0) CurrentIndex = 0;
@@ -118,7 +118,7 @@ public sealed class PlayQueue
 
     public void Remove(Ulid itemId)
     {
-        int idx = _items.FindIndex(i => i.Id == itemId);
+        var idx = _items.FindIndex(i => i.Id == itemId);
         if (idx < 0) return;
         _items.RemoveAt(idx);
         _originalOrder?.Remove(itemId);
@@ -158,8 +158,8 @@ public sealed class PlayQueue
         else
         {
             var order = _originalOrder!.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i);
-            int start = CurrentIndex + 1;
-            var upcoming = _items.Skip(start).OrderBy(i => order.TryGetValue(i.Id, out int o) ? o : int.MaxValue).ToList();
+            var start = CurrentIndex + 1;
+            var upcoming = _items.Skip(start).OrderBy(i => order.TryGetValue(i.Id, out var o) ? o : int.MaxValue).ToList();
             _items.RemoveRange(start, _items.Count - start);
             _items.AddRange(upcoming);
             _originalOrder = null;
@@ -176,9 +176,9 @@ public sealed class PlayQueue
 
     private void ShuffleRange(int start)
     {
-        for (int i = _items.Count - 1; i > start; i--)
+        for (var i = _items.Count - 1; i > start; i--)
         {
-            int j = _random.Next(start, i + 1);
+            var j = _random.Next(start, i + 1);
             (_items[i], _items[j]) = (_items[j], _items[i]);
         }
     }
@@ -190,9 +190,9 @@ public sealed class PlayQueue
     {
         if (Current is null) return null;
         if (Repeat == RepeatMode.One) return Current;
-        for (int step = 1; step <= _items.Count; step++)
+        for (var step = 1; step <= _items.Count; step++)
         {
-            int i = CurrentIndex + step;
+            var i = CurrentIndex + step;
             if (i >= _items.Count)
             {
                 if (Repeat != RepeatMode.All) return null;
@@ -209,7 +209,7 @@ public sealed class PlayQueue
     /// <summary>Makes the item with this id current. Returns false if it is not in the queue.</summary>
     public bool SetCurrent(Ulid itemId)
     {
-        int idx = _items.FindIndex(i => i.Id == itemId);
+        var idx = _items.FindIndex(i => i.Id == itemId);
         if (idx < 0) return false;
         if (idx != CurrentIndex)
         {

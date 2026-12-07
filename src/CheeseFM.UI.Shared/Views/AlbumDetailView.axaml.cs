@@ -58,7 +58,7 @@ public partial class AlbumDetailView : UserControl
                 e.Handled = true;
                 break;
             case Key.Down or Key.Up when fromSearch && move.Results.Count > 0:
-                int i = move.Selected is { } s ? move.Results.IndexOf(s) : -1;
+                var i = move.Selected is { } s ? move.Results.IndexOf(s) : -1;
                 i = Math.Clamp(i + (e.Key == Key.Down ? 1 : -1), 0, move.Results.Count - 1);
                 move.Selected = move.Results[i];
                 MoveResults.ScrollIntoView(i);

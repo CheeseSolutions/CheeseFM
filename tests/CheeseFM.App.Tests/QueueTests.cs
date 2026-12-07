@@ -97,7 +97,7 @@ public class QueueTests
         var a = T("a");
         q.Replace([a, T("b")]);
         var before = q.Items.Select(i => i.Id).ToList();
-        int changes = 0;
+        var changes = 0;
         q.Changed += () => changes++;
 
         var edited = a with { Title = "A (edited)", Path = "/elsewhere/a" };

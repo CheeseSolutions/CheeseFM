@@ -47,9 +47,9 @@ public sealed class CoverImage : Image
 
     private void Load()
     {
-        int gen = ++_generation;
-        string? path = Path;
-        int width = DecodeWidth;
+        var gen = ++_generation;
+        var path = Path;
+        var width = DecodeWidth;
         if (string.IsNullOrEmpty(path)) { Source = null; return; }
 
         var key = (path, width);

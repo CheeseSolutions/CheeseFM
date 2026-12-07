@@ -46,6 +46,11 @@ jobs:
       - uses: ./.github/actions/native
         with:
           rid: ${{ matrix.rid }}
+      # Code style (.editorconfig, managed by CheeseHub). The build enforces it too, but some rules are only checked by
+      # dotnet format. Once, on Linux: the result is the same on every OS. The Android project is checked in its job.
+      - name: Code style
+        if: runner.os == 'Linux'
+        run: dotnet format CheeseFM.slnx --verify-no-changes --severity warn
 
       # The ffmpeg command line makes the test fixtures (the app itself uses the bundled libraries).
       - name: ffmpeg CLI for fixtures
@@ -149,6 +154,8 @@ jobs:
         run: |
           dotnet workload install android
           dotnet build src/CheeseFM.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
+      - name: Code style
+        run: dotnet format src/CheeseFM.Android/CheeseFM.Android.csproj --verify-no-changes --severity warn
       - name: Release APK
         run: dotnet publish src/CheeseFM.Android -c Release -o "$RUNNER_TEMP/apk" -p:AndroidSdkDirectory="$ANDROID_HOME" --nologo
       - name: Size budget

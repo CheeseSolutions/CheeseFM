@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Core;
 using CheeseFM.Ingest;
 using CheeseFM.Library;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -228,14 +228,17 @@ public sealed partial class ImportViewModel : PageViewModel
 
     private static string? OwnershipSummary(IReadOnlyList<ImportCandidate> items)
     {
-        int owned = items.Count(c => c.Owned?.Kind == OwnedKind.Owned);
-        int likely = items.Count(c => c.Owned?.Kind == OwnedKind.Likely);
-        int other = items.Count(c => c.Owned?.Kind == OwnedKind.OtherVersion);
+        var owned = items.Count(c => c.Owned?.Kind == OwnedKind.Owned);
+        var likely = items.Count(c => c.Owned?.Kind == OwnedKind.Likely);
+        var other = items.Count(c => c.Owned?.Kind == OwnedKind.OtherVersion);
         var parts = new List<string>();
         if (owned + likely > 0)
+        {
             parts.Add(likely == 0 ? $"{Converters.Count(owned, "track")} already in your library (unticked)."
                 : owned == 0 ? $"{Converters.Count(likely, "track")} likely in your library already (unticked)."
                 : $"{Converters.Count(owned + likely, "track")} already or likely in your library (unticked).");
+        }
+
         if (other > 0)
             parts.Add(other == 1 ? "You have another version of 1 track." : $"You have other versions of {other} tracks.");
         return parts.Count > 0 ? string.Join(" ", parts) : null;
@@ -252,7 +255,7 @@ public sealed partial class ImportViewModel : PageViewModel
     [RelayCommand]
     private void ToggleAll()
     {
-        bool select = Candidates.Any(c => !c.Selected);
+        var select = Candidates.Any(c => !c.Selected);
         foreach (var c in Candidates) c.Selected = select;
     }
 
@@ -300,7 +303,7 @@ public sealed partial class ImportViewModel : PageViewModel
             var row = new ImportJobViewModel(job);
             row.Update();
             _jobRows[job.Id] = row;
-            int at = 0;
+            var at = 0;
             while (at < Jobs.Count && Jobs[at].Job.CreatedAt < job.CreatedAt) at++;
             Jobs.Insert(at, row);
         }
@@ -313,7 +316,7 @@ public sealed partial class ImportViewModel : PageViewModel
         row.Update();
         if (job.Status == ImportStatus.Done) _doneSinceNotice.Add(job.Id);
         UpdateJobFlags();
-        bool idle = !Host.Import.Jobs.Any(j => j.Status is ImportStatus.Queued or ImportStatus.Running);
+        var idle = !Host.Import.Jobs.Any(j => j.Status is ImportStatus.Queued or ImportStatus.Running);
         if (idle && _doneSinceNotice.Count > 0)
         {
             Main.Notify($"Imported {Converters.Count(_doneSinceNotice.Count, "track")}");

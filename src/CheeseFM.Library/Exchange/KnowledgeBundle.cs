@@ -71,7 +71,7 @@ public static class KnowledgeBundle
         using var c = db.Open();
         using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
         var entry = zip.CreateEntry("entities.jsonl", CompressionLevel.Optimal);
-        int images0 = 0;
+        var images0 = 0;
         using (var s = entry.Open())
         using (var w = new Utf8JsonWriter(s, new JsonWriterOptions { Indented = false }))
         {
@@ -79,7 +79,7 @@ public static class KnowledgeBundle
             {
                 if (!options.IncludeHistory && table == "play_event") continue;
                 if (!options.IncludePlaylists && table is "playlist" or "playlist_entry") continue;
-                string cols = table == "audio_file" ? string.Join(", ", AudioFileColumns) : "*";
+                var cols = table == "audio_file" ? string.Join(", ", AudioFileColumns) : "*";
                 using var cmd = c.CreateCommand();
                 cmd.CommandText = $"SELECT {cols} FROM {table}";
                 using var r = cmd.ExecuteReader();
@@ -88,9 +88,9 @@ public static class KnowledgeBundle
                     w.WriteStartObject();
                     w.WriteString("t", table);
                     w.WriteStartObject("r");
-                    for (int i = 0; i < r.FieldCount; i++)
+                    for (var i = 0; i < r.FieldCount; i++)
                     {
-                        string name = r.GetName(i);
+                        var name = r.GetName(i);
                         if (r.IsDBNull(i)) { w.WriteNull(name); continue; }
                         switch (r.GetValue(i))
                         {
@@ -112,7 +112,7 @@ public static class KnowledgeBundle
 
         foreach (var (rel, _) in c.Query("SELECT rel_path, id FROM image", r => (r.GetString(0), r.GetString(1))))
         {
-            string full = images.FullPath(rel);
+            var full = images.FullPath(rel);
             if (!File.Exists(full)) continue;
             zip.CreateEntryFromFile(full, "images/" + rel.Replace('\\', '/'), CompressionLevel.NoCompression);
             images0++;
@@ -171,7 +171,7 @@ public static class KnowledgeBundle
 
         var map = new Dictionary<string, string>();          // bundle id -> local id (ULIDs are unique across tables)
         var added = new HashSet<string>();                   // bundle ids inserted as new local rows
-        long now = Sql.Now();
+        var now = Sql.Now();
         string Map(string? id) => id is null ? null! : map.GetValueOrDefault(id, id);
         bool Exists(string table, string id) => tx.Long($"SELECT COUNT(*) FROM {table} WHERE id = $1", id) > 0;
 
@@ -179,8 +179,11 @@ public static class KnowledgeBundle
         string? LocalByExternal(string type, string bundleId)
         {
             foreach (var e in externals[bundleId])
+            {
                 if (e["provider"] is { } p && e["external_id"] is { } x && CheeseFM.Library.Import.Importer.ByExternal(tx, type, p, x) is { } local)
                     return local.ToString();
+            }
+
             return null;
         }
 
@@ -196,14 +199,16 @@ public static class KnowledgeBundle
         }
         var bundleTrackLocal = new Dictionary<string, string>(); // bundle track -> local track (via file content)
         foreach (var f in bundleFiles)
+        {
             if (f["track_id"] is { } bt && f["audio_hash"] is { } h && localFileByHash.TryGetValue(h, out var lf) && lf.Track is { } lt)
                 bundleTrackLocal.TryAdd(bt, lt);
+        }
 
         // ---- artists
         int artistsMatched = 0, artistsAdded = 0;
         foreach (var a in T("artist"))
         {
-            string? local = LocalByExternal("artist", a.Id) ?? (Exists("artist", a.Id) ? a.Id : null);
+            var local = LocalByExternal("artist", a.Id) ?? (Exists("artist", a.Id) ? a.Id : null);
             if (local is null && a["name_key"] is { } key)
             {
                 var same = tx.Query("SELECT id FROM artist WHERE name_key = $1", r => r.GetString(0), key);
@@ -220,9 +225,9 @@ public static class KnowledgeBundle
             if (Exists("artist_credit", cr.Id)) { map[cr.Id] = cr.Id; continue; }
             var names = creditNames.GetValueOrDefault(cr.Id) ?? [];
             // The dedup key names artists by id, so it is rebuilt with this library's ids.
-            string key = string.Join(";", names.Select(n =>
+            var key = string.Join(";", names.Select(n =>
                 $"{Map(n["artist_id"])}|{Normalize.Key(n["credited_name"])}|{Normalize.Key(n["join_phrase"])}"));
-            string? local = tx.Single("SELECT id FROM artist_credit WHERE credit_key = $1", r => r.GetString(0), key);
+            var local = tx.Single("SELECT id FROM artist_credit WHERE credit_key = $1", r => r.GetString(0), key);
             if (local is not null) { map[cr.Id] = local; continue; }
             Insert(tx, columns, new Row("artist_credit", new Dictionary<string, object?>(cr.V) { ["credit_key"] = key }), Map);
             foreach (var n in names) Insert(tx, columns, n, Map);
@@ -237,7 +242,7 @@ public static class KnowledgeBundle
         var releaseLocal = new Dictionary<string, string>();
         foreach (var rel in T("release"))
         {
-            string? local = LocalByExternal("release", rel.Id) ?? (Exists("release", rel.Id) ? rel.Id : null);
+            var local = LocalByExternal("release", rel.Id) ?? (Exists("release", rel.Id) ? rel.Id : null);
             if (local is null)
             {
                 var votes = (bundleTracksByRelease.GetValueOrDefault(rel.Id) ?? [])
@@ -252,11 +257,14 @@ public static class KnowledgeBundle
         }
         foreach (var g in T("release_group"))
         {
-            string? local = LocalByExternal("release_group", g.Id) ?? (Exists("release_group", g.Id) ? g.Id : null);
+            var local = LocalByExternal("release_group", g.Id) ?? (Exists("release_group", g.Id) ? g.Id : null);
             local ??= T("release").Where(r => r["release_group_id"] == g.Id && releaseLocal.ContainsKey(r.Id))
                 .Select(r => tx.Single("SELECT release_group_id FROM release WHERE id = $1", x => x.GetString(0), releaseLocal[r.Id]))
                 .FirstOrDefault(x => x is not null);
-            if (local is not null) map[g.Id] = local;
+            if (local is not null)
+            {
+                map[g.Id] = local;
+            }
             else { Insert(tx, columns, g, Map); added.Add(g.Id); }
         }
         foreach (var rel in T("release"))
@@ -268,11 +276,14 @@ public static class KnowledgeBundle
         // ---- recordings, media, tracks
         foreach (var rec in T("recording"))
         {
-            string? local = LocalByExternal("recording", rec.Id) ?? (Exists("recording", rec.Id) ? rec.Id : null);
+            var local = LocalByExternal("recording", rec.Id) ?? (Exists("recording", rec.Id) ? rec.Id : null);
             local ??= T("track").Where(t => t["recording_id"] == rec.Id && bundleTrackLocal.ContainsKey(t.Id))
                 .Select(t => tx.Single("SELECT recording_id FROM track WHERE id = $1", r => r.GetString(0), bundleTrackLocal[t.Id]))
                 .FirstOrDefault(x => x is not null);
-            if (local is not null) map[rec.Id] = local;
+            if (local is not null)
+            {
+                map[rec.Id] = local;
+            }
             else { Insert(tx, columns, rec, Map); added.Add(rec.Id); }
         }
         foreach (var w in T("work"))
@@ -280,29 +291,39 @@ public static class KnowledgeBundle
         foreach (var rw in T("recording_work")) Insert(tx, columns, rw, Map, orIgnore: true);
         foreach (var m in T("medium"))
         {
-            string? local = Exists("medium", m.Id) ? m.Id
+            var local = Exists("medium", m.Id) ? m.Id
                 : tx.Single("SELECT id FROM medium WHERE release_id = $1 AND position = $2", r => r.GetString(0), Map(m["release_id"]), m.V.GetValueOrDefault("position"));
-            if (local is not null) map[m.Id] = local;
+            if (local is not null)
+            {
+                map[m.Id] = local;
+            }
             else { Insert(tx, columns, m, Map); added.Add(m.Id); }
         }
         foreach (var t in T("track"))
         {
-            string? local = bundleTrackLocal.GetValueOrDefault(t.Id) ?? (Exists("track", t.Id) ? t.Id : null)
+            var local = bundleTrackLocal.GetValueOrDefault(t.Id) ?? (Exists("track", t.Id) ? t.Id : null)
                 ?? (added.Contains(t["medium_id"] ?? "") ? null
                     : tx.Single("SELECT id FROM track WHERE medium_id = $1 AND position = $2", r => r.GetString(0), Map(t["medium_id"]), t.V.GetValueOrDefault("position")));
-            if (local is not null) map[t.Id] = local;
+            if (local is not null)
+            {
+                map[t.Id] = local;
+            }
             else { Insert(tx, columns, t, Map); added.Add(t.Id); }
         }
 
         // ---- files: known content maps to the local file; unknown waits for a scan under a placeholder path
-        int waiting = 0;
+        var waiting = 0;
         foreach (var f in bundleFiles)
         {
             if (f["audio_hash"] is { } h && localFileByHash.TryGetValue(h, out var lf)) { map[f.Id] = lf.File; continue; }
             if (Exists("audio_file", f.Id)) { map[f.Id] = f.Id; continue; }
             var v = new Dictionary<string, object?>(f.V)
             {
-                ["path"] = PlaceholderPrefix + f.Id, ["size"] = 0L, ["mtime"] = 0L, ["missing"] = 1L, ["source_id"] = null,
+                ["path"] = PlaceholderPrefix + f.Id,
+                ["size"] = 0L,
+                ["mtime"] = 0L,
+                ["missing"] = 1L,
+                ["source_id"] = null,
             };
             Insert(tx, columns, new Row("audio_file", v), Map);
             added.Add(f.Id);
@@ -310,7 +331,7 @@ public static class KnowledgeBundle
         }
 
         // ---- facts about entities that already existed: curated fields fill in unless locked here
-        int fields = 0;
+        var fields = 0;
         foreach (var p in T("field_provenance"))
         {
             string type = p["entity_type"] ?? "", id = p["entity_id"] ?? "", field = p["field"] ?? "", source = p["source"] ?? "";
@@ -318,12 +339,12 @@ public static class KnowledgeBundle
             if (source == "tags" || !map.TryGetValue(id, out var local) || !Tables.Contains(type)) continue;
             var bundleRow = by.GetValueOrDefault(type)?.FirstOrDefault(r => r.Id == id);
             if (bundleRow is null || !bundleRow.V.TryGetValue(field, out var value)) continue;
-            string? text = value switch { null => null, string s => s, var o => Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture) };
+            var text = value switch { null => null, string s => s, var o => Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture) };
             if (field.EndsWith("_id", StringComparison.Ordinal) && text is not null) text = Map(text);
             if (!columns[type].Contains(field)) continue;   // only real columns of this schema
             var current = tx.Single($"SELECT {field} FROM {type} WHERE id = $1",
                 r => r.IsDBNull(0) ? null : Convert.ToString(r.GetValue(0), System.Globalization.CultureInfo.InvariantCulture), local);
-            bool lockIt = p["locked"] == "1";
+            var lockIt = p["locked"] == "1";
             if (current == text && (!lockIt || tx.Long("SELECT locked FROM field_provenance WHERE entity_type=$1 AND entity_id=$2 AND field=$3", type, local, field) == 1))
                 continue;                                   // already the same here
             try
@@ -336,13 +357,13 @@ public static class KnowledgeBundle
         // ---- attached facts (local data wins on conflicts)
         foreach (var gr in T("genre"))
         {
-            string? local = tx.Single("SELECT id FROM genre WHERE name_key = $1", r => r.GetString(0), gr["name_key"]);
+            var local = tx.Single("SELECT id FROM genre WHERE name_key = $1", r => r.GetString(0), gr["name_key"]);
             if (local is not null) map[gr.Id] = local;
             else Insert(tx, columns, gr, Map);
         }
         foreach (var eg in T("entity_genre")) InsertAttached(tx, columns, eg, Map);
 
-        int imagesStored = 0;
+        var imagesStored = 0;
         foreach (var img in T("image"))
         {
             var zipEntry = img["rel_path"] is { } rel ? zip.GetEntry("images/" + rel.Replace('\\', '/')) : null;
@@ -358,7 +379,10 @@ public static class KnowledgeBundle
             // One front cover per release: keep the local one if there is one.
             if (ei["role"] == "front" && ei["entity_type"] == "release" && !added.Contains(ei["entity_id"] ?? "")
                 && tx.Long("SELECT COUNT(*) FROM entity_image WHERE entity_type='release' AND entity_id=$1 AND role='front'", Map(ei["entity_id"])) > 0)
+            {
                 continue;
+            }
+
             InsertAttached(tx, columns, ei, Map);
         }
         foreach (var e in T("external_id"))
@@ -366,22 +390,25 @@ public static class KnowledgeBundle
             // An entity keeps the identity it has here; a second id from the same provider would be ambiguous.
             if (!added.Contains(e["entity_id"] ?? "") && tx.Long("SELECT COUNT(*) FROM external_id WHERE entity_type=$1 AND entity_id=$2 AND provider=$3",
                     e["entity_type"], Map(e["entity_id"]), e["provider"]) > 0)
+            {
                 continue;
+            }
+
             InsertAttached(tx, columns, e, Map);
         }
         foreach (var a in T("attribute")) InsertAttached(tx, columns, a, Map);
 
-        int lyrics = 0;
+        var lyrics = 0;
         foreach (var l in T("lyrics"))
         {
             if (Exists("lyrics", l.Id)) continue;
-            string rec = Map(l["recording_id"]);
+            var rec = Map(l["recording_id"]);
             if (tx.Long("SELECT COUNT(*) FROM lyrics WHERE recording_id = $1 AND content = $2", rec, l["content"]) > 0) continue;
             Insert(tx, columns, l, Map);
             lyrics++;
         }
 
-        int playlists = 0;
+        var playlists = 0;
         var newPlaylists = new HashSet<string>();
         foreach (var p in T("playlist"))
         {
@@ -393,7 +420,7 @@ public static class KnowledgeBundle
         foreach (var e in T("playlist_entry"))
             if (newPlaylists.Contains(e["playlist_id"] ?? "")) Insert(tx, columns, e, Map, orIgnore: true);
 
-        int plays = 0;
+        var plays = 0;
         foreach (var e in T("play_event"))
         {
             if (Exists("play_event", e.Id)) continue;
@@ -415,19 +442,22 @@ public static class KnowledgeBundle
             if (line.Length == 0) continue;
             using var doc = JsonDocument.Parse(line);
             var root = doc.RootElement;
-            string table = root.GetProperty("t").GetString() ?? "";
+            var table = root.GetProperty("t").GetString() ?? "";
             if (!Tables.Contains(table)) continue;
             var values = new Dictionary<string, object?>();
             foreach (var p in root.GetProperty("r").EnumerateObject())
+            {
                 values[p.Name] = p.Value.ValueKind switch
                 {
                     JsonValueKind.Null => null,
-                    JsonValueKind.Number => p.Value.TryGetInt64(out long l) ? l : p.Value.GetDouble(),
+                    JsonValueKind.Number => p.Value.TryGetInt64(out var l) ? l : p.Value.GetDouble(),
                     JsonValueKind.String => p.Value.GetString(),
                     JsonValueKind.True => 1L,
                     JsonValueKind.False => 0L,
                     _ => p.Value.GetRawText(),
                 };
+            }
+
             list.Add(new Row(table, values));
         }
         return list;
@@ -446,7 +476,7 @@ public static class KnowledgeBundle
         var cols = row.V.Keys.Where(known.Contains).ToList();   // only columns this schema has (never SQL from the file)
         if (cols.Count == 0) return;
         var args = cols.Select(c => RefColumns.Contains(c) && row.V[c] is string s ? map(s) : row.V[c]).ToArray();
-        string sql = $"INSERT {(orIgnore ? "OR IGNORE " : "")}INTO {row.Table} ({string.Join(", ", cols)}) VALUES ({string.Join(", ", cols.Select((_, i) => "$" + (i + 1)))})";
+        var sql = $"INSERT {(orIgnore ? "OR IGNORE " : "")}INTO {row.Table} ({string.Join(", ", cols)}) VALUES ({string.Join(", ", cols.Select((_, i) => "$" + (i + 1)))})";
         tx.Exec(sql, args);
     }
 

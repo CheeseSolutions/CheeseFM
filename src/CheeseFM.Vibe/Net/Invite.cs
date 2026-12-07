@@ -44,20 +44,20 @@ public sealed record Invite(IReadOnlyList<IPEndPoint> Endpoints, byte[] Fingerpr
         if (!text.StartsWith(Prefix, StringComparison.Ordinal)) return false;
         try
         {
-            string b64 = text[Prefix.Length..].Replace('-', '+').Replace('_', '/');
+            var b64 = text[Prefix.Length..].Replace('-', '+').Replace('_', '/');
             b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=');
             var r = new Reader(Convert.FromBase64String(b64));
             var fp = r.Bytes(r.U8());
             var secret = r.Bytes(r.U8());
             var name = Encoding.UTF8.GetString(r.Bytes(r.U8()));
-            int n = r.U8();
+            var n = r.U8();
             var eps = new List<IPEndPoint>();
-            for (int i = 0; i < n; i++)
+            for (var i = 0; i < n; i++)
             {
-                int len = r.U8();
+                var len = r.U8();
                 if (len is not (4 or 16)) return false;
                 var addr = new IPAddress(r.Bytes(len));
-                int port = r.U16();
+                var port = r.U16();
                 if (port == 0) return false;
                 eps.Add(new IPEndPoint(addr, port));
             }

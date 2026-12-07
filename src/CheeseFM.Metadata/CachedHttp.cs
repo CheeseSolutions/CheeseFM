@@ -74,7 +74,7 @@ public sealed class CachedHttp(Database db, HttpClient http)
         if (cache && Cached(provider, url) is { } hit) return hit;
 
         HttpResult result = new(0, [], null, false);
-        for (int attempt = 0; attempt < 4; attempt++)
+        for (var attempt = 0; attempt < 4; attempt++)
         {
             using (await Limit(provider).WaitAsync(ct).ConfigureAwait(false))
             {

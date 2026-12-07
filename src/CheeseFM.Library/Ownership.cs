@@ -51,7 +51,7 @@ public sealed partial class Ownership
             foreach (var n in (row.Names ?? "").Split('\u001f', StringSplitOptions.RemoveEmptyEntries)) AddArtistKeys(artists, n);
             AddArtistKeys(artists, row.AlbumArtist);
             if (artists.Count == 0) continue;
-            string song = SongKey(row.Title);
+            var song = SongKey(row.Title);
             if (song.Length == 0) continue;
             if (!o._bySong.TryGetValue(song, out var list)) o._bySong[song] = list = [];
             list.Add(new Owned(row.Title, VersionKey(row.Title), row.Album, Normalize.Key(row.Album), row.Length, artists));
@@ -68,8 +68,8 @@ public sealed partial class Ownership
         var mine = list.Where(o => o.ArtistKeys.Overlaps(wanted)).ToList();
         if (mine.Count == 0) return new(OwnedKind.None);
 
-        string version = VersionKey(title);
-        string albumKey = Normalize.Key(album);
+        var version = VersionKey(title);
+        var albumKey = Normalize.Key(album);
         bool CloseLength(Owned o) => lengthMs is null || o.LengthMs is null || Math.Abs(o.LengthMs.Value - lengthMs.Value) <= SameLengthMs;
 
         // Same title (qualifiers included) and the album agrees, or one side has no album and the length agrees.
@@ -85,36 +85,36 @@ public sealed partial class Ownership
     /// <summary>The song itself: "Rock You Like a Hurricane (Live at Wacken) [feat. X]" → "rock you like a hurricane".</summary>
     internal static string SongKey(string title)
     {
-        string s = Cleanup.CleanTitle(title, null)?.Text ?? title;
-        for (string prev = ""; prev != s;)
+        var s = Cleanup.CleanTitle(title, null)?.Text ?? title;
+        for (var prev = ""; prev != s;)
         {
             prev = s;
             s = TrailingQualifier().Replace(s, "").Trim();
         }
         if (s.Length == 0) s = title;
-        string key = Normalize.Key(s);
+        var key = Normalize.Key(s);
         return key.StartsWith("the ", StringComparison.Ordinal) && key.Length > 4 ? key[4..] : key;
     }
 
     /// <summary>The song plus what sets a version apart ("live", "acoustic"), ignoring remaster notes and featured artists.</summary>
     internal static string VersionKey(string title)
     {
-        string s = Cleanup.CleanTitle(title, null)?.Text ?? title;
+        var s = Cleanup.CleanTitle(title, null)?.Text ?? title;
         s = Featuring().Replace(s, "");
-        string key = Normalize.Key(s);
+        var key = Normalize.Key(s);
         return key.StartsWith("the ", StringComparison.Ordinal) && key.Length > 4 ? key[4..] : key;
     }
 
     private static void AddArtistKeys(HashSet<string> keys, string? artist)
     {
         if (string.IsNullOrWhiteSpace(artist)) return;
-        string clean = Cleanup.CleanArtist(artist)?.Text ?? artist;
+        var clean = Cleanup.CleanArtist(artist)?.Text ?? artist;
         Add(clean);
         foreach (var part in Cleanup.SplitArtists(clean)) Add(part);
 
         void Add(string name)
         {
-            string k = Normalize.Key(name);
+            var k = Normalize.Key(name);
             if (k.StartsWith("the ", StringComparison.Ordinal) && k.Length > 4) k = k[4..];
             if (k.Length > 0 && k != "various artists") keys.Add(k);
         }

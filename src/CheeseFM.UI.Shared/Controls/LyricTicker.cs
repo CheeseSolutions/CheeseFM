@@ -70,7 +70,7 @@ public sealed class LyricTicker : Decorator
 
     private void UpdateRunning()
     {
-        bool want = _attached && Live && Child is KaraokeText;
+        var want = _attached && Live && Child is KaraokeText;
         if (want == _running) return;
         _running = want;
         _lastFrame = null;
@@ -80,9 +80,9 @@ public sealed class LyricTicker : Decorator
     private void OnFrame(TimeSpan time)
     {
         if (!_running || Child is not KaraokeText text) return;
-        double target = Target(text);
+        var target = Target(text);
         // Frame-rate independent easing; the first frame (or one after a long stall) uses a nominal 60 fps step.
-        double dt = _lastFrame is { } last && time > last ? Math.Min((time - last).TotalSeconds, 0.1) : 1 / 60.0;
+        var dt = _lastFrame is { } last && time > last ? Math.Min((time - last).TotalSeconds, 0.1) : 1 / 60.0;
         _lastFrame = time;
         // A new line starts at its beginning; within a line, ease toward the target.
         if (text.Text != _text) { _text = text.Text; _offset = target; InvalidateArrange(); }
@@ -105,32 +105,38 @@ public sealed class LyricTicker : Decorator
         double x;
         if (text.Words is { Count: > 0 } words)
         {
-            int i = -1;
+            var i = -1;
             while (i + 1 < words.Count && words[i + 1].Start <= now) i++;
             if (i < 0) return 0;
             var w = words[i];
             var layout = text.TextLayout;
-            int end = Math.Min(w.CharStart + w.CharLength, text.Text.Length);
-            double x0 = layout.HitTestTextPosition(Math.Min(w.CharStart, text.Text.Length)).X;
-            double x1 = layout.HitTestTextPosition(end).X;
+            var end = Math.Min(w.CharStart + w.CharLength, text.Text.Length);
+            var x0 = layout.HitTestTextPosition(Math.Min(w.CharStart, text.Text.Length)).X;
+            var x1 = layout.HitTestTextPosition(end).X;
             // The whole word, not the sweep through it: the target only moves when a new word starts.
             x = text.Padding.Left + (x0 + x1) / 2;
         }
         else if (Start is { } s && End is { } e && e > s)
+        {
             x = Math.Clamp((now - s) / (e - s), 0, 1) * text.DesiredSize.Width;
-        else return 0;
+        }
+        else
+        {
+            return 0;
+        }
+
         return Math.Clamp(x - width * Anchor, 0, overflow);
     }
 
     /// <summary>Fades the edge on each side where text is cut off.</summary>
     private void UpdateFades(KaraokeText text)
     {
-        double width = Bounds.Width;
+        var width = Bounds.Width;
         var fades = (_offset > 0.5, text.DesiredSize.Width - _offset > width + 0.5);
         if (fades == _fades) return;
         _fades = fades;
         if (fades is (false, false) || width <= 0) { OpacityMask = null; return; }
-        double f = Math.Min(Fade / width, 0.25);
+        var f = Math.Min(Fade / width, 0.25);
         OpacityMask = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),

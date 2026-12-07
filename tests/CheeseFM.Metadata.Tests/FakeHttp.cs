@@ -31,13 +31,14 @@ public sealed class FakeHandler : HttpMessageHandler
             var content = new ByteArrayContent(body);
             content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
-        }));
+        }
+        ));
         return this;
     }
 
     public FakeHandler OnStatus(string urlContains, params HttpStatusCode[] statuses)
     {
-        int i = 0;
+        var i = 0;
         _routes.Add((u => u.Contains(urlContains, StringComparison.Ordinal),
             () => new HttpResponseMessage(statuses[Math.Min(i++, statuses.Length - 1)]) { Content = new StringContent("{}") }));
         return this;
@@ -45,7 +46,7 @@ public sealed class FakeHandler : HttpMessageHandler
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        string url = request.RequestUri!.ToString();
+        var url = request.RequestUri!.ToString();
         lock (Calls) Calls.Add(url);
         foreach (var (match, respond) in _routes)
             if (match(url)) return Task.FromResult(respond());

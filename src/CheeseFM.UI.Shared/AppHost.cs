@@ -2,8 +2,8 @@ using CheeseFM.App;
 using CheeseFM.Core;
 using CheeseFM.Ingest;
 using CheeseFM.Library;
-using CheeseFM.Library.Import;
 using CheeseFM.Library.Edit;
+using CheeseFM.Library.Import;
 using CheeseFM.Metadata;
 using CheeseFM.Native;
 using CheeseFM.Playback;
@@ -171,9 +171,9 @@ public sealed class AppHost : IDisposable
             }
             else
             {
-                bool map = Environment.GetEnvironmentVariable("CHEESEFM_VIBE_MAP") != "0";
+                var map = Environment.GetEnvironmentVariable("CHEESEFM_VIBE_MAP") != "0";
                 var host = await Vibe.StartHostingAsync(mapPort: map).ConfigureAwait(false);
-                string text = host.Invite.Encode();
+                var text = host.Invite.Encode();
                 Log.Info("Host", $"Vibe invite: {text}");
                 Console.WriteLine($"Vibe invite: {text}");
             }

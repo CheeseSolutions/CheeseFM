@@ -56,7 +56,7 @@ public class RemoteMediaTests : IDisposable
 
         using var local = Decoder.Open(file, Rate);
         using var streamed = Decoder.Open(remote.OpenRead(), Rate);
-        long target = 100L * Rate;
+        var target = 100L * Rate;
         Assert.True(local.Seek(target));
         Assert.True(streamed.Seek(target));
         var a = new float[2048 * 2];
@@ -84,8 +84,8 @@ public class RemoteMediaTests : IDisposable
         var output = new List<float>();
         var block = new float[512 * 2];
         engine.Play(handles[0]);
-        bool finished = false;
-        int started = 0;
+        var finished = false;
+        var started = 0;
         var deadline = DateTime.UtcNow.AddSeconds(30);
         var idleSince = DateTime.UtcNow;
         while (!finished && DateTime.UtcNow < deadline)
@@ -95,7 +95,7 @@ public class RemoteMediaTests : IDisposable
                 if (e is TrackStarted ts)
                 {
                     started++;
-                    int i = (int)ts.Track.Token!;
+                    var i = (int)ts.Track.Token!;
                     engine.SetNext(i + 1 < handles.Length ? handles[i + 1] : null);
                 }
                 if (e is PlaybackFinished) finished = true;
@@ -106,15 +106,18 @@ public class RemoteMediaTests : IDisposable
                 output.AddRange(block);
                 idleSince = DateTime.UtcNow;
             }
-            else Thread.Sleep(1);
+            else
+            {
+                Thread.Sleep(1);
+            }
         }
         Assert.True(finished, "playback did not finish");
         Assert.Equal(3, started);
 
         var s = output.ToArray();
-        int expected = (int)(3.1 * Rate);
+        var expected = (int)(3.1 * Rate);
         double max = 0;
-        for (int i = 101; i < expected - 100; i++) max = Math.Max(max, Math.Abs(s[i * 2] - s[(i - 1) * 2]));
+        for (var i = 101; i < expected - 100; i++) max = Math.Max(max, Math.Abs(s[i * 2] - s[(i - 1) * 2]));
         Assert.True(max < 0.012, $"discontinuity {max:F4}");
     }
 
@@ -138,7 +141,7 @@ public class RemoteMediaTests : IDisposable
             List<string> order;
             lock (host.Requests) order = host.Requests.Select(r => r.Id).ToList();
             // b was asked for (urgently, by the wait) but otherwise a went first
-            int lastA = order.LastIndexOf("a");
+            var lastA = order.LastIndexOf("a");
             Assert.True(order.Take(lastA).Count(id => id == "b") <= 4, string.Join(",", order));
         }
         finally { Directory.Delete(_dir + "-src", true); }

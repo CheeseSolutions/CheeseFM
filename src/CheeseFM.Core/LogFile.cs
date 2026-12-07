@@ -44,8 +44,8 @@ public sealed class LogFile : IDisposable
     public static LogFile Open(string dir, bool echo = true)
     {
         Directory.CreateDirectory(dir);
-        string name = $"cheesefm-{DateTime.Now:yyyyMMdd-HHmmss}-{Environment.ProcessId}.log";
-        string path = Path.Combine(dir, name);
+        var name = $"cheesefm-{DateTime.Now:yyyyMMdd-HHmmss}-{Environment.ProcessId}.log";
+        var path = Path.Combine(dir, name);
         var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
         var log = new LogFile(path, new StreamWriter(stream, new UTF8Encoding(false)), echo);
         Prune(dir, path);
@@ -82,7 +82,7 @@ public sealed class LogFile : IDisposable
 
     public static string Format(DateTime time, LogLevel level, string area, string message, Exception? ex)
     {
-        string tag = level switch { LogLevel.Debug => "DEBUG", LogLevel.Info => "INFO ", LogLevel.Warning => "WARN ", _ => "ERROR" };
+        var tag = level switch { LogLevel.Debug => "DEBUG", LogLevel.Info => "INFO ", LogLevel.Warning => "WARN ", _ => "ERROR" };
         var line = $"{time:yyyy-MM-dd HH:mm:ss.fff} {tag} {area}: {message}";
         return ex is null ? line : $"{line}\n    {ex.ToString().Replace("\n", "\n    ")}";
     }
@@ -98,7 +98,7 @@ public sealed class LogFile : IDisposable
     {
         while (true)
         {
-            bool running = _running;
+            var running = _running;
             _wake.WaitOne(running ? 1000 : 0);
             Drain();
             if (!running) return;
@@ -107,14 +107,14 @@ public sealed class LogFile : IDisposable
 
     private void Drain()
     {
-        bool wrote = false;
+        var wrote = false;
         while (_queue.TryDequeue(out var line))
         {
             Interlocked.Decrement(ref _queued);
             if (_echo) { try { Console.Error.WriteLine(line); } catch { } }
             wrote |= Append(line);
         }
-        int dropped = Interlocked.Exchange(ref _dropped, 0);
+        var dropped = Interlocked.Exchange(ref _dropped, 0);
         if (dropped > 0) wrote |= Append(Format(DateTime.Now, LogLevel.Warning, "Log", $"{dropped} lines dropped (logging faster than the disk)", null));
         if (wrote) { try { _writer.Flush(); } catch (IOException) { } }
         if (_queue.IsEmpty) _drained.Set();

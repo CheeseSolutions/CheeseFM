@@ -38,7 +38,7 @@ public class StatsTests
         await Play("Karma Police", now.AddHours(-3), 260);
         await Play("Karma Police", now.AddHours(-4), 10, completed: false);   // a skip
         // Long ago: Karma Police was a favourite.
-        for (int i = 0; i < 6; i++) await Play("Karma Police", now.AddDays(-200 - i), 260);
+        for (var i = 0; i < 6; i++) await Play("Karma Police", now.AddDays(-200 - i), 260);
 
         var week = ListeningStats.Build(lib.Db, lib.Images, now.AddDays(-7), now, utc);
         var s = week.Summary;

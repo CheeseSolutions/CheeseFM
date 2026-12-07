@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Core;
 using CheeseFM.Library;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -102,7 +102,7 @@ public sealed partial class AlbumDetailViewModel : PageViewModel
     public ObservableCollection<TrackInfo> Tracks { get; } = new();
     public TrackActions Actions => Main.Actions;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Year))] private AlbumSummary _album;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(Year))] private AlbumSummary _album;
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private bool _multiDisc;
     [ObservableProperty] private bool _matchOpen;
@@ -121,7 +121,7 @@ public sealed partial class AlbumDetailViewModel : PageViewModel
             Replace(Tracks, r.Tracks);
             Replace(Copies, r.Copies);
             MultiDisc = r.Tracks.Select(t => t.Disc).Distinct().Count() > 1;
-            long ms = r.Tracks.Sum(t => t.DurationMs ?? 0);
+            var ms = r.Tracks.Sum(t => t.DurationMs ?? 0);
             // Only the parts we know, so a missing year leaves no stray separators.
             Summary = string.Join("  ·  ", new[] { Year, Converters.Count(r.Tracks.Count, "track") + " · " + Converters.Time(TimeSpan.FromMilliseconds(ms)) }
                 .Where(s => !string.IsNullOrEmpty(s)));
@@ -136,7 +136,7 @@ public sealed partial class AlbumDetailViewModel : PageViewModel
             is { } split ? (split.Title, split.Artist) : (Album.Title, Album.Artist);
         Match = new MatchViewModel(Host, Album.ReleaseId, title, artist, AfterMatch, AfterSort);
         // An album without a real name is best found through its songs.
-        string key = Normalize.Key(Album.Title);
+        var key = Normalize.Key(Album.Title);
         Match.Start(bySongs: key == Normalize.Key("[Unknown Album]") || key == Normalize.Key("Singles"));
     }
 
@@ -165,8 +165,8 @@ public sealed partial class AlbumDetailViewModel : PageViewModel
 
     private async Task AfterMove(string where, IReadOnlyList<Ulid> albums)
     {
-        int n = Move?.Tracks.Count ?? 0;
-        string what = Move?.Tracks is [var one] ? $"“{one.Title}”" : Converters.Count(n, "song");
+        var n = Move?.Tracks.Count ?? 0;
+        var what = Move?.Tracks is [var one] ? $"“{one.Title}”" : Converters.Count(n, "song");
         Move = null;
         foreach (var a in albums) await RefineFromMatch(a);
         _ = Host.Player.RefreshMetadataAsync();
@@ -189,7 +189,7 @@ public sealed partial class AlbumDetailViewModel : PageViewModel
     {
         try
         {
-            int n = await Host.Db.Writer.Run((c, t) => Library.Edit.MetadataEditor.MergeRelease(new Tx(c, t), other.ReleaseId, Album.ReleaseId));
+            var n = await Host.Db.Writer.Run((c, t) => Library.Edit.MetadataEditor.MergeRelease(new Tx(c, t), other.ReleaseId, Album.ReleaseId));
             await RefineFromMatch(Album.ReleaseId);
             _ = Host.Player.RefreshMetadataAsync();
             Main.Notify(n == 1 ? "Merged 1 track into this album" : $"Merged {n} tracks into this album");
@@ -213,7 +213,7 @@ public sealed partial class AlbumDetailViewModel : PageViewModel
     private async Task FetchCover()
     {
         CoverStatus = "Looking for a cover…";
-        bool ok = await Task.Run(() => Host.Metadata.FetchCoverAsync(Album.ReleaseId));
+        var ok = await Task.Run(() => Host.Metadata.FetchCoverAsync(Album.ReleaseId));
         CoverStatus = ok ? null : "No cover found online.";
         await RefreshAsync();
     }
@@ -344,9 +344,9 @@ public sealed partial class QueueViewModel(MainViewModel main) : PageViewModel(m
 
     public override Task RefreshAsync()
     {
-        var items = Host.Player.Snapshot(out int current);
+        var items = Host.Player.Snapshot(out var current);
         Replace(Rows, items.Select((it, i) => new QueueRow(it, i, i == current, i < current)));
-        long ms = items.Skip(Math.Max(0, current)).Sum(i => i.Track.DurationMs ?? 0);
+        var ms = items.Skip(Math.Max(0, current)).Sum(i => i.Track.DurationMs ?? 0);
         Summary = $"{Converters.Count(items.Count, "track")} · {Converters.Time(TimeSpan.FromMilliseconds(ms))} remaining";
         return Task.CompletedTask;
     }
@@ -455,7 +455,7 @@ public sealed partial class SourcesViewModel(MainViewModel main) : PageViewModel
         if (Main.PickFolder is null || await Main.PickFolder() is not { } path) return;
         var sources = Library.Sources.Containing(Host.Db, Path.GetFullPath(path));
         if (sources.Count == 0) { Main.Notify("That folder is not inside any of your sources."); return; }
-        string full = await Library.Sources.ExcludeAsync(Host.Db, path);
+        var full = await Library.Sources.ExcludeAsync(Host.Db, path);
         await RefreshAsync();
         Main.Notify($"Excluded {Path.GetFileName(full)}. Its tracks leave the library after the rescan.");
         _ = Task.Run(async () => { foreach (var s in sources) await Host.Scanner.ScanAsync(s); });
@@ -505,10 +505,10 @@ public sealed partial class SourcesViewModel(MainViewModel main) : PageViewModel
         BundleStatus = "Exporting…";
         try
         {
-            bool history = IncludeHistory;
+            var history = IncludeHistory;
             var report = await Task.Run(() =>
             {
-                string tmp = path + ".part";
+                var tmp = path + ".part";
                 Library.Exchange.ExportReport r;
                 using (var fs = File.Create(tmp))
                     r = Library.Exchange.KnowledgeBundle.Export(Host.Db, Host.Images, fs, new Library.Exchange.ExportOptions(IncludeHistory: history));
@@ -575,7 +575,7 @@ public sealed partial class MoveViewModel : ObservableObject
         _close = close;
         Tracks = tracks;
         // Start from the album's own title (finds its other copies), unless it has no real one.
-        string album = tracks[0].Album ?? "";
+        var album = tracks[0].Album ?? "";
         _search = Normalize.Key(album) is var key && (key == Normalize.Key("[Unknown Album]") || key == Normalize.Key("Singles")) ? "" : album;
         _newAlbumName = "";
         _ = Find();
@@ -606,11 +606,11 @@ public sealed partial class MoveViewModel : ObservableObject
 
     private async Task Find()
     {
-        int query = ++_query;
-        string text = Search;
+        var query = ++_query;
+        var text = Search;
         var list = await Task.Run(() => _host.Queries.Albums(text).Where(a => a.ReleaseId != CurrentAlbum).Take(60).ToList());
         if (query != _query) return; // a newer search is on its way
-        bool hadSelection = Selected is not null;
+        var hadSelection = Selected is not null;
         Results.Clear();
         foreach (var a in list) Results.Add(a);
         if (hadSelection || SelectedOnline is null) Selected = Results.FirstOrDefault();
@@ -673,10 +673,10 @@ public sealed partial class MoveViewModel : ObservableObject
     [RelayCommand]
     private async Task CreateNew()
     {
-        string name = NewAlbumName.Trim();
+        var name = NewAlbumName.Trim();
         if (name.Length == 0 || Busy) return;
         var ids = Tracks.Select(t => t.TrackId).ToList();
-        string? artist = Tracks[0].Artist;
+        var artist = Tracks[0].Artist;
         Busy = true;
         try
         {

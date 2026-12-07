@@ -48,7 +48,7 @@ public sealed record AlbumSuggestion(AlbumIssue Kind, string Summary, string Det
     {
         get
         {
-            string raw = $"{Kind}|{string.Join(",", Tracks.Select(t => t.ToString()).Order(StringComparer.Ordinal))}|{Target?.ReleaseMbid}|{MergeFrom}|{MergeInto}";
+            var raw = $"{Kind}|{string.Join(",", Tracks.Select(t => t.ToString()).Order(StringComparer.Ordinal))}|{Target?.ReleaseMbid}|{MergeFrom}|{MergeInto}";
             return Convert.ToHexStringLower(XxHash64.Hash(Encoding.UTF8.GetBytes(raw)));
         }
     }
@@ -111,7 +111,7 @@ public static class AlbumChecks
                 list.Add(new AlbumSuggestion(AlbumIssue.SameAlbumTwice,
                     $"“{into.Title}”{(into.Artist is { } a ? $" by {a}" : "")} is in your library twice",
                     $"{Count(from.Tracks, "song")} would join the copy with {Count(into.Tracks, "song")}", tracks)
-                    { MergeFrom = from.Id, MergeInto = into.Id });
+                { MergeFrom = from.Id, MergeInto = into.Id });
             }
         }
         return list;

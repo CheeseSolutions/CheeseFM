@@ -34,7 +34,7 @@ public class ExchangeTests
             Ulid.NewUlid(), t1.RecordingId));
         await new Playlists(lib.Db).CreateAsync("Loud", [t1.RecordingId, lib.Queries.Tracks("Airbag").Single().RecordingId]);
         var history = new History(lib.Db);
-        for (int i = 0; i < 3; i++) await history.RecordPlayAsync(t1.RecordingId, t1.FileId, DateTimeOffset.UtcNow.AddDays(-i), TimeSpan.FromMinutes(4), true);
+        for (var i = 0; i < 3; i++) await history.RecordPlayAsync(t1.RecordingId, t1.FileId, DateTimeOffset.UtcNow.AddDays(-i), TimeSpan.FromMinutes(4), true);
         return lib;
     }
 
@@ -143,7 +143,7 @@ public class ExchangeTests
     {
         using var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
-            using (var w = new StreamWriter(zip.CreateEntry("manifest.json").Open())) w.Write("""{"format":"something-else"}""");
+        using (var w = new StreamWriter(zip.CreateEntry("manifest.json").Open())) w.Write("""{"format":"something-else"}""");
         ms.Position = 0;
         using var read = new ZipArchive(ms, ZipArchiveMode.Read);
         Assert.Throws<InvalidDataException>(() => KnowledgeBundle.Validate(read));

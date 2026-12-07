@@ -38,7 +38,7 @@ public sealed class Importer(ImageStore images)
     /// <summary>Upserts one file. Returns what happened.</summary>
     public ImportOutcome Import(Tx tx, ScannedFile f)
     {
-        long now = Sql.Now();
+        var now = Sql.Now();
 
         // 1. Same path: content or tags changed.
         var byPath = tx.Single("SELECT id, audio_hash, tags_hash, track_id FROM audio_file WHERE path = $1",
@@ -76,7 +76,7 @@ public sealed class Importer(ImageStore images)
 
         // 3. New file. Identical audio elsewhere is the same recording (a copy, or the same master on
         //    a compilation); which release/track it belongs to still comes from its own tags.
-        Ulid? sameRecording = sameContent.Count > 0
+        var sameRecording = sameContent.Count > 0
             ? tx.Single("SELECT t.recording_id FROM audio_file f JOIN track t ON t.id = f.track_id WHERE f.id = $1",
                 r => r.IdN(0), sameContent[0].Id)
             : null;
@@ -104,8 +104,10 @@ public sealed class Importer(ImageStore images)
         if (recording is not { } rec) return;
         if (h.IdProvider is { } provider) AddExternal(tx, "recording", rec, provider, h.ExternalId);
         if (h.Url is { Length: > 0 } url)
+        {
             tx.Exec("INSERT OR IGNORE INTO attribute(entity_type, entity_id, key, value, source, updated_at) VALUES ('recording',$1,'source_url',$2,$3,$4)",
                 rec, url, h.Provider, now);
+        }
     }
 
     private static void UpdateTechnical(Tx tx, Ulid id, ScannedFile f, long now) =>
@@ -124,29 +126,32 @@ public sealed class Importer(ImageStore images)
     private Ulid ResolveTrack(Tx tx, ScannedFile f, Ulid? keepRecording, long now)
     {
         var t = f.Tags;
-        string title = Normalize.Text(t.Title) ?? System.IO.Path.GetFileNameWithoutExtension(f.Path);
-        string? artistText = Normalize.Text(t.Artist) ?? Normalize.Text(t.AlbumArtist);
+        var title = Normalize.Text(t.Title) ?? System.IO.Path.GetFileNameWithoutExtension(f.Path);
+        var artistText = Normalize.Text(t.Artist) ?? Normalize.Text(t.AlbumArtist);
         // "Slash, Chris Cornell" on "Promise (feat. Chris Cornell)" is one artist's song (and album), unless the tags
         // list the artists one by one, in which case the credit is built from those.
         if (t.Artists.Count <= 1 && t.MbArtistIds.Count <= 1 && Edit.Cleanup.WithoutFeatured(artistText, title) is { } lead)
             artistText = lead;
         Ulid? trackCredit = artistText is null ? null : ResolveCredit(tx, artistText, t.Artists, t.MbArtistIds, now);
 
-        string? albumArtistText = Normalize.Text(t.AlbumArtist) ?? (t.Compilation ? "Various Artists" : artistText);
+        var albumArtistText = Normalize.Text(t.AlbumArtist) ?? (t.Compilation ? "Various Artists" : artistText);
         Ulid? albumCredit = albumArtistText is null ? null
             : ResolveCredit(tx, albumArtistText, [], t.MbAlbumArtistIds.Count > 0 ? t.MbAlbumArtistIds : (t.AlbumArtist is null ? t.MbArtistIds : []), now);
 
         var releaseId = ResolveRelease(tx, f, albumCredit, now);
-        int discNo = t.DiscNumber is > 0 ? t.DiscNumber.Value : 1;
+        var discNo = t.DiscNumber is > 0 ? t.DiscNumber.Value : 1;
         var mediumId = ResolveMedium(tx, releaseId, discNo, t, now);
 
         // Track: MusicBrainz track id, else same position + title on this medium.
-        Ulid? trackId = ByExternal(tx, "track", "musicbrainz", t.MbTrackId);
+        var trackId = ByExternal(tx, "track", "musicbrainz", t.MbTrackId);
         if (trackId is null && t.TrackNumber is { } no)
+        {
             trackId = tx.Query("SELECT id, title FROM track WHERE medium_id = $1 AND position = $2",
                     r => (Id: r.Id(0), Title: r.GetString(1)), mediumId, no)
                 .Where(x => Normalize.Key(x.Title) == Normalize.Key(title))
                 .Select(x => (Ulid?)x.Id).FirstOrDefault();
+        }
+
         if (trackId is { } existing)
         {
             ImportFileLevelExtras(tx, f, existing, releaseId, now);
@@ -157,7 +162,7 @@ public sealed class Importer(ImageStore images)
             ?? keepRecording
             ?? CreateRecording(tx, title, trackCredit, f.DurationMs, t, now);
 
-        int position = t.TrackNumber ?? (int)tx.Long("SELECT COALESCE(MAX(position), 0) + 1 FROM track WHERE medium_id = $1", mediumId);
+        var position = t.TrackNumber ?? (int)tx.Long("SELECT COALESCE(MAX(position), 0) + 1 FROM track WHERE medium_id = $1", mediumId);
         var id = Ulid.NewUlid();
         tx.Exec("""
             INSERT INTO track(id, medium_id, recording_id, position, number, title, artist_credit_id, length_ms, created_at, updated_at)
@@ -194,7 +199,7 @@ public sealed class Importer(ImageStore images)
 
         if (Normalize.Text(t.Lyrics) is { } lyrics)
         {
-            string format = !LooksSynced(lyrics) ? "plain"
+            var format = !LooksSynced(lyrics) ? "plain"
                 : System.Text.RegularExpressions.Regex.IsMatch(lyrics, @"<\d{1,2}:\d{2}(\.\d{1,3})?>") ? "elrc" : "lrc";
             tx.Exec("INSERT INTO lyrics(id, recording_id, format, content, source, updated_at) VALUES ($1,$2,$3,$4,$5,$6)",
                 Ulid.NewUlid(), id, format, t.Lyrics!.Trim(), TagSource, now);
@@ -210,9 +215,9 @@ public sealed class Importer(ImageStore images)
         var t = f.Tags;
         if (ByExternal(tx, "release", "musicbrainz", t.MbReleaseId) is { } mb) return mb;
 
-        string title = Normalize.Text(t.Album) ?? "[Unknown Album]";
-        string titleKey = Normalize.Key(t.Album);
-        string? year = Year(t.Date);
+        var title = Normalize.Text(t.Album) ?? "[Unknown Album]";
+        var titleKey = Normalize.Key(t.Album);
+        var year = Year(t.Date);
 
         // Editions share a title; tell them apart by release year when both sides know it.
         var candidates = tx.Query("""
@@ -221,7 +226,7 @@ public sealed class Importer(ImageStore images)
             """, r => (Id: r.Id(0), Date: r.Str(1)), titleKey, albumCredit);
         foreach (var c in candidates)
         {
-            string? cy = Year(c.Date);
+            var cy = Year(c.Date);
             if (year is null || cy is null || year == cy) return c.Id;
         }
 
@@ -269,14 +274,14 @@ public sealed class Importer(ImageStore images)
         var parts = new List<(string Name, string Join, string? Mbid)>();
         if (names.Count > 1)
         {
-            int cursor = 0;
-            for (int i = 0; i < names.Count; i++)
+            var cursor = 0;
+            for (var i = 0; i < names.Count; i++)
             {
-                string join = "";
+                var join = "";
                 if (i + 1 < names.Count)
                 {
-                    int here = display.IndexOf(names[i], cursor, StringComparison.OrdinalIgnoreCase);
-                    int nextAt = here < 0 ? -1 : display.IndexOf(names[i + 1], here + names[i].Length, StringComparison.OrdinalIgnoreCase);
+                    var here = display.IndexOf(names[i], cursor, StringComparison.OrdinalIgnoreCase);
+                    var nextAt = here < 0 ? -1 : display.IndexOf(names[i + 1], here + names[i].Length, StringComparison.OrdinalIgnoreCase);
                     join = here >= 0 && nextAt >= 0 ? display[(here + names[i].Length)..nextAt] : " & ";
                     if (nextAt >= 0) cursor = nextAt;
                 }
@@ -289,23 +294,26 @@ public sealed class Importer(ImageStore images)
         }
 
         var resolved = parts.Select(p => (ArtistId: ResolveArtist(tx, p.Name, p.Mbid, now), p.Name, p.Join)).ToList();
-        string key = string.Join(";", resolved.Select(p => $"{p.ArtistId}|{Normalize.Key(p.Name)}|{Normalize.Key(p.Join)}"));
+        var key = string.Join(";", resolved.Select(p => $"{p.ArtistId}|{Normalize.Key(p.Name)}|{Normalize.Key(p.Join)}"));
         var existing = tx.Single("SELECT id FROM artist_credit WHERE credit_key = $1", r => r.IdN(0), key);
         if (existing is { } id) return id;
 
         id = Ulid.NewUlid();
-        string displayName = string.Concat(resolved.Select(p => p.Name + p.Join));
+        var displayName = string.Concat(resolved.Select(p => p.Name + p.Join));
         tx.Exec("INSERT INTO artist_credit(id, display_name, credit_key) VALUES ($1,$2,$3)", id, displayName, key);
-        for (int i = 0; i < resolved.Count; i++)
+        for (var i = 0; i < resolved.Count; i++)
+        {
             tx.Exec("INSERT INTO artist_credit_name(credit_id, position, artist_id, credited_name, join_phrase) VALUES ($1,$2,$3,$4,$5)",
                 id, i, resolved[i].ArtistId, resolved[i].Name, resolved[i].Join);
+        }
+
         return id;
     }
 
     private static Ulid ResolveArtist(Tx tx, string name, string? mbid, long now)
     {
         if (ByExternal(tx, "artist", "musicbrainz", mbid) is { } byMb) return byMb;
-        string key = Normalize.Key(name);
+        var key = Normalize.Key(name);
         // Prefer an artist without a conflicting MusicBrainz id.
         var candidates = tx.Query("""
             SELECT a.id, (SELECT COUNT(*) FROM external_id e WHERE e.entity_type = 'artist' AND e.entity_id = a.id AND e.provider = 'musicbrainz')
@@ -326,7 +334,7 @@ public sealed class Importer(ImageStore images)
 
     private void ImportFileLevelExtras(Tx tx, ScannedFile f, Ulid trackId, Ulid releaseId, long now)
     {
-        bool hasFront = tx.Long("SELECT COUNT(*) FROM entity_image WHERE entity_type = 'release' AND entity_id = $1 AND role = 'front'", releaseId) > 0;
+        var hasFront = tx.Long("SELECT COUNT(*) FROM entity_image WHERE entity_type = 'release' AND entity_id = $1 AND role = 'front'", releaseId) > 0;
         if (hasFront) return;
         try
         {
@@ -338,7 +346,7 @@ public sealed class Importer(ImageStore images)
             else if (f.FolderImagePath is { } folderImage && File.Exists(folderImage))
             {
                 var data = File.ReadAllBytes(folderImage);
-                string mime = folderImage.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
+                var mime = folderImage.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
                 var img = images.Store(tx, data, mime);
                 tx.Exec("INSERT OR IGNORE INTO entity_image(entity_type, entity_id, image_id, role, source) VALUES ('release',$1,$2,'front','folder')", releaseId, img);
             }
@@ -365,9 +373,9 @@ public sealed class Importer(ImageStore images)
 
     public static void LinkGenre(Tx tx, string entityType, Ulid id, string name, string source = TagSource)
     {
-        string? clean = Normalize.Text(name);
+        var clean = Normalize.Text(name);
         if (clean is null) return;
-        string key = Normalize.Key(clean);
+        var key = Normalize.Key(clean);
         var genreId = tx.Single("SELECT id FROM genre WHERE name_key = $1", r => r.IdN(0), key);
         if (genreId is null)
         {
@@ -389,7 +397,7 @@ public sealed class Importer(ImageStore images)
     {
         var parts = (type ?? "").ToLowerInvariant().Split([';', '/', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         string[] primaries = ["album", "single", "ep", "broadcast", "other"];
-        string? primary = parts.FirstOrDefault(p => primaries.Contains(p));
+        var primary = parts.FirstOrDefault(p => primaries.Contains(p));
         var secondary = parts.Where(p => !primaries.Contains(p)).ToList();
         if (compilation && !secondary.Contains("compilation")) secondary.Add("compilation");
         return (primary ?? "album", secondary.Count > 0 ? string.Join(",", secondary) : null);
@@ -399,8 +407,11 @@ public sealed class Importer(ImageStore images)
     private static string SortName(string name)
     {
         foreach (var article in new[] { "The ", "A ", "An " })
+        {
             if (name.StartsWith(article, StringComparison.OrdinalIgnoreCase) && name.Length > article.Length)
                 return $"{name[article.Length..]}, {name[..(article.Length - 1)]}";
+        }
+
         return name;
     }
 }

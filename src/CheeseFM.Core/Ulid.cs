@@ -24,9 +24,9 @@ public readonly struct Ulid : IEquatable<Ulid>, IComparable<Ulid>
     {
         Span<byte> rnd = stackalloc byte[10];
         RandomNumberGenerator.Fill(rnd);
-        ulong ms = (ulong)time.ToUnixTimeMilliseconds() & 0xFFFF_FFFF_FFFFUL;
-        ulong hi = (ms << 16) | BinaryPrimitives.ReadUInt16BigEndian(rnd);
-        ulong lo = BinaryPrimitives.ReadUInt64BigEndian(rnd[2..]);
+        var ms = (ulong)time.ToUnixTimeMilliseconds() & 0xFFFF_FFFF_FFFFUL;
+        var hi = (ms << 16) | BinaryPrimitives.ReadUInt16BigEndian(rnd);
+        var lo = BinaryPrimitives.ReadUInt64BigEndian(rnd[2..]);
         return new Ulid(hi, lo);
     }
 
@@ -38,8 +38,8 @@ public readonly struct Ulid : IEquatable<Ulid>, IComparable<Ulid>
     {
         Span<char> c = stackalloc char[26];
         // 128 bits -> 26 chars of 5 bits; first char carries the top 3 bits.
-        UInt128 v = ((UInt128)_hi << 64) | _lo;
-        for (int i = 25; i >= 0; i--)
+        var v = ((UInt128)_hi << 64) | _lo;
+        for (var i = 25; i >= 0; i--)
         {
             c[i] = Alphabet[(int)(v & 31)];
             v >>= 5;
@@ -55,9 +55,9 @@ public readonly struct Ulid : IEquatable<Ulid>, IComparable<Ulid>
         result = default;
         if (s.Length != 26) return false;
         UInt128 v = 0;
-        foreach (char ch in s)
+        foreach (var ch in s)
         {
-            int d = Decode(ch);
+            var d = Decode(ch);
             if (d < 0) return false;
             v = (v << 5) | (uint)d;
         }

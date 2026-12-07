@@ -80,8 +80,8 @@ public sealed class VibeClient : IRangeSource, IAsyncDisposable
 
     private async Task ControlLoop()
     {
-        string reason = "Lost the connection to the host.";
-        bool byHost = false;
+        var reason = "Lost the connection to the host.";
+        var byHost = false;
         try
         {
             while (await _control.ReadMessageAsync(_cts.Token).ConfigureAwait(false) is { } m)
@@ -119,11 +119,14 @@ public sealed class VibeClient : IRangeSource, IAsyncDisposable
         {
             End(reason, byHost);
             // Hang up at once, so the host (which waits for its listeners to go before it closes) can finish.
-            if (byHost) _ = Task.Run(async () =>
+            if (byHost)
+            {
+                _ = Task.Run(async () =>
             {
                 await _control.DisposeAsync().ConfigureAwait(false);
                 await _data.DisposeAsync().ConfigureAwait(false);
             });
+            }
         }
     }
 
@@ -131,7 +134,7 @@ public sealed class VibeClient : IRangeSource, IAsyncDisposable
     {
         try
         {
-            for (int i = 0; !_cts.IsCancellationRequested; i++)
+            for (var i = 0; !_cts.IsCancellationRequested; i++)
             {
                 await _control.SendAsync(new Ping(VibeClock.NowUs), _cts.Token).ConfigureAwait(false);
                 // Quick at first (a good estimate before the first track starts), then a slow trickle.
@@ -145,7 +148,7 @@ public sealed class VibeClient : IRangeSource, IAsyncDisposable
     /// <summary>The host's lyrics for an item of the window; null when it has none (or does not answer).</summary>
     public async Task<LyricsReply?> LyricsAsync(string itemId, CancellationToken ct)
     {
-        uint id = Interlocked.Increment(ref _nextRequest);
+        var id = Interlocked.Increment(ref _nextRequest);
         var tcs = new TaskCompletionSource<LyricsReply>(TaskCreationOptions.RunContinuationsAsynchronously);
         _lyrics[id] = tcs;
         try
@@ -163,12 +166,12 @@ public sealed class VibeClient : IRangeSource, IAsyncDisposable
     public async Task DownloadAsync(string mediaId, long size, string path, CancellationToken ct)
     {
         var buf = new byte[Wire.MaxRange];
-        string temp = path + ".part";
+        var temp = path + ".part";
         await using (var f = new FileStream(temp, FileMode.Create, FileAccess.Write))
         {
             for (long at = 0; at < size;)
             {
-                int n = await ReadAsync(mediaId, at, buf.AsMemory(0, (int)Math.Min(buf.Length, size - at)), ct).ConfigureAwait(false);
+                var n = await ReadAsync(mediaId, at, buf.AsMemory(0, (int)Math.Min(buf.Length, size - at)), ct).ConfigureAwait(false);
                 if (n <= 0) throw new IOException("The host's file ended early.");
                 await f.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
                 at += n;
@@ -190,8 +193,8 @@ public sealed class VibeClient : IRangeSource, IAsyncDisposable
     public async ValueTask<int> ReadAsync(string mediaId, long offset, Memory<byte> buffer, CancellationToken ct)
     {
         if (_dataGone) throw new IOException("Not connected to the host.");
-        int length = Math.Min(buffer.Length, Wire.MaxRange);
-        uint id = Interlocked.Increment(ref _nextRequest);
+        var length = Math.Min(buffer.Length, Wire.MaxRange);
+        var id = Interlocked.Increment(ref _nextRequest);
         var tcs = new TaskCompletionSource<(int, ReadOnlyMemory<byte>)>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = tcs;
         try

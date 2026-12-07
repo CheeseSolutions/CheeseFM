@@ -2,13 +2,12 @@ using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Core;
 using CheeseFM.Library;
-
 using CheeseFM.UI.Controls;
 using CheeseFM.UI.Updates;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -22,7 +21,7 @@ public sealed partial class NavItem(string name, Geometry? icon, PageViewModel p
     [ObservableProperty] private bool _isSelected;
 
     /// <summary>A count shown as a red dot next to the name (fixes waiting in Tidy up); 0 hides it.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasBadge), nameof(BadgeText))] private int _badge;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(HasBadge), nameof(BadgeText))] private int _badge;
     public bool HasBadge => Badge > 0;
     public string BadgeText => Badge > 99 ? "99+" : Badge.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
@@ -430,7 +429,7 @@ public sealed partial class MainViewModel : ObservableObject
         public async Task PrepareRestartAsync()
         {
             var player = main.Host.Player;
-            bool playing = IsPlaying;
+            var playing = IsPlaying;
             player.Pause("update restart");
             player.SaveState(force: true);
             // The writer runs in order: once this is stored, so is the state above.

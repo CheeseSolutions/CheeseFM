@@ -242,7 +242,7 @@ public class EditorTests
         var target = lib.Queries.Tracks("Rocket Queen").Single().ReleaseId;
         Assert.Equal(target, lib.Queries.OtherCopies(michelle.ReleaseId).Single().ReleaseId);
 
-        int moved = await lib.Db.Writer.Run((c, t) => MetadataEditor.MoveTracks(new Tx(c, t), [michelle.TrackId], target));
+        var moved = await lib.Db.Writer.Run((c, t) => MetadataEditor.MoveTracks(new Tx(c, t), [michelle.TrackId], target));
 
         Assert.Equal(1, moved);
         var album = lib.Queries.Albums().Single();                    // the emptied copy is gone

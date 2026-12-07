@@ -67,7 +67,7 @@ public sealed class Visualizer : Control
 
     private void UpdateRunning()
     {
-        bool want = _attached && Active && Mode != VisualizerMode.Off && Source is not null;
+        var want = _attached && Active && Mode != VisualizerMode.Off && Source is not null;
         if (want == _running) return;
         _running = want;
         _lastFrame = null;
@@ -78,15 +78,18 @@ public sealed class Visualizer : Control
     private void OnFrame(TimeSpan now)
     {
         if (!_running || Source is not { } source) return;
-        double dt = _lastFrame is { } last ? Math.Clamp((now - last).TotalSeconds, 0.001, 0.25) : 1 / 60.0;
+        var dt = _lastFrame is { } last ? Math.Clamp((now - last).TotalSeconds, 0.001, 0.25) : 1 / 60.0;
         _lastFrame = now;
         _analyzer ??= new SpectrumAnalyzer(Math.Clamp(Bands, 8, 128), source.SampleRate);
 
-        long total = source.ReadVisualization(_buffer);
+        var total = source.ReadVisualization(_buffer);
         // Audio arrives in device periods (often longer than a frame), so "nothing new" only means stopped
         // (or no device) once it lasts a while; then let the picture settle instead of freezing.
         if (total != _lastTotal) { _lastTotal = total; _lastNewAudio = now; }
-        else if (now - _lastNewAudio > TimeSpan.FromMilliseconds(150)) Array.Clear(_buffer);
+        else if (now - _lastNewAudio > TimeSpan.FromMilliseconds(150))
+        {
+            Array.Clear(_buffer);
+        }
 
         if (Mode is VisualizerMode.Spectrum or VisualizerMode.Mirror)
         {
@@ -94,8 +97,8 @@ public sealed class Visualizer : Control
             var levels = _analyzer.Levels;
             if (_shown.Length != levels.Length) _shown = new float[levels.Length];
             // A touch of smoothing on the way up too: steadier bars without feeling late (~35 ms).
-            float k = (float)Math.Clamp(dt * 28, 0, 1);
-            for (int i = 0; i < levels.Length; i++) _shown[i] += (levels[i] - _shown[i]) * k;
+            var k = (float)Math.Clamp(dt * 28, 0, 1);
+            for (var i = 0; i < levels.Length; i++) _shown[i] += (levels[i] - _shown[i]) * k;
         }
 
         InvalidateVisual();
@@ -120,12 +123,12 @@ public sealed class Visualizer : Control
 
     private void DrawSpectrum(DrawingContext ctx, double w, double h, ReadOnlySpan<float> peaks, Color accent, Color light)
     {
-        int n = _shown.Length;
+        var n = _shown.Length;
         if (n == 0) return;
-        double floor = h * 0.8;            // bars stand on this line; the reflection goes below
-        double room = floor - 6;
+        var floor = h * 0.8;            // bars stand on this line; the reflection goes below
+        var room = floor - 6;
         double slot = w / n, gap = Math.Max(2, slot * 0.28), bw = Math.Max(1.5, slot - gap);
-        double radius = Math.Min(3, bw / 2);
+        var radius = Math.Min(3, bw / 2);
         var bar = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, floor, RelativeUnit.Absolute),
@@ -139,15 +142,15 @@ public sealed class Visualizer : Control
             GradientStops = { new GradientStop(WithAlpha(accent, 0.28), 0), new GradientStop(WithAlpha(accent, 0), 1) },
         };
         var peak = new ImmutableSolidColorBrush(WithAlpha(light, 0.9));
-        for (int i = 0; i < n; i++)
+        for (var i = 0; i < n; i++)
         {
             double level = _shown[i];
-            double x = i * slot + gap / 2;
+            var x = i * slot + gap / 2;
             if (level > 0.008)
             {
-                double bh = level * room;
+                var bh = level * room;
                 ctx.DrawRectangle(bar, null, new RoundedRect(new Rect(x, floor - bh, bw, bh), radius, radius, 0, 0));
-                double rh = Math.Min(bh * 0.35, h - floor - 2);
+                var rh = Math.Min(bh * 0.35, h - floor - 2);
                 if (rh > 1) ctx.DrawRectangle(reflection, null, new RoundedRect(new Rect(x, floor + 2, bw, rh), 0, 0, radius, radius));
             }
             if (i < peaks.Length && peaks[i] > 0.03 && peaks[i] > level + 0.02)
@@ -157,9 +160,9 @@ public sealed class Visualizer : Control
 
     private void DrawMirror(DrawingContext ctx, double w, double h, Color accent, Color light)
     {
-        int n = _shown.Length;
+        var n = _shown.Length;
         if (n == 0) return;
-        double mid = h / 2;
+        var mid = h / 2;
         // Bass in the centre, highs towards both edges: 2n bars across.
         double slot = w / (2 * n), gap = Math.Max(2, slot * 0.3), bw = Math.Max(1.5, slot - gap);
         var brush = new LinearGradientBrush
@@ -172,14 +175,14 @@ public sealed class Visualizer : Control
                 new GradientStop(accent, 0.5), new GradientStop(light, 0.62), new GradientStop(WithAlpha(light, 0.15), 1),
             },
         };
-        for (int i = 0; i < n; i++)
+        for (var i = 0; i < n; i++)
         {
             double level = _shown[i];
             if (level <= 0.008) continue;
-            double half = Math.Max(bw / 2, level * (mid - 4));
-            double r = bw / 2;
-            double xr = w / 2 + i * slot + gap / 2;
-            double xl = w / 2 - (i + 1) * slot + gap / 2;
+            var half = Math.Max(bw / 2, level * (mid - 4));
+            var r = bw / 2;
+            var xr = w / 2 + i * slot + gap / 2;
+            var xl = w / 2 - (i + 1) * slot + gap / 2;
             ctx.DrawRectangle(brush, null, new RoundedRect(new Rect(xr, mid - half, bw, half * 2), r));
             ctx.DrawRectangle(brush, null, new RoundedRect(new Rect(xl, mid - half, bw, half * 2), r));
         }
@@ -188,10 +191,10 @@ public sealed class Visualizer : Control
     private void DrawWave(DrawingContext ctx, double w, double h, Color accent, Color light)
     {
         const int frames = 1536; // ~32 ms on screen
-        int total = _buffer.Length / 2;
+        var total = _buffer.Length / 2;
         // Trigger like an oscilloscope: start where the wave rises through zero, so it stands still.
-        int start = total - frames;
-        for (int f = total - frames - 1; f > total - frames - 1200 && f > 1; f--)
+        var start = total - frames;
+        for (var f = total - frames - 1; f > total - frames - 1200 && f > 1; f--)
         {
             float prev = _buffer[(f - 1) * 2] + _buffer[(f - 1) * 2 + 1], cur = _buffer[f * 2] + _buffer[f * 2 + 1];
             if (prev < 0 && cur >= 0) { start = f; break; }
@@ -199,25 +202,25 @@ public sealed class Visualizer : Control
 
         // Quiet passages are scaled up (at most 4x), settling smoothly so the trace does not pump.
         float loudest = 0;
-        for (int f = start; f < start + frames; f++) loudest = Math.Max(loudest, Math.Abs(0.5f * (_buffer[f * 2] + _buffer[f * 2 + 1])));
+        for (var f = start; f < start + frames; f++) loudest = Math.Max(loudest, Math.Abs(0.5f * (_buffer[f * 2] + _buffer[f * 2 + 1])));
         if (loudest < 0.002) return; // silence: draw nothing
-        double target = Math.Clamp(0.8 / loudest, 1, 4);
+        var target = Math.Clamp(0.8 / loudest, 1, 4);
         _waveGain += (target - _waveGain) * (target < _waveGain ? 0.35 : 0.04);
 
         double mid = h / 2, amp = (h / 2 - 6) * _waveGain;
-        int points = (int)Math.Clamp(w / 2, 64, frames);
+        var points = (int)Math.Clamp(w / 2, 64, frames);
         var line = new StreamGeometry();
         var fill = new StreamGeometry();
         using (var g = line.Open())
         using (var fg = fill.Open())
         {
             fg.BeginFigure(new Point(0, mid), true);
-            for (int p = 0; p < points; p++)
+            for (var p = 0; p < points; p++)
             {
-                int f = start + (int)((long)p * frames / points);
-                float s = 0.5f * (_buffer[f * 2] + _buffer[f * 2 + 1]);
+                var f = start + (int)((long)p * frames / points);
+                var s = 0.5f * (_buffer[f * 2] + _buffer[f * 2 + 1]);
                 // Fade the ends so the trace floats rather than being cut off.
-                double edge = Math.Min(1, Math.Min(p, points - 1 - p) / (points * 0.08));
+                var edge = Math.Min(1, Math.Min(p, points - 1 - p) / (points * 0.08));
                 var pt = new Point(p * w / (points - 1), mid - Math.Clamp(s * amp * edge, -(mid - 4), mid - 4));
                 if (p == 0) g.BeginFigure(pt, false);
                 else g.LineTo(pt);

@@ -74,7 +74,7 @@ public sealed class VibeService : IAsyncDisposable
         get
         {
             if (_defaultName is { } set) return set;
-            string n = Environment.UserName;
+            var n = Environment.UserName;
             return string.IsNullOrWhiteSpace(n) ? "CheeseFM" : char.ToUpperInvariant(n[0]) + n[1..];
         }
         // Where the user name means nothing (Android): the device's name.
@@ -114,8 +114,14 @@ public sealed class VibeService : IAsyncDisposable
         {
             if (_host != host || ct.IsCancellationRequested) { _ = mapper.DisposeAsync().AsTask(); return; }
             _mapper = mapper;
-            if (mapper.Mapping is not { } m) Reachability = Reachability.LocalOnly;
-            else if (m.BehindCarrierNat) Reachability = Reachability.CarrierNat;
+            if (mapper.Mapping is not { } m)
+            {
+                Reachability = Reachability.LocalOnly;
+            }
+            else if (m.BehindCarrierNat)
+            {
+                Reachability = Reachability.CarrierNat;
+            }
             else
             {
                 Reachability = Reachability.Internet;

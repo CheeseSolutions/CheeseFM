@@ -13,8 +13,11 @@ public class AlbumFinderTests
     /// <summary>Real lengths: the test files are a fraction of a second, so they are given these in the database.</summary>
     private static readonly Dictionary<string, long> Lengths = new()
     {
-        ["Down to the Waterline"] = 235_000, ["Sultans of Swing"] = 348_000, ["So Far Away"] = 312_000,
-        ["Money for Nothing"] = 506_000, ["Walk of Life"] = 252_000,
+        ["Down to the Waterline"] = 235_000,
+        ["Sultans of Swing"] = 348_000,
+        ["So Far Away"] = 312_000,
+        ["Money for Nothing"] = 506_000,
+        ["Walk of Life"] = 252_000,
     };
 
     private static string Q(string s) => "\"" + s + "\"";

@@ -30,10 +30,10 @@ public sealed class AppPaths
     /// </summary>
     public static AppPaths Default()
     {
-        string? env = Environment.GetEnvironmentVariable("CHEESEFM_HOME");
+        var env = Environment.GetEnvironmentVariable("CHEESEFM_HOME");
         if (!string.IsNullOrEmpty(env)) return new AppPaths(env);
-        string baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
-        string root = OperatingSystem.IsMacOS()
+        var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
+        var root = OperatingSystem.IsMacOS()
             ? Path.Combine(baseDir, "CheeseHub", "CheeseFM", "Data")
             : Path.Combine(baseDir, "CheeseHub", "CheeseFM");
         string? note = null;
@@ -53,14 +53,14 @@ public sealed class AppPaths
         note = null;
         var entries = DataEntries.Select(e => Path.Combine(legacy, e)).Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
         if (entries.Count == 0) return root;
-        string staging = root + ".moving";
+        var staging = root + ".moving";
         var moved = new List<(string From, string To)>();
         try
         {
             Directory.CreateDirectory(staging);
             foreach (var from in entries)
             {
-                string to = Path.Combine(staging, Path.GetFileName(from));
+                var to = Path.Combine(staging, Path.GetFileName(from));
                 if (Directory.Exists(from)) Directory.Move(from, to);
                 else File.Move(from, to);
                 moved.Add((from, to));

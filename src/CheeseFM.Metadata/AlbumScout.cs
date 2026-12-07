@@ -29,7 +29,7 @@ public sealed class AlbumScout(MetadataService svc, Database db, History kv)
         {
             ct.ThrowIfCancellationRequested();
             var songs = svc.Albums.Describe(artist.Select(c => c.Track));
-            int before = done;
+            var before = done;
             var guesses = await svc.Albums.FindAsync(songs, new Progress<int>(n => progress?.Report(new Progress(before + n, total))), ct)
                 .ConfigureAwait(false);
             done += songs.Count;
@@ -49,13 +49,16 @@ public sealed class AlbumScout(MetadataService svc, Database db, History kv)
         if (!svc.OnlineEnabled) return 0;
         List<Ulid> albums;
         using (var c = db.Open())
+        {
             albums = c.Query("""
                 SELECT DISTINCT m.release_id FROM track t JOIN medium m ON m.id = t.medium_id
                 JOIN external_id e ON e.entity_type = 'release' AND e.entity_id = m.release_id AND e.provider = 'musicbrainz'
                 WHERE NOT EXISTS (SELECT 1 FROM external_id x WHERE x.entity_type = 'track' AND x.entity_id = t.id AND x.provider = 'musicbrainz')
                   AND EXISTS (SELECT 1 FROM audio_file f WHERE f.track_id = t.id AND f.missing = 0)
                 """, r => r.Id(0));
-        int confirmed = 0;
+        }
+
+        var confirmed = 0;
         foreach (var album in albums)
         {
             ct.ThrowIfCancellationRequested();
@@ -113,26 +116,29 @@ public sealed class AlbumScout(MetadataService svc, Database db, History kv)
             if (where.All(x => x.Album!.Id == p.LocalReleaseId || (x.Album.GroupMbid is not null && x.Album.GroupMbid == p.GroupMbid))) continue;
             var songs = where.Where(x => x.Album!.Id != p.LocalReleaseId).Select(x => x.Song).ToList();
             var from = where.Where(x => songs.Contains(x.Song)).Select(x => x.Album!).DistinctBy(a => a.Id).ToList();
-            string album = $"“{p.Title}”{(p.Year is { } y ? $" ({y})" : "")}";
-            string names = AlbumChecks.Join(songs.Select(Title).ToList());
+            var album = $"“{p.Title}”{(p.Year is { } y ? $" ({y})" : "")}";
+            var names = AlbumChecks.Join(songs.Select(Title).ToList());
 
             if (p.Songs.Count >= 2 && (from.Count >= 2 || p.LocalReleaseId is not null))
             {
                 list.Add(new AlbumSuggestion(AlbumIssue.BelongTogether,
                     $"{AlbumChecks.Count(p.Songs.Count, "song")} are from {album} by {p.Artist}",
-                    $"{names}, now on {AlbumChecks.Join(from.Select(a => a.Title).ToList(), 2)}", songs) { Target = p });
+                    $"{names}, now on {AlbumChecks.Join(from.Select(a => a.Title).ToList(), 2)}", songs)
+                { Target = p });
             }
             else if (from.Count == 1 && from[0].Mbid is not null)
             {
                 list.Add(new AlbumSuggestion(AlbumIssue.BelongsElsewhere,
                     $"{(songs.Count == 1 ? names : AlbumChecks.Count(songs.Count, "song"))} {(songs.Count == 1 ? "is" : "are")} on {album}, not “{from[0].Title}”",
-                    songs.Count == 1 ? $"by {p.Artist}" : names, songs) { Target = p });
+                    songs.Count == 1 ? $"by {p.Artist}" : names, songs)
+                { Target = p });
             }
             else if (!p.Secondary)
             {
                 list.Add(new AlbumSuggestion(AlbumIssue.AlbumFound,
                     $"{(songs.Count == 1 ? names : AlbumChecks.Count(songs.Count, "song"))} {(songs.Count == 1 ? "is" : "are")} from {album} by {p.Artist}",
-                    songs.Count == 1 ? $"now on “{from.FirstOrDefault()?.Title}”" : names, songs) { Target = p });
+                    songs.Count == 1 ? $"now on “{from.FirstOrDefault()?.Title}”" : names, songs)
+                { Target = p });
             }
         }
         return list;

@@ -31,18 +31,18 @@ public static class MetadataEditor
     /// <summary>Applies changes. With <paramref name="lockFields"/>, each changed field is locked.</summary>
     public static int Apply(Tx tx, IEnumerable<FieldChange> changes, string source = UserSource, bool lockFields = true)
     {
-        long now = Sql.Now();
-        int written = 0;
+        var now = Sql.Now();
+        var written = 0;
         foreach (var ch in changes)
         {
-            string? value = Normalize.Text(ch.Value);
-            bool ok = (ch.EntityType, ch.Field) switch
+            var value = Normalize.Text(ch.Value);
+            var ok = (ch.EntityType, ch.Field) switch
             {
                 ("track" or "release", "artist") => SetArtist(tx, ch.EntityType, ch.Id, value, source, now, lockFields),
                 ("track", "disc") => MoveToDisc(tx, ch.Id, value, source, now, lockFields),
                 ("track", "title") => SetTrackTitle(tx, ch.Id, value, source, now, lockFields),
                 ("release", "title") => SetReleaseTitle(tx, ch.Id, value, source, now, lockFields),
-                ("track", "position") => int.TryParse(value, out int p) && p > 0
+                ("track", "position") => int.TryParse(value, out var p) && p > 0
                     && MetadataApplier.SetField(tx, "track", ch.Id, "position", p.ToString(), source, now, lockFields)
                     && MetadataApplier.SetField(tx, "track", ch.Id, "number", p.ToString(), source, now, lockFields),
                 _ => MetadataApplier.SetField(tx, ch.EntityType, ch.Id, ch.Field, value, source, now, lockFields),
@@ -57,7 +57,7 @@ public static class MetadataEditor
     public static void SetLocked(Tx tx, string entityType, Ulid id, string field, bool locked)
     {
         field = Column(field);
-        long now = Sql.Now();
+        var now = Sql.Now();
         tx.Exec("""
             INSERT INTO field_provenance(entity_type, entity_id, field, source, updated_at, locked) VALUES ($1,$2,$3,$4,$5,$6)
             ON CONFLICT(entity_type, entity_id, field) DO UPDATE SET locked = excluded.locked, updated_at = excluded.updated_at
@@ -128,10 +128,10 @@ public static class MetadataEditor
     private static bool SetArtist(Tx tx, string entityType, Ulid id, string? text, string source, long now, bool lockIt)
     {
         if (!lockIt && IsLocked(tx, entityType, id, "artist_credit_id")) return false;
-        string? creditId = text is null ? null : ResolveCreditText(tx, text, now).ToString();
+        var creditId = text is null ? null : ResolveCreditText(tx, text, now).ToString();
         if (entityType == "track") return SetTrackCredit(tx, id, creditId, source, now, lockIt);
 
-        string? oldCredit = tx.Single("SELECT artist_credit_id FROM release WHERE id = $1", r => r.Str(0), id);
+        var oldCredit = tx.Single("SELECT artist_credit_id FROM release WHERE id = $1", r => r.Str(0), id);
         if (!MetadataApplier.SetField(tx, "release", id, "artist_credit_id", creditId, source, now, lockIt)) return false;
         var group = tx.Single("SELECT release_group_id FROM release WHERE id = $1", r => r.Id(0), id);
         if (tx.Long("SELECT COUNT(*) FROM release WHERE release_group_id = $1", group) == 1)
@@ -195,7 +195,7 @@ public static class MetadataEditor
 
     private static bool MoveToDisc(Tx tx, Ulid trackId, string? value, string source, long now, bool lockIt)
     {
-        if (!int.TryParse(value, out int disc) || disc < 1) return false;
+        if (!int.TryParse(value, out var disc) || disc < 1) return false;
         if (!lockIt && IsLocked(tx, "track", trackId, "medium_id")) return false;
         var (mediumId, releaseId, current) = tx.Single("""
             SELECT m.id, m.release_id, m.position FROM track t JOIN medium m ON m.id = t.medium_id WHERE t.id = $1
@@ -224,8 +224,8 @@ public static class MetadataEditor
     /// </summary>
     public static int MoveTracks(Tx tx, IEnumerable<Ulid> trackIds, Ulid targetReleaseId, string source = UserSource, bool lockIt = true)
     {
-        long now = Sql.Now();
-        int moved = 0;
+        var now = Sql.Now();
+        var moved = 0;
         var emptied = new HashSet<Ulid>();
         foreach (var trackId in trackIds.Distinct().ToList())
         {
@@ -255,7 +255,7 @@ public static class MetadataEditor
                     medium = Ulid.NewUlid();
                     tx.Exec("INSERT INTO medium(id, release_id, position) VALUES ($1,$2,$3)", medium, targetReleaseId, row.Disc);
                 }
-                int pos = tx.Long("SELECT COUNT(*) FROM track WHERE medium_id = $1 AND position = $2", medium, row.Pos) == 0
+                var pos = tx.Long("SELECT COUNT(*) FROM track WHERE medium_id = $1 AND position = $2", medium, row.Pos) == 0
                     ? row.Pos : (int)tx.Long("SELECT COALESCE(MAX(position), 0) + 1 FROM track WHERE medium_id = $1", medium);
                 // A track without its own credit was by its album's artist; keep that when the new album is someone else's.
                 // Unlocked: it is a carried-over guess, and a later lookup may well know better.
@@ -295,8 +295,8 @@ public static class MetadataEditor
     /// <summary>An empty album (its own release group) to move songs into. Discs are created as tracks arrive.</summary>
     public static Ulid NewAlbum(Tx tx, string title, string? artistText)
     {
-        long now = Sql.Now();
-        string clean = Normalize.Text(title) ?? "New album";
+        var now = Sql.Now();
+        var clean = Normalize.Text(title) ?? "New album";
         Ulid? credit = Normalize.Text(artistText) is { } a ? ResolveCreditText(tx, a, now) : null;
         var group = Ulid.NewUlid();
         tx.Exec("""
@@ -356,7 +356,7 @@ public static class MetadataEditor
             """, r => (Id: r.Id(0), Name: r.GetString(1)));
         foreach (var (from, name) in orphans)
         {
-            string key = Normalize.Key(Cleanup.CleanArtist(name)?.Text ?? name);
+            var key = Normalize.Key(Cleanup.CleanArtist(name)?.Text ?? name);
             var successors = tx.Query("""
                 SELECT a.id FROM artist a
                 WHERE a.name_key = $1 AND a.id <> $2 AND EXISTS (SELECT 1 FROM artist_credit_name n WHERE n.artist_id = a.id)

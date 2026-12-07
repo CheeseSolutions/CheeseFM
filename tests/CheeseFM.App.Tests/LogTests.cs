@@ -10,7 +10,7 @@ public class LogTests
 {
     private static string TempDir()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "cheesefm-logtest-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "cheesefm-logtest-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         return dir;
     }
@@ -18,7 +18,7 @@ public class LogTests
     [Fact]
     public void Session_file_gets_every_line_with_exceptions_indented()
     {
-        string dir = TempDir();
+        var dir = TempDir();
         try
         {
             string path;
@@ -44,10 +44,10 @@ public class LogTests
     [Fact]
     public void Keeps_only_the_newest_sessions()
     {
-        string dir = TempDir();
+        var dir = TempDir();
         try
         {
-            for (int i = 0; i < LogFile.KeepSessions + 5; i++)
+            for (var i = 0; i < LogFile.KeepSessions + 5; i++)
                 File.WriteAllText(Path.Combine(dir, $"cheesefm-20260101-0000{i:00}-1.log"), "old");
             File.WriteAllText(Path.Combine(dir, "unrelated.txt"), "keep me");
             using (LogFile.Open(dir, echo: false)) { }
@@ -63,7 +63,7 @@ public class LogTests
     [Fact]
     public void Writing_after_dispose_is_ignored()
     {
-        string dir = TempDir();
+        var dir = TempDir();
         try
         {
             var log = LogFile.Open(dir, echo: false);
@@ -91,7 +91,7 @@ public class LogTests
             using var engine = new PlaybackEngine(OutputMode.Null);
             using var player = new PlayerService(engine, new History(lib.Db), lib.Queries);
             player.PlayTracks(lib.Queries.Tracks(), source: "test-play");
-            for (int i = 0; i < 100 && engine.State != PlaybackState.Playing; i++) await Task.Delay(20);
+            for (var i = 0; i < 100 && engine.State != PlaybackState.Playing; i++) await Task.Delay(20);
             player.Seek(TimeSpan.FromSeconds(1), "test-seek");
             player.Pause("MPRIS :1.99");
             await Task.Delay(200);

@@ -119,7 +119,7 @@ public sealed class Scanner
             finally { work.Writer.Complete(); }
         }, ct);
 
-        int workers = Math.Clamp(Environment.ProcessorCount / 2, 1, 6);
+        var workers = Math.Clamp(Environment.ProcessorCount / 2, 1, 6);
         var probing = Enumerable.Range(0, workers).Select(_ => Task.Run(async () =>
         {
             await foreach (var path in work.Reader.ReadAllAsync(ct).ConfigureAwait(false))
@@ -205,7 +205,7 @@ public sealed class Scanner
                 var tags = FileTags.Parse(tagPairs);
                 if (hint is not null) tags = ImportHints.Apply(tags, hint);
                 var pic = probe.Picture;
-                string audioHash = AudioIdentity.Compute(probe);
+                var audioHash = AudioIdentity.Compute(probe);
                 return new ScannedFile(
                     sourceId, path, fi.Length, MTime(fi), audioHash,
                     AudioIdentity.HashTags(tagPairs, pic?.Data.Length ?? 0),
@@ -230,10 +230,14 @@ public sealed class Scanner
         {
             foreach (var f in Directory.EnumerateFiles(dir))
             {
-                string ext = Path.GetExtension(f);
+                var ext = Path.GetExtension(f);
                 if (!ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase)
-                    && !ext.Equals(".png", StringComparison.OrdinalIgnoreCase)) continue;
-                string name = Path.GetFileNameWithoutExtension(f);
+                    && !ext.Equals(".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var name = Path.GetFileNameWithoutExtension(f);
                 if (FolderImageNames.Any(n => name.Equals(n, StringComparison.OrdinalIgnoreCase))) return f;
             }
         }

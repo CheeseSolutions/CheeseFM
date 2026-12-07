@@ -21,7 +21,7 @@ public sealed class AlbumOrganizer(MetadataService svc, Database db)
 
     public async Task<SortReport> SortAsync(IReadOnlyList<AlbumGuess> placements, bool fetchCover = true, CancellationToken ct = default)
     {
-        int moved = 0;
+        var moved = 0;
         var albums = new List<Ulid>();
         var problems = new List<string>();
         foreach (var g in placements.Where(p => p.Songs.Count > 0))
@@ -45,7 +45,7 @@ public sealed class AlbumOrganizer(MetadataService svc, Database db)
 
             // The songs are all that an unmatched album has: that album simply is this one, so match it in place
             // (keeps its cover, edits and history). Otherwise start a new album for them.
-            Ulid target = SoleUnmatchedAlbum(songs) ?? await db.Writer.Run((c, t) =>
+            var target = SoleUnmatchedAlbum(songs) ?? await db.Writer.Run((c, t) =>
             {
                 var tx = new Tx(c, t);
                 var id = MetadataEditor.NewAlbum(tx, g.Title, g.Artist);
@@ -67,7 +67,7 @@ public sealed class AlbumOrganizer(MetadataService svc, Database db)
         switch (s.Kind)
         {
             case AlbumIssue.SameAlbumTwice when s.MergeFrom is { } from && s.MergeInto is { } into:
-                int n = await db.Writer.Run((c, t) => MetadataEditor.MergeRelease(new Tx(c, t), from, into, MetadataEditor.CleanupSource, lockIt: false))
+                var n = await db.Writer.Run((c, t) => MetadataEditor.MergeRelease(new Tx(c, t), from, into, MetadataEditor.CleanupSource, lockIt: false))
                     .ConfigureAwait(false);
                 await svc.ReapplyMatchAsync(into, ct).ConfigureAwait(false);
                 return new SortReport(n, [into], []);
@@ -76,7 +76,7 @@ public sealed class AlbumOrganizer(MetadataService svc, Database db)
                 var placements = AlbumFinder.Assign(await svc.Albums.FindAsync(songs, ct: ct).ConfigureAwait(false));
                 if (placements.Count == 0) return new SortReport(0, [], ["MusicBrainz knows no album for these songs."]);
                 var report = await SortAsync(placements, ct: ct).ConfigureAwait(false);
-                int missing = songs.Count - placements.Sum(p => p.Songs.Count);
+                var missing = songs.Count - placements.Sum(p => p.Songs.Count);
                 return missing > 0 ? report with { Problems = [.. report.Problems, $"No album found for {missing} of the songs; they stay where they are."] } : report;
             default:
                 return s.Target is { } target ? await SortAsync([target with { Songs = s.Tracks }], ct: ct).ConfigureAwait(false) : SortReport.Empty;
@@ -103,8 +103,8 @@ public sealed class AlbumOrganizer(MetadataService svc, Database db)
         var releases = songs.Select(s => c.QuerySingle("SELECT m.release_id FROM track t JOIN medium m ON m.id = t.medium_id WHERE t.id = $1",
             r => r.IdN(0), s)).Distinct().ToList();
         if (releases is not [{ } release]) return null;
-        long total = c.Scalar<long>("SELECT COUNT(*) FROM track t JOIN medium m ON m.id = t.medium_id WHERE m.release_id = $1", release);
-        long matched = c.Scalar<long>("SELECT COUNT(*) FROM external_id WHERE entity_type = 'release' AND entity_id = $1 AND provider = 'musicbrainz'", release);
+        var total = c.Scalar<long>("SELECT COUNT(*) FROM track t JOIN medium m ON m.id = t.medium_id WHERE m.release_id = $1", release);
+        var matched = c.Scalar<long>("SELECT COUNT(*) FROM external_id WHERE entity_type = 'release' AND entity_id = $1 AND provider = 'musicbrainz'", release);
         return total == songs.Count && matched == 0 ? release : null;
     }
 }

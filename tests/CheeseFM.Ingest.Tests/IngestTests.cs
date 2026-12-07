@@ -42,7 +42,7 @@ public sealed class TempHome : IDisposable
     {
         var psi = new ProcessStartInfo("ffmpeg", "-hide_banner -loglevel error -y " + args) { RedirectStandardError = true, UseShellExecute = false };
         using var p = Process.Start(psi)!;
-        string err = p.StandardError.ReadToEnd();
+        var err = p.StandardError.ReadToEnd();
         p.WaitForExit();
         if (p.ExitCode != 0) throw new InvalidOperationException($"ffmpeg {args}: {err}");
     }
@@ -50,7 +50,7 @@ public sealed class TempHome : IDisposable
     public string MakeAudio(string path, Dictionary<string, string>? tags = null, int freq = 440)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string meta = string.Join(" ", (tags ?? []).Select(kv => $"-metadata \"{kv.Key}={kv.Value}\""));
+        var meta = string.Join(" ", (tags ?? []).Select(kv => $"-metadata \"{kv.Key}={kv.Value}\""));
         Ffmpeg($"-f lavfi -i \"sine=frequency={freq}:duration=1\" -ac 2 -map_metadata -1 {meta} \"{path}\"");
         return path;
     }
@@ -89,10 +89,10 @@ public sealed class FakeYtDlp : IProcessRunner
         if (args.Contains("--version")) return Task.FromResult(new ProcessResult(0, "2026.10.22\n", ""));
         if (args.Contains("-J")) return Task.FromResult(new ProcessResult(0, ResolveJson, "WARNING: No supported JavaScript runtime could be found\n"));
 
-        string template = args[args.ToList().IndexOf("-o") + 1];
-        string dir = Path.GetDirectoryName(template)!;
+        var template = args[args.ToList().IndexOf("-o") + 1];
+        var dir = Path.GetDirectoryName(template)!;
         Directory.CreateDirectory(dir);
-        string target = Path.Combine(dir, "vid00000001" + Path.GetExtension(DownloadSource));
+        var target = Path.Combine(dir, "vid00000001" + Path.GetExtension(DownloadSource));
         File.Copy(DownloadSource!, target, true);
         onLine?.Invoke("LFM 512 1024", true);
         onLine?.Invoke(target, false);
@@ -196,9 +196,9 @@ public class LayoutTests
     [Fact]
     public void Destination_uses_album_folders_and_keeps_the_video_id()
     {
-        string root = Path.Combine(Path.GetTempPath(), "layout-" + Guid.NewGuid().ToString("N")[..6]);
+        var root = Path.Combine(Path.GetTempPath(), "layout-" + Guid.NewGuid().ToString("N")[..6]);
         var album = new ImportCandidate(YtDlpProvider.ProviderId, "u", "Paradise City")
-            { Artist = "Guns N' Roses", Album = "Appetite for Destruction", TrackNumber = 6, ExternalId = "abcDEF12345" };
+        { Artist = "Guns N' Roses", Album = "Appetite for Destruction", TrackNumber = 6, ExternalId = "abcDEF12345" };
         Assert.Equal(Path.Combine(root, "Guns N' Roses", "Appetite for Destruction", "06 Paradise City [abcDEF12345].m4a"),
             LibraryLayout.Destination(root, album, ".m4a"));
 
@@ -221,7 +221,7 @@ public class ProviderTests
     [Fact]
     public async Task Configured_ytdlp_reports_its_version()
     {
-        string exe = Path.GetTempFileName();
+        var exe = Path.GetTempFileName();
         try
         {
             var s = await new YtDlpProvider(new FakeYtDlp(), () => exe).DetectAsync();
@@ -245,19 +245,19 @@ public class ProviderTests
     [Fact]
     public void Zip_entries_cannot_escape_the_preview_folder()
     {
-        string root = Path.Combine(Path.GetTempPath(), "zipslip-" + Guid.NewGuid().ToString("N")[..6]);
+        var root = Path.Combine(Path.GetTempPath(), "zipslip-" + Guid.NewGuid().ToString("N")[..6]);
         Directory.CreateDirectory(root);
         try
         {
-            string zipPath = Path.Combine(root, "evil.zip");
+            var zipPath = Path.Combine(root, "evil.zip");
             using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
             {
                 using (var w = new StreamWriter(zip.CreateEntry("../escaped.mp3").Open())) w.Write("x");
                 using (var w = new StreamWriter(zip.CreateEntry("Album/01 ok.mp3").Open())) w.Write("x");
                 using (var w = new StreamWriter(zip.CreateEntry("readme.txt").Open())) w.Write("x");
             }
-            string previews = Path.Combine(root, "previews");
-            string dir = new ArchiveProvider(previews).Extract(zipPath, default);
+            var previews = Path.Combine(root, "previews");
+            var dir = new ArchiveProvider(previews).Extract(zipPath, default);
             Assert.False(File.Exists(Path.Combine(previews, "escaped.mp3")));
             Assert.True(File.Exists(Path.Combine(dir, "Album", "01 ok.mp3")));
             Assert.False(File.Exists(Path.Combine(dir, "readme.txt")));
@@ -284,7 +284,7 @@ public class ServiceTests
         };
         using var home = new TempHome(fake);
         fake.DownloadSource = home.MakeAudio(Path.Combine(home.Root, "src", "untagged.mp3")); // no tags at all
-        string exe = Path.Combine(home.Root, "yt-dlp");
+        var exe = Path.Combine(home.Root, "yt-dlp");
         File.WriteAllText(exe, "");
         await home.Settings.SetAsync(ImportService.YtDlpPathSetting, exe);
 
@@ -323,7 +323,7 @@ public class ServiceTests
         Assert.SkipUnless(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
         using var home = new TempHome();
         var source = await home.Service.EnsureSourceAsync();
-        string path = home.MakeAudio(Path.Combine(source.Path, "a.mp3"), new() { ["title"] = "Real Title", ["artist"] = "Real Artist" });
+        var path = home.MakeAudio(Path.Combine(source.Path, "a.mp3"), new() { ["title"] = "Real Title", ["artist"] = "Real Artist" });
         await ImportHints.PutAsync(home.Db, new ImportHint(path, "ytdlp", "zzzzzzzzzz1", null, "Hint Title", "Hint Artist", null, "Hint Album", null, null));
         await home.Scanner.ScanAsync(source);
 
@@ -338,10 +338,10 @@ public class ServiceTests
         Assert.SkipUnless(TempHome.HaveFfmpeg, "ffmpeg CLI needed to make test audio");
         using var home = new TempHome();
         // A Takeout-style zip with a tagged track and a cover.
-        string src = Path.Combine(home.Root, "zipsrc", "Takeout", "YouTube and YouTube Music", "music-uploads");
+        var src = Path.Combine(home.Root, "zipsrc", "Takeout", "YouTube and YouTube Music", "music-uploads");
         home.MakeAudio(Path.Combine(src, "upload.mp3"), new() { ["title"] = "Song", ["artist"] = "Band", ["album"] = "Record", ["track"] = "2" });
         TempHome.Ffmpeg($"-f lavfi -i \"color=c=red:s=64x64:d=1\" -frames:v 1 \"{Path.Combine(src, "cover.jpg")}\"");
-        string zipPath = Path.Combine(home.Root, "takeout.zip");
+        var zipPath = Path.Combine(home.Root, "takeout.zip");
         ZipFile.CreateFromDirectory(Path.Combine(home.Root, "zipsrc"), zipPath);
 
         var preview = await home.Service.ResolveAsync(zipPath);
@@ -350,7 +350,7 @@ public class ServiceTests
         var job = await home.WaitForAsync(_ => true);
 
         Assert.Equal(ImportStatus.Done, job.Status);
-        string dir = Path.Combine(home.Root, "Music", "Band", "Record");
+        var dir = Path.Combine(home.Root, "Music", "Band", "Record");
         Assert.Equal(Path.Combine(dir, "02 Song.mp3"), job.FilePath);
         Assert.True(File.Exists(Path.Combine(dir, "cover.jpg")));
         using var c = home.Db.Open();

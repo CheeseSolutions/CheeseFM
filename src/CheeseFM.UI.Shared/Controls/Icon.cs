@@ -69,12 +69,12 @@ public sealed class Icon : Control
     {
         if (Stretch == IconStretch.None) glyph = new Rect(0, 0, 24, 24);
         // A flat glyph (a minus sign) has no height to scale by; fit it by its width alone.
-        double sx = glyph.Width > 0 ? box.Width / glyph.Width : double.PositiveInfinity;
-        double sy = glyph.Height > 0 ? box.Height / glyph.Height : double.PositiveInfinity;
-        double scale = Stretch == IconStretch.None ? 1 : Math.Min(sx, sy);
+        var sx = glyph.Width > 0 ? box.Width / glyph.Width : double.PositiveInfinity;
+        var sy = glyph.Height > 0 ? box.Height / glyph.Height : double.PositiveInfinity;
+        var scale = Stretch == IconStretch.None ? 1 : Math.Min(sx, sy);
         if (double.IsInfinity(scale)) scale = 1;
-        double x = (box.Width - glyph.Width * scale) / 2 - glyph.X * scale;
-        double y = (box.Height - glyph.Height * scale) / 2 - glyph.Y * scale;
+        var x = (box.Width - glyph.Width * scale) / 2 - glyph.X * scale;
+        var y = (box.Height - glyph.Height * scale) / 2 - glyph.Y * scale;
         return new Matrix(scale, 0, 0, scale, x, y);
     }
 }

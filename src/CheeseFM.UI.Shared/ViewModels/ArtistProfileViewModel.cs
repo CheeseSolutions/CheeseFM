@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.Library.Enrich;
 using CheeseFM.Metadata;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -110,13 +110,17 @@ public sealed partial class ArtistProfileViewModel(MainViewModel main, ArtistSum
 
     private static string? DescribeFacts(ArtistProfileView v)
     {
-        string? type = v.Type switch
+        var type = v.Type switch
         {
-            "group" => "Band", "person" => "Artist", "orchestra" => "Orchestra", "choir" => "Choir", null => null,
+            "group" => "Band",
+            "person" => "Artist",
+            "orchestra" => "Orchestra",
+            "choir" => "Choir",
+            null => null,
             var t => Capitalize(t),
         };
-        string? where = v.Area ?? v.Country;
-        string? years = (Y(v.Begin), Y(v.End), v.Type) switch
+        var where = v.Area ?? v.Country;
+        var years = (Y(v.Begin), Y(v.End), v.Type) switch
         {
             (null, _, _) => null,
             ({ } b, null, "person") => $"born {b}",
@@ -147,8 +151,8 @@ public sealed partial class ArtistProfileViewModel(MainViewModel main, ArtistSum
     /// <summary>Current members always; former ones on request when there are many.</summary>
     private void ShowMembers()
     {
-        int former = _allMembers.Count(m => m.Former);
-        bool collapse = former > 4 && _allMembers.Count > 8;
+        var former = _allMembers.Count(m => m.Former);
+        var collapse = former > 4 && _allMembers.Count > 8;
         Replace(Members, collapse && !ShowFormer ? _allMembers.Where(m => !m.Former) : _allMembers);
         FormerLabel = !collapse ? null : ShowFormer ? "Hide former members" : $"Show {former} former members";
         OnPropertyChanged(nameof(HasMembers));

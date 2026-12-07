@@ -208,7 +208,7 @@ public sealed class PlayerService : IDisposable
         lock (_gate)
         {
             if (Blocked()) return;
-            bool wasCurrent = Queue.Current?.Id == itemId;
+            var wasCurrent = Queue.Current?.Id == itemId;
             Queue.Remove(itemId);
             if (wasCurrent && _engine.State != PlaybackState.Stopped)
             {
@@ -314,15 +314,15 @@ public sealed class PlayerService : IDisposable
 
     private float Gain(TrackInfo t)
     {
-        double? db = ReplayGain switch
+        var db = ReplayGain switch
         {
             ReplayGainMode.Track => t.TrackGainDb ?? t.AlbumGainDb,
             ReplayGainMode.Album => t.AlbumGainDb ?? t.TrackGainDb,
             _ => null,
         };
         if (db is null) return 1f;
-        double peak = (ReplayGain == ReplayGainMode.Album ? t.AlbumPeak ?? t.TrackPeak : t.TrackPeak ?? t.AlbumPeak) ?? 1.0;
-        double gain = Math.Pow(10, db.Value / 20);
+        var peak = (ReplayGain == ReplayGainMode.Album ? t.AlbumPeak ?? t.TrackPeak : t.TrackPeak ?? t.AlbumPeak) ?? 1.0;
+        var gain = Math.Pow(10, db.Value / 20);
         if (peak > 0) gain = Math.Min(gain, 1.0 / peak); // never clip
         return (float)gain;
     }
@@ -379,13 +379,16 @@ public sealed class PlayerService : IDisposable
                 {
                     Queue.MarkFailed(id);
                     // Did the item we were trying to start fail (rather than the pre-opened next one)?
-                    bool failedToStart = Queue.Current?.Id == id && !(_engine.Current?.Token is Ulid audible && audible == id);
+                    var failedToStart = Queue.Current?.Id == id && !(_engine.Current?.Token is Ulid audible && audible == id);
                     if (failedToStart && !IsFollowing) // following, the vibe decides what plays
                     {
                         var next = Queue.PeekNext();
                         if (next is not null && next.Id != id) { Queue.SetCurrent(next.Id); StartCurrent(TimeSpan.Zero); }
                     }
-                    else UpdateNext();
+                    else
+                    {
+                        UpdateNext();
+                    }
                 }
                 break;
 
@@ -423,7 +426,7 @@ public sealed class PlayerService : IDisposable
     {
         try
         {
-            string? json = _history.Get(StateKey);
+            var json = _history.Get(StateKey);
             if (json is null) return;
             var saved = JsonSerializer.Deserialize(json, SavedStateContext.Default.SavedState);
             if (saved is null) return;
@@ -431,8 +434,8 @@ public sealed class PlayerService : IDisposable
             _engine.Volume = Perceptual(_volume);
             if (Enum.IsDefined(saved.Repeat)) Queue.Repeat = saved.Repeat;
             var items = new List<QueueItem>();
-            int current = -1;
-            for (int i = 0; i < saved.TrackIds.Count; i++)
+            var current = -1;
+            for (var i = 0; i < saved.TrackIds.Count; i++)
             {
                 if (!Ulid.TryParse(saved.TrackIds[i], out var tid) || _queries.ByTrack(tid) is not { } t) continue;
                 if (i == saved.CurrentIndex) current = items.Count;
@@ -459,24 +462,30 @@ public sealed class PlayerService : IDisposable
         lock (_gate)
         {
             // Following a vibe: what is ours is the queue put aside when we joined.
-            if (_own is { } own) state = new SavedState
+            if (_own is { } own)
             {
-                TrackIds = own.Items.Select(i => i.Track.TrackId.ToString()).ToList(),
-                CurrentIndex = own.Index,
-                PositionMs = (long)own.Position.TotalMilliseconds,
-                Volume = _volume,
-                Repeat = own.Repeat,
-            };
-            else state = new SavedState
+                state = new SavedState
+                {
+                    TrackIds = own.Items.Select(i => i.Track.TrackId.ToString()).ToList(),
+                    CurrentIndex = own.Index,
+                    PositionMs = (long)own.Position.TotalMilliseconds,
+                    Volume = _volume,
+                    Repeat = own.Repeat,
+                };
+            }
+            else
             {
-                TrackIds = Queue.Items.Select(i => i.Track.TrackId.ToString()).ToList(),
-                CurrentIndex = Queue.CurrentIndex,
-                PositionMs = (long)Position.TotalMilliseconds,
-                Volume = _volume,
-                Repeat = Queue.Repeat,
-            };
+                state = new SavedState
+                {
+                    TrackIds = Queue.Items.Select(i => i.Track.TrackId.ToString()).ToList(),
+                    CurrentIndex = Queue.CurrentIndex,
+                    PositionMs = (long)Position.TotalMilliseconds,
+                    Volume = _volume,
+                    Repeat = Queue.Repeat,
+                };
+            }
         }
-        string json = JsonSerializer.Serialize(state, SavedStateContext.Default.SavedState);
+        var json = JsonSerializer.Serialize(state, SavedStateContext.Default.SavedState);
         _ = _history.SetAsync(StateKey, json);
     }
 
@@ -559,7 +568,7 @@ public sealed class PlayerService : IDisposable
         {
             if (_follow is null) return;
             if (items.SequenceEqual(Queue.Items)) return; // same items, same metadata
-            int idx = Queue.Current is { } cur ? items.ToList().FindIndex(i => i.Id == cur.Id) : -1;
+            var idx = Queue.Current is { } cur ? items.ToList().FindIndex(i => i.Id == cur.Id) : -1;
             Queue.Restore(items, Math.Max(0, idx));
         }
     }

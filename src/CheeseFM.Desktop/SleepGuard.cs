@@ -46,11 +46,11 @@ public sealed partial class SleepGuard : IDisposable
 
     private void Run()
     {
-        foreach (bool want in _wants.GetConsumingEnumerable())
+        foreach (var want in _wants.GetConsumingEnumerable())
         {
             // Only the latest wish counts.
-            bool latest = want;
-            while (_wants.TryTake(out bool next)) latest = next;
+            var latest = want;
+            while (_wants.TryTake(out var next)) latest = next;
             Apply(latest);
         }
         Apply(false);
@@ -136,8 +136,8 @@ public sealed partial class SleepGuard : IDisposable
 
         public bool Hold()
         {
-            nint type = CFStringCreateWithCString(0, "PreventUserIdleSystemSleep", Utf8);
-            nint name = CFStringCreateWithCString(0, "CheeseFM: " + Reason, Utf8);
+            var type = CFStringCreateWithCString(0, "PreventUserIdleSystemSleep", Utf8);
+            var name = CFStringCreateWithCString(0, "CheeseFM: " + Reason, Utf8);
             try { return IOPMAssertionCreateWithName(type, LevelOn, name, out _id) == 0; }
             finally { CFRelease(type); CFRelease(name); }
         }

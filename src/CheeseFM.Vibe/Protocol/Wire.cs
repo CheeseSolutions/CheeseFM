@@ -29,13 +29,13 @@ public sealed class Wire : IAsyncDisposable
 
     public async Task SendAsync(Message m, CancellationToken ct = default)
     {
-        byte[] json = JsonSerializer.SerializeToUtf8Bytes(m, WireJson.Default.Message);
+        var json = JsonSerializer.SerializeToUtf8Bytes(m, WireJson.Default.Message);
         await WriteFrameAsync(FrameType.Json, json, default, ct).ConfigureAwait(false);
     }
 
     public Task SendRangeRequestAsync(uint request, string mediaId, long offset, int length, CancellationToken ct = default)
     {
-        byte[] id = Encoding.UTF8.GetBytes(mediaId);
+        var id = Encoding.UTF8.GetBytes(mediaId);
         var p = new byte[16 + id.Length];
         BinaryPrimitives.WriteUInt32LittleEndian(p, request);
         BinaryPrimitives.WriteInt64LittleEndian(p.AsSpan(4), offset);
@@ -54,7 +54,7 @@ public sealed class Wire : IAsyncDisposable
 
     private async Task WriteFrameAsync(FrameType type, ReadOnlyMemory<byte> a, ReadOnlyMemory<byte> b, CancellationToken ct)
     {
-        int len = a.Length + b.Length;
+        var len = a.Length + b.Length;
         if (len > MaxPayload) throw new InvalidOperationException("Frame too large.");
         await _write.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -74,7 +74,7 @@ public sealed class Wire : IAsyncDisposable
     {
         var head = new byte[5];
         if (!await FillAsync(head, ct).ConfigureAwait(false)) return null;
-        uint len = BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(1));
+        var len = BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(1));
         if (len > MaxPayload) throw new InvalidDataException("Frame too large.");
         var payload = new byte[len];
         if (len > 0 && !await FillAsync(payload, ct).ConfigureAwait(false)) throw new EndOfStreamException();
@@ -83,10 +83,10 @@ public sealed class Wire : IAsyncDisposable
 
     private async Task<bool> FillAsync(Memory<byte> buf, CancellationToken ct)
     {
-        int got = 0;
+        var got = 0;
         while (got < buf.Length)
         {
-            int n = await _stream.ReadAsync(buf[got..], ct).ConfigureAwait(false);
+            var n = await _stream.ReadAsync(buf[got..], ct).ConfigureAwait(false);
             if (n == 0)
             {
                 if (got == 0) return false;

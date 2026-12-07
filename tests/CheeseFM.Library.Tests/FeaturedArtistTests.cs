@@ -56,7 +56,7 @@ public sealed class FeaturedArtistTests
             UPDATE track SET title = title || ' (feat. ' || substr((SELECT display_name FROM artist_credit WHERE id = track.artist_credit_id), 8) || ')'
             """));
 
-        int n = await lib.Db.Writer.Run((c, t) => FeaturedArtistRepair.Run(new Tx(c, t)));
+        var n = await lib.Db.Writer.Run((c, t) => FeaturedArtistRepair.Run(new Tx(c, t)));
         Assert.Equal(3, n);
         Assert.Equal([("Slash", "Slash")], Albums(lib));
         using (var c = lib.Db.Open())

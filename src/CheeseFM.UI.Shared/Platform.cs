@@ -32,7 +32,13 @@ public sealed record PlatformCapabilities
 
     public static PlatformCapabilities Phone { get; } = new()
     {
-        Import = false, Editing = false, ExportKnowledge = false, WatchFolders = false, Miniplayer = false, Touch = true, ShareLibrary = false,
+        Import = false,
+        Editing = false,
+        ExportKnowledge = false,
+        WatchFolders = false,
+        Miniplayer = false,
+        Touch = true,
+        ShareLibrary = false,
     };
 }
 

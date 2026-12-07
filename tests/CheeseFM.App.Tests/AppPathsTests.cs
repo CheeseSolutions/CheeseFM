@@ -22,7 +22,7 @@ public class AppPathsTests : IDisposable
         File.WriteAllText(Path.Combine(Legacy, "library.db"), "db");
         File.WriteAllText(Path.Combine(Legacy, "images", "a.jpg"), "img");
 
-        string used = AppPaths.MoveLegacyData(Legacy, Root, out var note);
+        var used = AppPaths.MoveLegacyData(Legacy, Root, out var note);
 
         Assert.Equal(Root, used);
         Assert.Equal("db", File.ReadAllText(Path.Combine(Root, "library.db")));
@@ -50,7 +50,7 @@ public class AppPathsTests : IDisposable
     [Fact]
     public void Nothing_to_move_uses_the_new_folder()
     {
-        string used = AppPaths.MoveLegacyData(Legacy, Root, out var note);
+        var used = AppPaths.MoveLegacyData(Legacy, Root, out var note);
 
         Assert.Equal(Root, used);
         Assert.Null(note);
@@ -65,7 +65,7 @@ public class AppPathsTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(Root)!);
         File.WriteAllText(Root + ".moving", "in the way");
 
-        string used = AppPaths.MoveLegacyData(Legacy, Root, out var note);
+        var used = AppPaths.MoveLegacyData(Legacy, Root, out var note);
 
         Assert.Equal(Legacy, used);
         Assert.True(File.Exists(Path.Combine(Legacy, "library.db")));

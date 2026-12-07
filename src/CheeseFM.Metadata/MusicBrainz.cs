@@ -14,7 +14,7 @@ public sealed class MusicBrainz(CachedHttp http)
     {
         var q = new StringBuilder($"release:\"{Escape(album)}\"");
         if (!string.IsNullOrWhiteSpace(artist)) q.Append($" AND artist:\"{Escape(artist)}\"");
-        string url = $"{Base}release/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=25";
+        var url = $"{Base}release/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=25";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(7), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return [];
         using var doc = JsonDocument.Parse(res.Body);
@@ -35,7 +35,7 @@ public sealed class MusicBrainz(CachedHttp http)
         if (!string.IsNullOrWhiteSpace(artist)) q.Append($" AND artist:\"{Escape(artist)}\"");
         q.Append(" AND status:official");
         if (around is { } a) q.Append($" AND dur:[{Math.Max(0, a.Ms - a.Slack)} TO {a.Ms + a.Slack}]");
-        string url = $"{Base}recording/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=100";
+        var url = $"{Base}recording/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=100";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(7), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return [];
         using var doc = JsonDocument.Parse(res.Body);
@@ -51,7 +51,7 @@ public sealed class MusicBrainz(CachedHttp http)
     {
         var q = new StringBuilder($"releasegroup:\"{Escape(title)}\" AND primarytype:single");
         if (!string.IsNullOrWhiteSpace(artist)) q.Append($" AND artist:\"{Escape(artist)}\"");
-        string url = $"{Base}release-group/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=25";
+        var url = $"{Base}release-group/?query={Uri.EscapeDataString(q.ToString())}&fmt=json&limit=25";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(7), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return [];
         using var doc = JsonDocument.Parse(res.Body);
@@ -72,7 +72,7 @@ public sealed class MusicBrainz(CachedHttp http)
     public static List<RecordingHit> ParseRecordings(JsonElement root) =>
         root.Arr("recordings").Select(r =>
         {
-            string artist = ReleaseData.CreditText(Credit(r));
+            var artist = ReleaseData.CreditText(Credit(r));
             var releases = r.Arr("releases").Select(rel =>
             {
                 var rg = rel.Obj("release-group");
@@ -90,14 +90,14 @@ public sealed class MusicBrainz(CachedHttp http)
                     rg.ValueKind == JsonValueKind.Object && rg.TryGetProperty("secondary-types", out var st)
                         ? st.EnumerateArray().Select(x => x.GetString()!).Where(x => x is not null).ToList() : [],
                     (int)(rel.Long("track-count") ?? media.Long("track-count") ?? 0),
-                    int.TryParse(track.Str("number"), out int n) ? n : null);
+                    int.TryParse(track.Str("number"), out var n) ? n : null);
             }).Where(x => x.Id.Length > 0).ToList();
             return new RecordingHit(r.Str("id") ?? "", r.Str("title") ?? "", artist, r.Long("length"), (int)(r.Long("score") ?? 0), releases);
         }).ToList();
 
     public async Task<ReleaseData?> GetReleaseAsync(string mbid, CancellationToken ct = default)
     {
-        string url = $"{Base}release/{Uri.EscapeDataString(mbid)}?inc=recordings+artist-credits+labels+release-groups+genres+isrcs&fmt=json";
+        var url = $"{Base}release/{Uri.EscapeDataString(mbid)}?inc=recordings+artist-credits+labels+release-groups+genres+isrcs&fmt=json";
         var res = await http.GetAsync(Provider, url, TimeSpan.FromDays(30), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return null;
         using var doc = JsonDocument.Parse(res.Body);
@@ -186,7 +186,7 @@ public sealed class MusicBrainz(CachedHttp http)
         e.Arr("artist-credit").Select(c =>
         {
             var a = c.Obj("artist");
-            string name = a.Str("name") ?? c.Str("name") ?? "";
+            var name = a.Str("name") ?? c.Str("name") ?? "";
             return new CreditPart(
                 new ArtistRef(name, a.Str("id"), a.Str("sort-name"), a.Str("type"), a.Str("country"), a.Str("disambiguation")),
                 c.Str("name") ?? name,
@@ -207,7 +207,7 @@ public sealed class MusicBrainz(CachedHttp http)
     private static string Escape(string s)
     {
         var sb = new StringBuilder(s.Length);
-        foreach (char c in s)
+        foreach (var c in s)
         {
             if (c is '"' or '\\') sb.Append('\\');
             sb.Append(c);

@@ -34,8 +34,8 @@ public partial class MainWindow : Window
         if (Program.SnapshotPath is { } path)
         {
             // Snapshots may go below the minimum size: phone-sized shots check the compact layout on the desktop.
-            if (int.TryParse(Environment.GetEnvironmentVariable("CHEESEFM_SNAPSHOT_HEIGHT"), out int height)) { MinHeight = Math.Min(MinHeight, height); Height = height; }
-            if (int.TryParse(Environment.GetEnvironmentVariable("CHEESEFM_SNAPSHOT_WIDTH"), out int width)) { MinWidth = Math.Min(MinWidth, width); Width = width; }
+            if (int.TryParse(Environment.GetEnvironmentVariable("CHEESEFM_SNAPSHOT_HEIGHT"), out var height)) { MinHeight = Math.Min(MinHeight, height); Height = height; }
+            if (int.TryParse(Environment.GetEnvironmentVariable("CHEESEFM_SNAPSHOT_WIDTH"), out var width)) { MinWidth = Math.Min(MinWidth, width); Width = width; }
             _ = SnapshotAndExit(path);
         }
         else if (Vm is { } vm)
@@ -55,11 +55,11 @@ public partial class MainWindow : Window
             if (Vm is { } vm)
                 await SnapshotScript.RunAsync(vm, View, Environment.GetEnvironmentVariable, () => MiniPlayerRequested?.Invoke());
             // The miniplayer replaces this window when it is open.
-            Window shown = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?
+            var shown = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?
                 .Windows.FirstOrDefault(w => w is MiniPlayerWindow && w.IsVisible) ?? this;
             var root = (Visual?)shown.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.VisualLayerManager>().FirstOrDefault() ?? (Visual)shown.Content!;
             var visual = ElementComposition.GetElementVisual(root)!;
-            using Bitmap bmp = await visual.Compositor.CreateCompositionVisualSnapshot(visual, shown.RenderScaling);
+            using var bmp = await visual.Compositor.CreateCompositionVisualSnapshot(visual, shown.RenderScaling);
             bmp.Save(path, PngBitmapEncoderOptions.Default);
             Console.WriteLine($"snapshot {path}");
         }

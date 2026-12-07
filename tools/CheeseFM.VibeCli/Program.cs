@@ -17,10 +17,10 @@ if (args.Length < 2 || args[0] is not ("host" or "join"))
 }
 if (args.Contains("--debug")) Log.MinimumLevel = LogLevel.Debug;
 var mode = args.Contains("--null") ? OutputMode.Null : OutputMode.Device;
-int port = args.SkipWhile(a => a != "--port").Skip(1).Select(int.Parse).FirstOrDefault(TlsTransport.DefaultPort);
+var port = args.SkipWhile(a => a != "--port").Skip(1).Select(int.Parse).FirstOrDefault(TlsTransport.DefaultPort);
 var rest = args.Skip(1).Where((a, i) => !a.StartsWith("--") && (i == 0 || args[i] != "--port")).ToList();
 
-string home = Path.Combine(Path.GetTempPath(), "cheesefm-vibecli-" + Environment.ProcessId);
+var home = Path.Combine(Path.GetTempPath(), "cheesefm-vibecli-" + Environment.ProcessId);
 var paths = new AppPaths(home);
 using var db = new Database(paths.Database);
 var queries = new LibraryQueries(db, new ImageStore(paths.ImagesDir));
@@ -52,7 +52,10 @@ else
     vibe.Changed += () =>
     {
         if (vibe.Role == VibeRole.None) { Console.WriteLine($"\nEnded: {vibe.EndedReason}"); stop.TrySetResult(); }
-        else if (vibe.Reconnecting) Console.WriteLine("\nReconnecting…");
+        else if (vibe.Reconnecting)
+        {
+            Console.WriteLine("\nReconnecting…");
+        }
     };
 }
 
