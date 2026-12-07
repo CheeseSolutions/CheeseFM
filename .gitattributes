@@ -1,2 +1,3 @@
-# Scripts run by bash on every OS (Git Bash and MSYS2 on Windows): keep LF.
-*.sh text eol=lf
+# LF on every OS, whatever core.autocrlf says: .editorconfig asks for LF (end_of_line), and dotnet format flags code
+# differently in a CRLF checkout (the Windows runner's default). Same as CheeseGit.
+* text=auto eol=lf
