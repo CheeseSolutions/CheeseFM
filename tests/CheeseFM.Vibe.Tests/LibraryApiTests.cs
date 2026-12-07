@@ -23,10 +23,10 @@ public sealed class LibraryApiTests
 
     private static string Json(LibraryReply r) => JsonSerializer.Serialize<Message>(r, WireJson.Default.Message);
 
-    [SkippableFact]
+    [Fact]
     public async Task Browses_albums_tracks_and_artists_without_paths()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (lib, api) = await MakeAsync();
         using var _ = lib;
 
@@ -58,10 +58,10 @@ public sealed class LibraryApiTests
             Assert.DoesNotContain(lib.Root.Replace("\\", "\\\\"), Json(r));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Resolves_only_library_media()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (lib, api) = await MakeAsync();
         using var _ = lib;
 
@@ -79,10 +79,10 @@ public sealed class LibraryApiTests
         Assert.Null(media.Image(lib.Root));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Bad_requests_come_back_as_errors()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (lib, api) = await MakeAsync();
         using var _ = lib;
 

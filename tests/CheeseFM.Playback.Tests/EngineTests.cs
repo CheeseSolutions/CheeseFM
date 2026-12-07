@@ -65,12 +65,12 @@ public class EngineTests
         return (max, at);
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("flac")]
     [InlineData("mp3")]
     public void Consecutive_tracks_are_gapless(string ext)
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         var files = Fixtures.SplitSine("gapless", ext, Rate, 1.3, 0.7, 1.1);
         var (s, events, underruns) = RenderQueue(files);
         int frames = s.Length / 2;
@@ -90,10 +90,10 @@ public class EngineTests
         Assert.True(max < limit, $"discontinuity {max:F4} at frame {at} ({at / (double)Rate:F4}s)");
     }
 
-    [SkippableFact]
+    [Fact]
     public void Seek_moves_position_and_audio()
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         var file = Fixtures.SplitSine("seek", "flac", Rate, 5.0)[0];
         using var engine = new PlaybackEngine(OutputMode.Offline, Rate);
         engine.Play(new TrackHandle(file));
@@ -109,10 +109,10 @@ public class EngineTests
         Assert.InRange(pos, 3.0, 3.2);
     }
 
-    [SkippableFact]
+    [Fact]
     public void Changing_next_after_splice_plays_the_new_choice()
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         var a = Fixtures.SplitSine("splice-a", "flac", Rate, 2.0)[0];
         var b = Fixtures.SplitSine("splice-b", "flac", Rate, 1.0)[0];
         var c = Fixtures.SplitSine("splice-c", "flac", Rate, 1.0)[0];
@@ -151,10 +151,10 @@ public class EngineTests
         Assert.Equal(["a", "c"], started);
     }
 
-    [SkippableFact]
+    [Fact]
     public void Changing_next_during_a_buffered_crossfade_rewinds_and_fades_into_the_new_choice()
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         var ha = new TrackHandle(Fixtures.Sine("xf-undo-a", 440, Rate, 3.0), "a");
         var hb = new TrackHandle(Fixtures.Sine("xf-undo-b3", 660, Rate, 3.0), "b");
         var hc = new TrackHandle(Fixtures.Sine("xf-undo-c3", 880, Rate, 3.0), "c");
@@ -210,10 +210,10 @@ public class EngineTests
         return Math.Sqrt(sum / Math.Max(1, toFrame - fromFrame));
     }
 
-    [SkippableFact]
+    [Fact]
     public void Crossfade_overlaps_the_end_of_one_track_with_the_next()
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         string[] files = [Fixtures.Sine("xfade-a", 440, Rate, 3.0), Fixtures.Sine("xfade-b", 660, Rate, 3.0)];
         var (s, events, _) = RenderQueue(files, setup: e => e.Crossfade = TimeSpan.FromSeconds(1), realTime: true);
         int frames = s.Length / 2;
@@ -226,10 +226,10 @@ public class EngineTests
             Assert.True(Rms(s, f, f + Rate / 20) > 0.05, $"quiet at {f / (double)Rate:F2}s");
     }
 
-    [SkippableFact]
+    [Fact]
     public void Tracks_marked_gapless_are_not_crossfaded()
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         var files = Fixtures.SplitSine("xfade-album", "flac", Rate, 2.0, 2.0);
         var (s, _, _) = RenderQueue(files, setup: e => e.Crossfade = TimeSpan.FromSeconds(1), realTime: true,
             handle: (f, i) => new TrackHandle(f, i, JoinGapless: i > 0));
@@ -238,10 +238,10 @@ public class EngineTests
         Assert.True(max < 0.012, $"discontinuity {max:F4} at frame {at}");
     }
 
-    [SkippableFact]
+    [Fact]
     public void Equalizer_boosts_its_band_on_the_audio_thread()
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         var files = Fixtures.SplitSine("eq", "flac", Rate, 1.5);
         var (flat, _, _) = RenderQueue(files);
         var (boosted, _, _) = RenderQueue(files, setup: e =>

@@ -49,10 +49,10 @@ public class ArtistTests
         return (lib, lib.Queries.Artists().Single().ArtistId);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Fetches_profile_with_members_bio_and_photo()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (lib, artistId) = await Library();
         using var _ = lib;
         var png = File.ReadAllBytes(lib.MakePng());
@@ -92,10 +92,10 @@ public class ArtistTests
         Assert.Equal("duo", ArtistProfiles.Load(lib.Db, lib.Images, artistId)!.Type);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Ambiguous_names_return_candidates_and_store_nothing()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         var (lib, artistId) = await Library();
         using var _ = lib;
         var fake = new FakeHandler().OnJson("ws/2/artist/?query", """

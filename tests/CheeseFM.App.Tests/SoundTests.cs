@@ -9,7 +9,7 @@ namespace CheeseFM.App.Tests;
 public class SoundTests
 {
     [Fact]
-    public void Settings_round_trip_through_the_store()
+    public async Task Settings_round_trip_through_the_store()
     {
         using var lib = new TempLibrary();
         var kv = new History(lib.Db);
@@ -19,7 +19,7 @@ public class SoundTests
             Preset = "Mine", CrossfadeSeconds = 6, GaplessAlbums = false, ReplayGain = ReplayGainMode.Track,
             CustomPresets = [new EqPreset("Mine", [1, 2, 3, 4, 5, -1, -2, -3, -4, -5.5f])],
         };
-        s.SaveAsync(kv).Wait();
+        await s.SaveAsync(kv);
         var t = SoundSettings.Load(kv);
         Assert.True(t.EqEnabled);
         Assert.Equal(s.Gains, t.Gains);

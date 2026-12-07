@@ -76,10 +76,10 @@ public class MetadataTests
         return real with { Id = "promo-qa", Media = [new MediumData(1, "CD", null, [interview])] };
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Applied_cover_replaces_the_last_one_and_beats_a_video_thumbnail()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         // One file carries embedded art, as video downloads do (a thumbnail).
         lib.MakeTrack("okc/01.flac", new() { ["title"] = "Airbag", ["artist"] = "Radiohead", ["album"] = "OK Computer", ["track"] = "1" },
@@ -108,10 +108,10 @@ public class MetadataTests
         Assert.Equal(1L, db.Scalar<long>("SELECT COUNT(*) FROM entity_image WHERE entity_id = $1 AND role = 'front' AND source = 'embedded'", album.ReleaseId));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Release_where_no_track_fits_is_rejected_untouched()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         var album = await LoneSong(lib);
         var (svc, _) = Service(lib);
@@ -124,10 +124,10 @@ public class MetadataTests
         Assert.Equal("Karma Police", lib.Queries.Album(album.ReleaseId)!.Title);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Lone_song_finds_its_place_on_the_full_album_by_file_title()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         var album = await LoneSong(lib);
         var (svc, _) = Service(lib);
@@ -153,10 +153,10 @@ public class MetadataTests
         Assert.Equal(1L, c.Scalar<long>("SELECT COUNT(*) FROM external_id WHERE entity_type='release' AND entity_id=$1 AND provider='musicbrainz'", album.ReleaseId));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Search_ranks_candidates_by_fit()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         var album = await SloppyOkComputer(lib);
         var (svc, _) = Service(lib);
@@ -169,10 +169,10 @@ public class MetadataTests
         Assert.Equal("CD", hits[0].Format);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Apply_cleans_up_album_and_keeps_locked_fields()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         var album = await SloppyOkComputer(lib);
         var (svc, http) = Service(lib);
@@ -210,10 +210,10 @@ public class MetadataTests
         Assert.Equal(calls, http.Calls.Count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Two_local_editions_join_one_release_group()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         var album = await SloppyOkComputer(lib);
         // a second local copy, different year → separate release and group initially
@@ -233,10 +233,10 @@ public class MetadataTests
         Assert.Single(lib.Queries.Albums().Select(a => a.ReleaseGroupId).Distinct());
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Fan_upload_with_the_artist_in_its_title_fits_the_album()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         lib.MakeTrack("yt/kp.mp3", new() { ["title"] = "Radiohead - Karma Police", ["artist"] = "some uploader", ["album"] = "Radiohead - Karma Police" }, seconds: 0.3);
         await lib.ScanAsync();
@@ -253,10 +253,10 @@ public class MetadataTests
         Assert.Equal("Radiohead", track.Artist);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Lone_songs_matched_one_by_one_end_up_on_one_album()
     {
-        Skip.IfNot(TempLibrary.HaveFfmpeg);
+        Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
         // Two songs of one album, ripped separately with different artist spellings: two local albums.
         lib.MakeTrack("yt/airbag.mp3", new() { ["title"] = "Airbag", ["artist"] = "Radiohead", ["album"] = "OK Computer" }, seconds: 0.3);

@@ -23,13 +23,13 @@ public class RemoteMediaTests : IDisposable
         return all.ToArray();
     }
 
-    [SkippableTheory]
+    [Theory]
     [InlineData("flac", "")]
     [InlineData("mp3", "-c:a libmp3lame -b:a 192k")]
     [InlineData("m4a", "-c:a aac -b:a 160k")] // moov atom at the end: needs a read far ahead of the audio
     public void Remote_decode_matches_local_decode(string ext, string codec)
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         var file = Fixtures.Sweep("sweep-" + ext, ext, 6, codec);
         var host = new FakeHost { Delay = TimeSpan.FromMilliseconds(2) };
         host.Add("t", file);
@@ -42,10 +42,10 @@ public class RemoteMediaTests : IDisposable
         Assert.Equal(DecodeAll(local), DecodeAll(streamed));
     }
 
-    [SkippableFact]
+    [Fact]
     public void Seeking_ahead_of_the_download_fetches_that_part_first()
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         // Long enough that the chunks a seek reads (the demuxer probes its way there) are a small part of the file,
         // whatever the ffmpeg that made the fixture put in it.
         var file = Fixtures.Sweep("sweep-seek-long", "flac", 120);
@@ -66,10 +66,10 @@ public class RemoteMediaTests : IDisposable
         Assert.InRange(remote.BytesAvailable, 1, remote.Length / 2); // it did not wait for the whole file
     }
 
-    [SkippableFact]
+    [Fact]
     public void Remote_tracks_play_gaplessly_in_the_engine()
     {
-        Skip.IfNot(Fixtures.HaveFfmpeg);
+        Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         var files = Fixtures.SplitSine("remote-gapless", "flac", Rate, 1.3, 0.7, 1.1);
         var host = new FakeHost { Delay = TimeSpan.FromMilliseconds(1) };
         using var cache = new RemoteMediaCache(_dir, host);
