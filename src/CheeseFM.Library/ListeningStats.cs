@@ -70,13 +70,13 @@ public static class ListeningStats
         // ---- per-event rows for time bucketing (cheap: three numbers each)
         var rows = c.Query("SELECT e.started_at, e.ms_listened, " + Counted + " FROM play_event e WHERE e.started_at >= $1 AND e.started_at < $2",
             r => (At: r.GetInt64(0), Ms: r.GetInt64(1), Counted: r.GetInt64(2) != 0), a, b);
-        long listened = rows.Sum(x => x.Ms);
+        var listened = rows.Sum(x => x.Ms);
         int plays = rows.Count(x => x.Counted), skips = rows.Count - plays;
 
         long? previous = null;
         if (from is { } f)
         {
-            long span = b - a;
+            var span = b - a;
             previous = c.Scalar<long>("SELECT COALESCE(SUM(ms_listened), 0) FROM play_event WHERE started_at >= $1 AND started_at < $2", a - span, a);
         }
 
@@ -93,7 +93,7 @@ public static class ListeningStats
             WHERE ev.counted
             """, r => (Tracks: r.GetInt32(0), Artists: r.GetInt32(1), Albums: r.GetInt32(2)), a, b);
 
-        int newTracks = (int)c.Scalar<long>("""
+        var newTracks = (int)c.Scalar<long>("""
             SELECT COUNT(*) FROM (
                 SELECT e.recording_id FROM play_event e
                 WHERE e.recording_id IS NOT NULL AND (e.completed = 1 OR e.ms_listened >= 30000)
@@ -123,10 +123,10 @@ public static class ListeningStats
             byWeekday[((int)x.Local.DayOfWeek + 6) % 7] += x.Ms;
         }
 
-        DateTime firstDay = from is { } ff
+        var firstDay = from is { } ff
             ? TimeZoneInfo.ConvertTime(ff, tz).Date
             : localRows.Count > 0 ? localRows.Min(x => x.Local).Date : today;
-        bool byMonth = (today - firstDay).TotalDays > 92;
+        var byMonth = (today - firstDay).TotalDays > 92;
         var timeline = Timeline(localRows.Select(x => (x.Local, x.Ms, x.Counted)), firstDay, today, byMonth);
 
         // ---- top lists
@@ -222,7 +222,7 @@ public static class ListeningStats
             longest = Math.Max(longest, run);
             prev = d;
         }
-        int current = prev is { } last && (today - last).TotalDays <= 1 ? run : 0;
+        var current = prev is { } last && (today - last).TotalDays <= 1 ? run : 0;
         return (current, longest);
     }
 

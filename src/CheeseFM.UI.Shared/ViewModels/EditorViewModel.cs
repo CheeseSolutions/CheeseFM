@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.Library.Edit;
 using CheeseFM.Metadata;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -38,8 +38,8 @@ public sealed partial class EditField : ObservableObject
     /// <summary>What an empty field means (a track without its own artist is by the album artist).</summary>
     public string? Placeholder { get; }
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsChanged))] private string _value;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(LockTip))] private bool _locked;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(IsChanged))] private string _value;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(LockTip))] private bool _locked;
 
     public bool IsChanged => (Value ?? "").Trim() != Original;
     public bool LockChanged => Locked != OriginalLocked;
@@ -117,11 +117,11 @@ public sealed partial class AlbumEditorViewModel(MainViewModel main, Ulid releas
     [RelayCommand]
     private void SuggestFixes()
     {
-        int n = 0;
+        var n = 0;
         foreach (var f in AllFields)
         {
             if (f.Value is not { Length: > 0 } v) continue;
-            string? fixedValue = f.Field switch
+            var fixedValue = f.Field switch
             {
                 "artist" => Cleanup.CleanArtist(v)?.Text,
                 "title" => Cleanup.CleanTitle(v, ArtistFor(f))?.Text,
@@ -156,7 +156,7 @@ public sealed partial class AlbumEditorViewModel(MainViewModel main, Ulid releas
             Status = "Titles cannot be empty.";
             return;
         }
-        if (fields.Any(f => f.Field is "disc" or "position" && f.IsChanged && !(int.TryParse(f.Value, out int n) && n > 0)))
+        if (fields.Any(f => f.Field is "disc" or "position" && f.IsChanged && !(int.TryParse(f.Value, out var n) && n > 0)))
         {
             Status = "Disc and track numbers must be whole numbers from 1.";
             return;
@@ -286,9 +286,9 @@ public sealed partial class TidyViewModel(MainViewModel main) : PageViewModel(ma
 
     private void UpdateTabs()
     {
-        string names = Suggestions.Count > 0 ? $"Names ({Suggestions.Count})" : "Names";
-        string albums = AlbumSuggestions.Count > 0 ? $"Albums ({AlbumSuggestions.Count})" : "Albums";
-        int tab = Tab;
+        var names = Suggestions.Count > 0 ? $"Names ({Suggestions.Count})" : "Names";
+        var albums = AlbumSuggestions.Count > 0 ? $"Albums ({AlbumSuggestions.Count})" : "Albums";
+        var tab = Tab;
         if (Tabs[0] != names) Tabs[0] = names;
         if (Tabs[1] != albums) Tabs[1] = albums;
         Tab = tab; // replacing an item clears the selection
@@ -365,9 +365,9 @@ public sealed partial class TidyViewModel(MainViewModel main) : PageViewModel(ma
     private async Task ApplyAlbums(IReadOnlyList<AlbumSuggestionViewModel> rows)
     {
         if (rows.Count == 0) return;
-        int moved = 0;
+        var moved = 0;
         var problems = new List<string>();
-        for (int i = 0; i < rows.Count; i++)
+        for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
             row.Busy = true;

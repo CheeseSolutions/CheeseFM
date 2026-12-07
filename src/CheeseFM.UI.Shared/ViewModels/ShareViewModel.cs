@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
+using CheeseFM.Vibe.Web;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CheeseFM.Vibe.Web;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -31,7 +31,7 @@ public sealed partial class ShareViewModel : ObservableObject
     [ObservableProperty] private string? _address;
     [ObservableProperty] private string? _otherAddresses;
     [ObservableProperty] private string? _error;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Pairing))] private string? _pin;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(Pairing))] private string? _pin;
     [ObservableProperty] private bool _hasDevices;
     public bool Pairing => Pin is not null;
     public ObservableCollection<ShareDeviceRow> Devices { get; } = new();
@@ -48,7 +48,8 @@ public sealed partial class ShareViewModel : ObservableObject
 
     [RelayCommand] private void Remove(ShareDeviceRow row) => _share.Devices.Remove(row.Id);
 
-    [RelayCommand] private async Task CopyAddress()
+    [RelayCommand]
+    private async Task CopyAddress()
     {
         if (Address is null || _main.CopyText is not { } copy) return;
         await copy(Address);

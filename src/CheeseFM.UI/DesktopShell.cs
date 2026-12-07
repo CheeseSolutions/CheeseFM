@@ -144,7 +144,9 @@ public sealed class DesktopShell : IDisposable
                          _nowPlayingItem, new NativeMenuItemSeparator(), _playPauseItem, next, prev, new NativeMenuItemSeparator(),
                          show, mini, _closeToTrayItem, new NativeMenuItemSeparator(), quit,
                      })
+            {
                 menu.Items.Add(item);
+            }
 
             _tray = new TrayIcon { Icon = icon, ToolTipText = "CheeseFM", Menu = menu, IsVisible = true };
             _tray.Clicked += (_, _) => ToggleMain();
@@ -163,14 +165,16 @@ public sealed class DesktopShell : IDisposable
     {
         if (e.PropertyName is nameof(NowPlayingViewModel.Title) or nameof(NowPlayingViewModel.Artist)
             or nameof(NowPlayingViewModel.IsPlaying) or nameof(NowPlayingViewModel.HasTrack))
+        {
             UpdateTray();
+        }
     }
 
     private void UpdateTray()
     {
         if (_tray is null) return;
         var np = _vm.NowPlaying;
-        string line = np.HasTrack ? (np.Artist is { Length: > 0 } a ? $"{np.Title} — {a}" : np.Title) : "Nothing playing";
+        var line = np.HasTrack ? (np.Artist is { Length: > 0 } a ? $"{np.Title} — {a}" : np.Title) : "Nothing playing";
         _nowPlayingItem!.Header = line.Length > 60 ? line[..59] + "…" : line;
         _playPauseItem!.Header = np.IsPlaying ? "Pause" : "Play";
         _tray.ToolTipText = np.HasTrack ? $"CheeseFM: {line}" : "CheeseFM";

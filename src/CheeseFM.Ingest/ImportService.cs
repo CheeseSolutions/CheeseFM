@@ -69,7 +69,7 @@ public sealed class ImportService : IDisposable
 
     public static string DefaultFolder()
     {
-        string music = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
+        var music = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
         if (string.IsNullOrEmpty(music))
             music = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Music");
         return Path.Combine(music, "CheeseFM");
@@ -80,7 +80,7 @@ public sealed class ImportService : IDisposable
 
     public async Task SetImportFolderAsync(string folder)
     {
-        string full = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar);
+        var full = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar);
         await _settings.SetAsync(FolderSetting, full).ConfigureAwait(false);
         await EnsureSourceAsync().ConfigureAwait(false);
     }
@@ -90,7 +90,7 @@ public sealed class ImportService : IDisposable
     /// <summary>Creates the import folder and registers it as a watched source (no-op when it already is one).</summary>
     public async Task<Source> EnsureSourceAsync()
     {
-        string folder = ImportFolder;
+        var folder = ImportFolder;
         Directory.CreateDirectory(folder);
         var source = await Sources.AddFolderAsync(_db, folder).ConfigureAwait(false);
         _watcher.Watch(source);
@@ -139,13 +139,21 @@ public sealed class ImportService : IDisposable
                         """, r => new ImportJob(r.Id(0),
                         new ImportCandidate(r.GetString(1), r.GetString(2), r.GetString(4))
                         {
-                            ExternalId = r.Str(3), Url = r.GetString(1) == YtDlpProvider.ProviderId ? r.GetString(2) : null,
-                            Artist = r.Str(5), Album = r.Str(6), AlbumArtist = r.Str(7), TrackNumber = r.Int(8),
-                            Date = r.Str(9), ThumbnailUrl = r.Str(10),
+                            ExternalId = r.Str(3),
+                            Url = r.GetString(1) == YtDlpProvider.ProviderId ? r.GetString(2) : null,
+                            Artist = r.Str(5),
+                            Album = r.Str(6),
+                            AlbumArtist = r.Str(7),
+                            TrackNumber = r.Int(8),
+                            Date = r.Str(9),
+                            ThumbnailUrl = r.Str(10),
                         },
                         ParseStatus(r.GetString(11)))
                     {
-                        Progress = r.GetDouble(12), Error = r.Str(13), FilePath = r.Str(14), CreatedAt = r.GetInt64(15),
+                        Progress = r.GetDouble(12),
+                        Error = r.Str(13),
+                        FilePath = r.Str(14),
+                        CreatedAt = r.GetInt64(15),
                     });
                 }).ConfigureAwait(false);
                 lock (_lock) { _jobs.Clear(); _jobs.AddRange(loaded); }
@@ -159,7 +167,7 @@ public sealed class ImportService : IDisposable
 
     public async Task EnqueueAsync(IEnumerable<ImportCandidate> candidates)
     {
-        long now = Sql.Now();
+        var now = Sql.Now();
         var jobs = candidates.Select((c, i) => new ImportJob(Ulid.NewUlid(), c, ImportStatus.Queued) { CreatedAt = now + i }).ToList();
         if (jobs.Count == 0) return;
         await _db.Writer.Run((c, t) =>
@@ -228,7 +236,7 @@ public sealed class ImportService : IDisposable
         {
             foreach (var group in _jobs.Where(j => j.Status == ImportStatus.Queued).GroupBy(j => j.Candidate.ProviderId))
             {
-                bool busy = _jobs.Any(j => j.Status == ImportStatus.Running && j.Candidate.ProviderId == group.Key);
+                var busy = _jobs.Any(j => j.Status == ImportStatus.Running && j.Candidate.ProviderId == group.Key);
                 if (busy) continue;
                 var next = group.OrderBy(j => j.CreatedAt).First();
                 next.Status = ImportStatus.Running;
@@ -243,7 +251,7 @@ public sealed class ImportService : IDisposable
 
     private async Task RunAsync(ImportJob job, CancellationTokenSource cts)
     {
-        string staging = Path.Combine(StagingRoot, job.Id.ToString());
+        var staging = Path.Combine(StagingRoot, job.Id.ToString());
         try
         {
             JobChanged?.Invoke(job);
@@ -256,7 +264,7 @@ public sealed class ImportService : IDisposable
             var progress = new Progress<double>(p =>
             {
                 job.Progress = p;
-                long now = Environment.TickCount64;
+                var now = Environment.TickCount64;
                 if (now - lastReport < 200 && p < 1) return;
                 lastReport = now;
                 JobChanged?.Invoke(job);
@@ -300,8 +308,8 @@ public sealed class ImportService : IDisposable
     {
         var source = await EnsureSourceAsync().ConfigureAwait(false);
         var info = fetched.Info;
-        string dest = LibraryLayout.Destination(source.Path, info, Path.GetExtension(fetched.Path).ToLowerInvariant());
-        string dir = Path.GetDirectoryName(dest)!;
+        var dest = LibraryLayout.Destination(source.Path, info, Path.GetExtension(fetched.Path).ToLowerInvariant());
+        var dir = Path.GetDirectoryName(dest)!;
         Directory.CreateDirectory(dir);
 
         // A folder cover applies to every file in the folder, so only real albums get one.
@@ -321,8 +329,10 @@ public sealed class ImportService : IDisposable
         }
 
         if (info.ProviderId == YtDlpProvider.ProviderId)
+        {
             await ImportHints.PutAsync(_db, new ImportHint(dest, info.ProviderId, info.ExternalId, info.Url,
                 info.Title, info.Artist, info.AlbumArtist, info.Album, info.Date, info.TrackNumber)).ConfigureAwait(false);
+        }
 
         File.Move(fetched.Path, dest); // .NET copies across volumes
         await _scanner.ScanAsync(source, ct).ConfigureAwait(false);
@@ -341,7 +351,7 @@ public sealed class ImportService : IDisposable
         if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType is not ("image/jpeg" or "image/jpg")) return;
         if (response.Content.Headers.ContentLength is > 10_000_000) return;
         var bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
-        string tmp = path + ".part";
+        var tmp = path + ".part";
         await File.WriteAllBytesAsync(tmp, bytes, ct).ConfigureAwait(false);
         File.Move(tmp, path, overwrite: true);
     }
@@ -364,7 +374,7 @@ public sealed class ImportService : IDisposable
                 .Select(j => j.Candidate.Input).ToList();
             foreach (var dir in Directory.EnumerateDirectories(StagingRoot, "preview-*"))
             {
-                string prefix = dir + Path.DirectorySeparatorChar;
+                var prefix = dir + Path.DirectorySeparatorChar;
                 if (needed.Any(p => p.StartsWith(prefix, StringComparison.Ordinal))) continue;
                 // Keep the newest few minutes: the person may still be looking at that preview.
                 if (DateTime.UtcNow - Directory.GetCreationTimeUtc(dir) < TimeSpan.FromHours(1)) continue;

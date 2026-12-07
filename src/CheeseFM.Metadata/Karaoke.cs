@@ -19,13 +19,13 @@ public static class Karaoke
     public static IReadOnlyList<WordTiming>[] Timings(IReadOnlyList<LyricLine> lines, bool estimate)
     {
         var result = new IReadOnlyList<WordTiming>[lines.Count];
-        for (int i = 0; i < lines.Count; i++)
+        for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
             result[i] = [];
             if (line.Time is not { } start || line.Text.Length == 0) continue;
             TimeSpan? next = null;
-            for (int j = i + 1; j < lines.Count; j++)
+            for (var j = i + 1; j < lines.Count; j++)
                 if (lines[j].Time is { } t && t > start) { next = t; break; }
             var limit = next ?? start + LastLineRoom;
 
@@ -53,12 +53,12 @@ public static class Karaoke
         var gap = limit - start;
         var sung = Min(gap * 0.9, Max(MinLine, PerChar * text.Length));
         var list = new List<WordTiming>();
-        double perChar = sung.TotalSeconds / text.Length;
-        int i = 0;
+        var perChar = sung.TotalSeconds / text.Length;
+        var i = 0;
         while (i < text.Length)
         {
             while (i < text.Length && char.IsWhiteSpace(text[i])) i++;
-            int from = i;
+            var from = i;
             while (i < text.Length && !char.IsWhiteSpace(text[i])) i++;
             if (i > from)
                 list.Add(new WordTiming(start + TimeSpan.FromSeconds(from * perChar), start + TimeSpan.FromSeconds(i * perChar), from, i - from));
@@ -77,7 +77,7 @@ public static class Karaoke
         {
             if (position < w.Start) break;
             if (position >= w.End) { sung = w.CharStart + w.CharLength; continue; }
-            double f = (position - w.Start) / (w.End - w.Start);
+            var f = (position - w.Start) / (w.End - w.Start);
             sung = w.CharStart + w.CharLength * Math.Clamp(f, 0, 1);
             break;
         }

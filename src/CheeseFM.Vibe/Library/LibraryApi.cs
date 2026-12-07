@@ -38,46 +38,46 @@ public sealed class LibraryApi(
     private LibraryReply Answer(LibraryRequest q)
     {
         var r = new LibraryReply(q.Request);
-        string? search = string.IsNullOrWhiteSpace(q.Search) ? null : q.Search.Trim();
+        var search = string.IsNullOrWhiteSpace(q.Search) ? null : q.Search.Trim();
         switch (q.Op)
         {
             case LibraryOp.Albums:
-            {
-                Ulid? artist = q.Id is null ? null : Id(q.Id);
-                return r with { Albums = queries.Albums(search, artist).Select(Map).ToList() };
-            }
+                {
+                    Ulid? artist = q.Id is null ? null : Id(q.Id);
+                    return r with { Albums = queries.Albums(search, artist).Select(Map).ToList() };
+                }
             case LibraryOp.Album:
-            {
-                var id = Id(q.Id);
-                if (queries.Album(id) is not { } a) return NotFound(r);
-                return r with { Album = Map(a), Tracks = queries.AlbumTracks(id).Select(Map).ToList() };
-            }
+                {
+                    var id = Id(q.Id);
+                    if (queries.Album(id) is not { } a) return NotFound(r);
+                    return r with { Album = Map(a), Tracks = queries.AlbumTracks(id).Select(Map).ToList() };
+                }
             case LibraryOp.Artists:
                 return r with { Artists = queries.Artists(search).Select(Map).ToList() };
             case LibraryOp.Artist:
-            {
-                var id = Id(q.Id);
-                if (ArtistProfiles.Load(db, images, id) is not { } p) return NotFound(r);
-                return r with { Artist = Map(p), Albums = queries.Albums(artistId: id).Select(Map).ToList() };
-            }
+                {
+                    var id = Id(q.Id);
+                    if (ArtistProfiles.Load(db, images, id) is not { } p) return NotFound(r);
+                    return r with { Artist = Map(p), Albums = queries.Albums(artistId: id).Select(Map).ToList() };
+                }
             case LibraryOp.Tracks:
-            {
-                int limit = Math.Clamp(q.Limit ?? DefaultTrackLimit, 1, DefaultTrackLimit);
-                return r with { Tracks = queries.Tracks(search, limit).Select(Map).ToList() };
-            }
+                {
+                    var limit = Math.Clamp(q.Limit ?? DefaultTrackLimit, 1, DefaultTrackLimit);
+                    return r with { Tracks = queries.Tracks(search, limit).Select(Map).ToList() };
+                }
             case LibraryOp.Playlists:
                 return r with { Playlists = playlists.List().Select(Map).ToList() };
             case LibraryOp.Playlist:
-            {
-                var id = Id(q.Id);
-                if (playlists.List().FirstOrDefault(p => p.Id == id) is not { } p) return NotFound(r);
-                return r with { Playlist = Map(p), Tracks = queries.ByRecordings(playlists.Entries(id)).Select(Map).ToList() };
-            }
+                {
+                    var id = Id(q.Id);
+                    if (playlists.List().FirstOrDefault(p => p.Id == id) is not { } p) return NotFound(r);
+                    return r with { Playlist = Map(p), Tracks = queries.ByRecordings(playlists.Entries(id)).Select(Map).ToList() };
+                }
             case LibraryOp.Counts:
-            {
-                var (tracks, albums, artists) = queries.Counts();
-                return r with { Counts = new RemoteCounts(tracks, albums, artists) };
-            }
+                {
+                    var (tracks, albums, artists) = queries.Counts();
+                    return r with { Counts = new RemoteCounts(tracks, albums, artists) };
+                }
             case LibraryOp.Search:
                 if (search is null) return r with { Albums = [], Artists = [], Tracks = [] };
                 return r with

@@ -22,10 +22,10 @@ internal static class Program
         // Must run first: Velopack's install, update and uninstall hooks start the app with special arguments and exit here.
         Velopack.VelopackApp.Build().Run();
         var folders = new List<string>();
-        for (int i = 0; i < args.Length - 1; i++)
+        for (var i = 0; i < args.Length - 1; i++)
             if (args[i] == "--add-folder") folders.Add(Path.GetFullPath(args[++i]));
         AddFolders = folders;
-        for (int i = 0; i < args.Length; i++)
+        for (var i = 0; i < args.Length; i++)
         {
             if (args[i] == "--vibe-host") Vibe = new VibeStart(null);
             else if (args[i] == "--vibe-join" && i + 1 < args.Length) Vibe = new VibeStart(args[++i]);

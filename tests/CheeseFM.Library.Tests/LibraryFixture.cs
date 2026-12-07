@@ -38,7 +38,7 @@ public sealed class TempLibrary : IDisposable
     {
         var psi = new ProcessStartInfo("ffmpeg", "-hide_banner -loglevel error -y " + args) { RedirectStandardError = true, UseShellExecute = false };
         using var p = Process.Start(psi)!;
-        string err = p.StandardError.ReadToEnd();
+        var err = p.StandardError.ReadToEnd();
         p.WaitForExit();
         if (p.ExitCode != 0) throw new InvalidOperationException($"ffmpeg {args}: {err}");
     }
@@ -53,7 +53,7 @@ public sealed class TempLibrary : IDisposable
     {
         lock (Tones)
         {
-            if (!Tones.TryGetValue(relPath, out int freq))
+            if (!Tones.TryGetValue(relPath, out var freq))
             {
                 if (Tones.Count >= 2000) throw new InvalidOperationException("Out of distinct test tones.");
                 Tones[relPath] = freq = 200 + 10 * Tones.Count; // up to 20 190 Hz, under Nyquist at 44.1 kHz
@@ -65,11 +65,11 @@ public sealed class TempLibrary : IDisposable
     /// <summary>Creates a short tagged audio file. Each path gets its own tone, so content hashes differ.</summary>
     public string MakeTrack(string relPath, Dictionary<string, string> tags, double seconds = 1.0, string? coverPng = null)
     {
-        string path = Path.Combine(Music, relPath);
+        var path = Path.Combine(Music, relPath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        int freq = Tone(relPath);
-        string meta = string.Join(" ", tags.Select(kv => $"-metadata \"{kv.Key}={kv.Value}\""));
-        string input = $"-f lavfi -i \"sine=frequency={freq}:duration={seconds}\"";
+        var freq = Tone(relPath);
+        var meta = string.Join(" ", tags.Select(kv => $"-metadata \"{kv.Key}={kv.Value}\""));
+        var input = $"-f lavfi -i \"sine=frequency={freq}:duration={seconds}\"";
         if (coverPng is not null)
             Ffmpeg($"{input} -i \"{coverPng}\" -map 0:a -map 1:v -c:v copy -disposition:v attached_pic -ac 2 {meta} \"{path}\"");
         else
@@ -79,7 +79,7 @@ public sealed class TempLibrary : IDisposable
 
     public string MakePng()
     {
-        string png = Path.Combine(Root, "cover.png");
+        var png = Path.Combine(Root, "cover.png");
         if (!File.Exists(png)) Ffmpeg($"-f lavfi -i \"color=c=red:s=64x64:d=1\" -frames:v 1 \"{png}\"");
         return png;
     }

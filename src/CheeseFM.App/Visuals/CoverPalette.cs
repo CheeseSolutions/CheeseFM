@@ -12,9 +12,9 @@ public static class CoverPalette
         const int buckets = 24;
         Span<double> weight = stackalloc double[buckets];
         Span<double> sumR = stackalloc double[buckets], sumG = stackalloc double[buckets], sumB = stackalloc double[buckets];
-        int pixels = 0;
+        var pixels = 0;
         double chromatic = 0;
-        for (int i = 0; i + 3 < rgba.Length; i += 4)
+        for (var i = 0; i + 3 < rgba.Length; i += 4)
         {
             if (rgba[i + 3] < 128) continue;
             pixels++;
@@ -22,8 +22,8 @@ public static class CoverPalette
             var (h, s, v) = Hsv(r, g, b);
             if (s < 0.25 || v < 0.2) continue;
             // Prefer vivid, mid-to-bright colours over dark or washed-out ones.
-            double w = s * s * (1 - Math.Abs(v - 0.7));
-            int k = (int)(h / 360 * buckets) % buckets;
+            var w = s * s * (1 - Math.Abs(v - 0.7));
+            var k = (int)(h / 360 * buckets) % buckets;
             weight[k] += w;
             sumR[k] += r * w; sumG[k] += g * w; sumB[k] += b * w;
             chromatic += w;
@@ -31,11 +31,11 @@ public static class CoverPalette
         if (pixels == 0 || chromatic / pixels < 0.02) return null;
 
         // The strongest hue, smoothed with its neighbours (hues near a bucket edge should not split).
-        int best = 0;
+        var best = 0;
         double bestW = -1;
-        for (int k = 0; k < buckets; k++)
+        for (var k = 0; k < buckets; k++)
         {
-            double w = weight[k] + 0.5 * (weight[(k + 1) % buckets] + weight[(k + buckets - 1) % buckets]);
+            var w = weight[k] + 0.5 * (weight[(k + 1) % buckets] + weight[(k + buckets - 1) % buckets]);
             if (w > bestW) { bestW = w; best = k; }
         }
         if (weight[best] <= 0) return null;
@@ -52,7 +52,7 @@ public static class CoverPalette
     private static (double H, double S, double V) Hsv(double r, double g, double b)
     {
         double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), d = max - min;
-        double h = d == 0 ? 0 : max == r ? 60 * (((g - b) / d) % 6) : max == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+        var h = d == 0 ? 0 : max == r ? 60 * (((g - b) / d) % 6) : max == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
         if (h < 0) h += 360;
         return (h, max == 0 ? 0 : d / max, max);
     }
@@ -61,8 +61,8 @@ public static class CoverPalette
     {
         double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), l = (max + min) / 2, d = max - min;
         if (d == 0) return (0, 0, l);
-        double s = d / (1 - Math.Abs(2 * l - 1));
-        double h = max == r ? 60 * (((g - b) / d) % 6) : max == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+        var s = d / (1 - Math.Abs(2 * l - 1));
+        var h = max == r ? 60 * (((g - b) / d) % 6) : max == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
         if (h < 0) h += 360;
         return (h, s, l);
     }
@@ -72,8 +72,12 @@ public static class CoverPalette
         double c = (1 - Math.Abs(2 * l - 1)) * s, x = c * (1 - Math.Abs(h / 60 % 2 - 1)), m = l - c / 2;
         var (r, g, b) = h switch
         {
-            < 60 => (c, x, 0.0), < 120 => (x, c, 0.0), < 180 => (0.0, c, x),
-            < 240 => (0.0, x, c), < 300 => (x, 0.0, c), _ => (c, 0.0, x),
+            < 60 => (c, x, 0.0),
+            < 120 => (x, c, 0.0),
+            < 180 => (0.0, c, x),
+            < 240 => (0.0, x, c),
+            < 300 => (x, 0.0, c),
+            _ => (c, 0.0, x),
         };
         return (r + m, g + m, b + m);
     }

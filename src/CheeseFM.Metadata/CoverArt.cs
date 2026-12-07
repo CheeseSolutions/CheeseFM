@@ -33,7 +33,7 @@ public sealed class Itunes(CachedHttp http)
 
     public async Task<List<Album>> SearchAlbumsAsync(string album, string? artist, CancellationToken ct = default)
     {
-        string term = Uri.EscapeDataString(string.IsNullOrWhiteSpace(artist) ? album : $"{artist} {album}");
+        var term = Uri.EscapeDataString(string.IsNullOrWhiteSpace(artist) ? album : $"{artist} {album}");
         var res = await http.GetAsync(Provider, $"https://itunes.apple.com/search?term={term}&entity=album&limit=15", TimeSpan.FromDays(7), ct: ct).ConfigureAwait(false);
         if (!res.Ok) return [];
         using var doc = JsonDocument.Parse(res.Body);

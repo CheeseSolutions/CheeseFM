@@ -38,7 +38,7 @@ public static class ImportHints
     /// <summary>All hints for files under a folder, by path.</summary>
     public static Dictionary<string, ImportHint> Under(Database db, string folder)
     {
-        string prefix = folder.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar;
+        var prefix = folder.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar;
         using var c = db.Open();
         return c.Query("""
                 SELECT path, provider, external_id, url, title, artist, album_artist, album, date, track_no
@@ -67,7 +67,10 @@ public static class ImportHints
     {
         using var c = db.Open();
         if (c.Scalar<long>("SELECT COUNT(*) FROM external_id WHERE provider = $1 AND external_id = $2 AND entity_type = 'recording'",
-                idProvider, externalId.Trim().ToLowerInvariant()) > 0) return true;
+                idProvider, externalId.Trim().ToLowerInvariant()) > 0)
+        {
+            return true;
+        }
         // instr is case-sensitive, which video ids need.
         return idProvider == "youtube"
                && c.Scalar<long>("SELECT COUNT(*) FROM audio_file WHERE missing = 0 AND instr(path, $1) > 0", $"[{externalId}]") > 0;

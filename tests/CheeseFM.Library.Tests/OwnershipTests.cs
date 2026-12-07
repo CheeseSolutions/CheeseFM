@@ -39,7 +39,7 @@ public sealed class OwnershipTests
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
-        string path = lib.MakeTrack("a.flac", Tags("Song", "Artist", "Album"));
+        var path = lib.MakeTrack("a.flac", Tags("Song", "Artist", "Album"));
         await lib.ScanAsync();
         File.Delete(path);
         await lib.ScanAsync();

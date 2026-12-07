@@ -51,7 +51,7 @@ public sealed class Database : IDisposable
 
     private static void Migrate(SqliteConnection c)
     {
-        long version = c.Scalar<long>("PRAGMA user_version;");
+        var version = c.Scalar<long>("PRAGMA user_version;");
         var asm = typeof(Database).Assembly;
         var scripts = asm.GetManifestResourceNames()
             .Where(n => n.EndsWith(".sql", StringComparison.Ordinal) && n.Contains(".Migrations.", StringComparison.Ordinal))
@@ -63,7 +63,7 @@ public sealed class Database : IDisposable
         {
             if (v <= version) continue;
             using var stream = asm.GetManifestResourceStream(name)!;
-            string sql = new StreamReader(stream).ReadToEnd();
+            var sql = new StreamReader(stream).ReadToEnd();
             using var tx = c.BeginTransaction();
             c.Exec(sql, tx);
             c.Exec($"PRAGMA user_version = {v};", tx);

@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Vibe;
 using CheeseFM.Vibe.Client;
 using CheeseFM.Vibe.Host;
 using CheeseFM.Vibe.Net;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -34,7 +34,8 @@ public sealed partial class VibeViewModel : ObservableObject
     [ObservableProperty] private bool _busy;
     [ObservableProperty] private string? _error;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsHosting), nameof(IsListening), nameof(InVibe), nameof(ButtonTip))]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsHosting), nameof(IsListening), nameof(InVibe), nameof(ButtonTip))]
     private VibeRole _role;
     public bool IsIdle => Role == VibeRole.None;
     public bool IsHosting => Role == VibeRole.Hosting;
@@ -46,10 +47,10 @@ public sealed partial class VibeViewModel : ObservableObject
     [ObservableProperty] private string? _reachabilityText;
     [ObservableProperty] private bool _visibleOnNetwork;
     public ObservableCollection<ListenerInfo> Listeners { get; } = new();
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ButtonTip))] private string? _listenersTitle;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(ButtonTip))] private string? _listenersTitle;
 
     // listening
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ButtonTip))] private string? _hostName;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(ButtonTip))] private string? _hostName;
     [ObservableProperty] private string? _listeningStatus;
     public ObservableCollection<string> People { get; } = new();
 
@@ -185,7 +186,7 @@ public sealed partial class VibeViewModel : ObservableObject
     /// <summary>Looks for vibes on the network only while the panel offers joining one.</summary>
     private void UpdateDiscovery()
     {
-        bool want = IsOpen && IsIdle;
+        var want = IsOpen && IsIdle;
         if (want && _discovery is null)
         {
             _discovery = new LanDiscovery();

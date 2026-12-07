@@ -61,12 +61,14 @@ public sealed class KaraokeText : TextBlock
             UpdateRunning();
         if (change.Property == TextProperty || change.Property == FontSizeProperty || change.Property == FontWeightProperty
             || change.Property == UnsungBrushProperty || change.Property == WordsProperty)
+        {
             _dirty = true;
+        }
     }
 
     private void UpdateRunning()
     {
-        bool want = _attached && Live && Words is { Count: > 0 } && Clock is not null;
+        var want = _attached && Live && Words is { Count: > 0 } && Clock is not null;
         if (want == _running) return;
         _running = want;
         _dirty = true;
@@ -79,10 +81,10 @@ public sealed class KaraokeText : TextBlock
         if (!_running || Words is not { } words || Clock is not { } clock) return;
         var now = clock();
         if (_levels.Length != words.Count) { _levels = new int[words.Count]; _dirty = true; }
-        for (int i = 0; i < words.Count; i++)
+        for (var i = 0; i < words.Count; i++)
         {
-            double f = Math.Clamp((now - words[i].Start) / WordFade, 0, 1);
-            int level = (int)Math.Round(f * Steps);
+            var f = Math.Clamp((now - words[i].Start) / WordFade, 0, 1);
+            var level = (int)Math.Round(f * Steps);
             if (level != _levels[i]) { _levels[i] = level; _dirty = true; }
         }
         // The line's own colour fades in when it becomes current: follow it.
@@ -106,12 +108,12 @@ public sealed class KaraokeText : TextBlock
             _layout?.Dispose();
             var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
             var spans = new List<ValueSpan<TextRunProperties>>(words.Count);
-            for (int i = 0; i < words.Count; i++)
+            for (var i = 0; i < words.Count; i++)
             {
                 var w = words[i];
                 if (_levels[i] == 0 || w.CharStart + w.CharLength > Text.Length) continue;
                 // Light the space after a word with it, so the line reads as one piece once sung.
-                int length = w.CharStart + w.CharLength < Text.Length ? w.CharLength + 1 : w.CharLength;
+                var length = w.CharStart + w.CharLength < Text.Length ? w.CharLength + 1 : w.CharLength;
                 var brush = new ImmutableSolidColorBrush(Mix(_dim, _bright, _levels[i] / (double)Steps));
                 spans.Add(new ValueSpan<TextRunProperties>(w.CharStart, length,
                     new GenericTextRunProperties(typeface, FontSize, foregroundBrush: brush)));

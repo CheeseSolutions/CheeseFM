@@ -1,8 +1,7 @@
+using CheeseFM.App;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.Library.Tests;
-
-using CheeseFM.App;
 
 namespace CheeseFM.App.Tests;
 
@@ -15,8 +14,14 @@ public class SoundTests
         var kv = new History(lib.Db);
         var s = new SoundSettings
         {
-            EqEnabled = true, Gains = [1, 2, 3, 4, 5, -1, -2, -3, -4, -5.5f], PreampDb = -2, PreventClipping = false,
-            Preset = "Mine", CrossfadeSeconds = 6, GaplessAlbums = false, ReplayGain = ReplayGainMode.Track,
+            EqEnabled = true,
+            Gains = [1, 2, 3, 4, 5, -1, -2, -3, -4, -5.5f],
+            PreampDb = -2,
+            PreventClipping = false,
+            Preset = "Mine",
+            CrossfadeSeconds = 6,
+            GaplessAlbums = false,
+            ReplayGain = ReplayGainMode.Track,
             CustomPresets = [new EqPreset("Mine", [1, 2, 3, 4, 5, -1, -2, -3, -4, -5.5f])],
         };
         await s.SaveAsync(kv);

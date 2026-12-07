@@ -22,7 +22,7 @@ public sealed unsafe class Decoder : IDisposable
 
     public static Decoder Open(string path, int outputRate)
     {
-        int r = NativeMethods.DecoderOpen(path, outputRate, out nint h);
+        var r = NativeMethods.DecoderOpen(path, outputRate, out var h);
         if (r != 0) throw new IOException($"Could not decode '{path}' (error {r}).");
         return new Decoder(h);
     }
@@ -33,7 +33,7 @@ public sealed unsafe class Decoder : IDisposable
     public static Decoder Open(Stream stream, int outputRate)
     {
         var gc = GCHandle.Alloc(stream);
-        int r = NativeMethods.DecoderOpenIo(&IoRead, &IoSeek, GCHandle.ToIntPtr(gc), outputRate, out nint h);
+        var r = NativeMethods.DecoderOpenIo(&IoRead, &IoSeek, GCHandle.ToIntPtr(gc), outputRate, out var h);
         if (r != 0)
         {
             gc.Free();
@@ -83,7 +83,7 @@ public sealed unsafe class Decoder : IDisposable
 
     public void Dispose()
     {
-        nint h = Interlocked.Exchange(ref _h, 0);
+        var h = Interlocked.Exchange(ref _h, 0);
         if (h != 0) NativeMethods.DecoderClose(h);
         if (h != 0 && _stream.IsAllocated)
         {

@@ -58,8 +58,8 @@ public partial class MainView : UserControl
 
     private void ApplySize(Size size)
     {
-        double width = size.Width;
-        bool compact = width < CompactWidth || size.Height < CompactHeight;
+        var width = size.Width;
+        var compact = width < CompactWidth || size.Height < CompactHeight;
         Classes.Set("compact", compact);
         // Narrow windows: a slimmer lyrics panel and volume slider (styles), so the page and player bar still fit.
         Classes.Set("narrow", !compact && width < 1100);
@@ -128,7 +128,9 @@ public partial class MainView : UserControl
             if (Storage is not { } storage) return null;
             var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Export knowledge base", SuggestedFileName = name, DefaultExtension = "cheesefm-kb",
+                Title = "Export knowledge base",
+                SuggestedFileName = name,
+                DefaultExtension = "cheesefm-kb",
                 FileTypeChoices = [BundleType],
             });
             return file?.TryGetLocalPath();
@@ -138,7 +140,9 @@ public partial class MainView : UserControl
             if (Storage is not { } storage) return null;
             var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Import knowledge base", AllowMultiple = false, FileTypeFilter = [BundleType, FilePickerFileTypes.All],
+                Title = "Import knowledge base",
+                AllowMultiple = false,
+                FileTypeFilter = [BundleType, FilePickerFileTypes.All],
             });
             return files.Count > 0 ? await LocalPath(files[0]) : null;
         };
@@ -147,7 +151,9 @@ public partial class MainView : UserControl
             if (Storage is not { } storage) return [];
             var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Import music", AllowMultiple = true, FileTypeFilter = [ImportType, FilePickerFileTypes.All],
+                Title = "Import music",
+                AllowMultiple = true,
+                FileTypeFilter = [ImportType, FilePickerFileTypes.All],
             });
             return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
         };
@@ -176,7 +182,7 @@ public partial class MainView : UserControl
         if (index < 0 || LyricsList.ContainerFromIndex(index) is not Control c) return;
         var p = c.TranslatePoint(new Point(0, 0), LyricsList);
         if (p is null) return;
-        double target = Math.Max(0, p.Value.Y - LyricsScroll.Viewport.Height / 3);
+        var target = Math.Max(0, p.Value.Y - LyricsScroll.Viewport.Height / 3);
         LyricsScroll.Offset = new Vector(0, target);
     }
 
@@ -190,7 +196,7 @@ public partial class MainView : UserControl
     private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
         if (Vm is not { } vm) return;
-        bool typing = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox;
+        var typing = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox;
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
 
         if (ctrl && e.Key == Key.F) { Search.Focus(); Search.SelectAll(); e.Handled = true; return; }

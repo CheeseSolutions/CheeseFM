@@ -16,7 +16,7 @@ public static class Sql
     public static T? Scalar<T>(this SqliteConnection c, string sql, params object?[] args)
     {
         using var cmd = Command(c, sql, null, args);
-        object? v = cmd.ExecuteScalar();
+        var v = cmd.ExecuteScalar();
         if (v is null || v is DBNull) return default;
         return (T)Convert.ChangeType(v, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T));
     }
@@ -58,7 +58,7 @@ public static class Sql
         var cmd = c.CreateCommand();
         cmd.CommandText = sql;
         cmd.Transaction = tx;
-        for (int i = 0; i < args.Length; i++)
+        for (var i = 0; i < args.Length; i++)
             cmd.Parameters.AddWithValue("$" + (i + 1), ToDb(args[i]));
         return cmd;
     }

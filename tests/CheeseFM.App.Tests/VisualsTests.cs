@@ -12,10 +12,10 @@ public class VisualsTests
     {
         var a = new SpectrumAnalyzer(48, 48000);
         var buf = new float[SpectrumAnalyzer.FftSize * 2];
-        for (int i = 0; i < SpectrumAnalyzer.FftSize; i++) buf[i * 2] = buf[i * 2 + 1] = 0.5f * MathF.Sin((float)(2 * Math.PI * hz * i / 48000));
+        for (var i = 0; i < SpectrumAnalyzer.FftSize; i++) buf[i * 2] = buf[i * 2 + 1] = 0.5f * MathF.Sin((float)(2 * Math.PI * hz * i / 48000));
         a.Update(buf, 1 / 60.0);
         var levels = a.Levels.ToArray();
-        int loudest = Array.IndexOf(levels, levels.Max());
+        var loudest = Array.IndexOf(levels, levels.Max());
         Assert.InRange(loudest, a.BandOf(hz) - 1, a.BandOf(hz) + 1);
         Assert.True(levels[loudest] > 0.6f);
         Assert.True(levels.Where((_, i) => Math.Abs(i - loudest) > 4).All(l => l < levels[loudest] * 0.5f), $"{hz}: {string.Join(" ", levels.Select(l => l.ToString("0.00")))}");
@@ -25,7 +25,7 @@ public class VisualsTests
         a.Update(buf, 0.1);
         Assert.True(a.Levels[loudest] < levels[loudest]);
         Assert.True(a.Peaks[loudest] >= levels[loudest] - 0.01f);
-        for (int i = 0; i < 40; i++) a.Update(buf, 0.1);
+        for (var i = 0; i < 40; i++) a.Update(buf, 0.1);
         Assert.Equal(0f, a.Peaks[loudest], 2);
     }
 
@@ -33,7 +33,7 @@ public class VisualsTests
     {
         var list = new List<byte>();
         foreach (var (r, g, b, n) in parts)
-            for (int i = 0; i < n; i++) list.AddRange([r, g, b, 255]);
+            for (var i = 0; i < n; i++) list.AddRange([r, g, b, 255]);
         return list.ToArray();
     }
 

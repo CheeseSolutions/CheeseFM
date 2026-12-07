@@ -113,7 +113,7 @@ public sealed class WebGatewayTests : IAsyncLifetime
         public async Task<Message?> ReceiveAsync()
         {
             var buf = new byte[4 << 20];
-            int n = 0;
+            var n = 0;
             ValueWebSocketReceiveResult r;
             do
             {
@@ -136,7 +136,7 @@ public sealed class WebGatewayTests : IAsyncLifetime
 
     private async Task<(Client Client, Welcome Welcome)> PairAsync()
     {
-        string pin = _gw.NewPin();
+        var pin = _gw.NewPin();
         var c = await ConnectAsync();
         await c.SendAsync(new Hello(Wire.Version, ConnectionRole.Control, "pin:" + pin, "Living room TV"));
         return (c, Assert.IsType<Welcome>(await c.ReceiveAsync()));
@@ -155,7 +155,7 @@ public sealed class WebGatewayTests : IAsyncLifetime
         await c.SendAsync(new LibraryRequest(1, LibraryOp.Tracks));
         var tracks = Assert.IsType<LibraryReply>(await c.ReceiveAsync()).Tracks!;
         var one = tracks.Single(t => t.Title == "One");
-        string token = Uri.EscapeDataString(welcome.DataToken);
+        var token = Uri.EscapeDataString(welcome.DataToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}?k=nope")).StatusCode);
@@ -203,7 +203,7 @@ public sealed class WebGatewayTests : IAsyncLifetime
         }
         // Wrong PINs close the pairing window.
         _gw.NewPin();
-        for (int i = 0; i < 5; i++)
+        for (var i = 0; i < 5; i++)
         {
             using var c = await ConnectAsync();
             await c.SendAsync(new Hello(Wire.Version, ConnectionRole.Control, "pin:x" + i, "TV"));
@@ -235,7 +235,7 @@ public sealed class WebGatewayTests : IAsyncLifetime
         using var _ = c;
         await c.SendAsync(new LibraryRequest(1, LibraryOp.Tracks));
         var two = Assert.IsType<LibraryReply>(await c.ReceiveAsync()).Tracks!.Single(t => t.Title == "Two");
-        string url = $"/media/{two.Id}.wav?k={Uri.EscapeDataString(welcome.DataToken)}";
+        var url = $"/media/{two.Id}.wav?k={Uri.EscapeDataString(welcome.DataToken)}";
 
         var whole = await _http.GetByteArrayAsync(url);
         Assert.Equal("RIFF", Encoding.ASCII.GetString(whole, 0, 4));

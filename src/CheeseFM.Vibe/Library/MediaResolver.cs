@@ -37,12 +37,15 @@ public sealed class MediaResolver(Database db, ImageStore images, LibraryQueries
         if (_images.TryGetValue(imageId, out var hit) && (hit is null || File.Exists(hit))) return hit;
         string? found = null;
         if (imageId.Length > 1 && Ulid.TryParse(imageId.AsSpan(1), out var id))
+        {
             found = imageId[0] switch
             {
                 'r' => queries.Album(id)?.CoverPath,
                 'a' => ArtistProfiles.Load(db, images, id)?.PhotoPath,
                 _ => null,
             };
+        }
+
         Put(_images, imageId, found);
         return found;
     }

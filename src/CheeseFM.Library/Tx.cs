@@ -25,7 +25,7 @@ public readonly record struct Tx(SqliteConnection Connection, SqliteTransaction 
     public long Long(string sql, params object?[] args)
     {
         using var cmd = Sql.Command(Connection, sql, Transaction, args);
-        object? v = cmd.ExecuteScalar();
+        var v = cmd.ExecuteScalar();
         return v is null or DBNull ? 0 : Convert.ToInt64(v);
     }
 }

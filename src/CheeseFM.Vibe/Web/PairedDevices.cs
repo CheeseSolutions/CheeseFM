@@ -38,8 +38,8 @@ public sealed class PairedDevices
     /// <summary>Adds a device and returns the token it must keep.</summary>
     public (PairedDevice Device, string Token) Pair(string name)
     {
-        string token = Base64Url(RandomNumberGenerator.GetBytes(32));
-        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var token = Base64Url(RandomNumberGenerator.GetBytes(32));
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         name = string.Concat(name.Where(c => !char.IsControl(c))).Trim();
         if (name.Length == 0) name = "Device";
         if (name.Length > 40) name = name[..40];
@@ -56,19 +56,22 @@ public sealed class PairedDevices
         var hash = Encoding.ASCII.GetBytes(Hash(token));
         PairedDevice? found = null;
         lock (_gate)
+        {
             foreach (var d in _devices)
                 if (CryptographicOperations.FixedTimeEquals(hash, Encoding.ASCII.GetBytes(d.TokenHash))) found = d;
+        }
+
         return found;
     }
 
     /// <summary>Notes that the device was just used (saved at most every few minutes).</summary>
     public void Seen(PairedDevice d)
     {
-        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (now - d.LastSeen < SeenGranularity.TotalMilliseconds) return;
         lock (_gate)
         {
-            int i = _devices.FindIndex(x => x.Id == d.Id);
+            var i = _devices.FindIndex(x => x.Id == d.Id);
             if (i < 0) return;
             _devices = [.. _devices];
             _devices[i] = _devices[i] with { LastSeen = now };

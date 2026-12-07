@@ -39,7 +39,7 @@ public sealed class MprisTests : IDisposable
             psi.ArgumentList.Add(a);
         foreach (var a in args) psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
-        string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+        var output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
         p.WaitForExit();
         return output.Trim();
     }
@@ -62,7 +62,7 @@ public sealed class MprisTests : IDisposable
         await lib.ScanAsync();
         using var engine = new PlaybackEngine(OutputMode.Null);
         using var player = new PlayerService(engine, new CheeseFM.Library.History(lib.Db), lib.Queries);
-        bool raised = false;
+        var raised = false;
         using var session = await MprisSession.StartAsync(player, () => raised = true, () => { }, _address);
         Assert.NotNull(session);
 
@@ -70,7 +70,7 @@ public sealed class MprisTests : IDisposable
         player.PlayTracks(lib.Queries.AlbumTracks(lib.Queries.Albums().Single().ReleaseId));
         Until(() => player.State == PlaybackState.Playing);
 
-        string meta = Prop("org.mpris.MediaPlayer2.Player", "Metadata");
+        var meta = Prop("org.mpris.MediaPlayer2.Player", "Metadata");
         Assert.Contains("'xesam:title': <'First'>", meta);
         Assert.Contains("'xesam:artist': <['Band']>", meta);
 

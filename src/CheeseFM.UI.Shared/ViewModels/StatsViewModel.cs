@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Library;
 using CheeseFM.UI.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -92,10 +92,13 @@ public sealed partial class StatsViewModel(MainViewModel main) : PageViewModel(m
         string? change = null;
         if (s.PreviousListenedMs is { } prev && prev > 0)
         {
-            double pct = (s.ListenedMs - prev) * 100.0 / prev;
+            var pct = (s.ListenedMs - prev) * 100.0 / prev;
             change = $"{(pct >= 0 ? "▲" : "▼")} {Math.Abs(pct):0}% vs {period.PreviousName}";
         }
-        else if (s.PreviousListenedMs == 0 && s.ListenedMs > 0) change = $"nothing in the {period.PreviousName}";
+        else if (s.PreviousListenedMs == 0 && s.ListenedMs > 0)
+        {
+            change = $"nothing in the {period.PreviousName}";
+        }
 
         Replace(Tiles,
         [
@@ -112,7 +115,7 @@ public sealed partial class StatsViewModel(MainViewModel main) : PageViewModel(m
         CoverageShare = s.LibraryTracks == 0 ? 0 : (double)s.LibraryTracksPlayed / s.LibraryTracks;
 
         TimelineTitle = r.TimelineByMonth ? "Listening per month" : "Listening per day";
-        int every = Math.Max(1, (int)Math.Ceiling(r.Timeline.Count / 12.0));
+        var every = Math.Max(1, (int)Math.Ceiling(r.Timeline.Count / 12.0));
         Timeline = new ChartData(
             r.Timeline.Select(b => b.ListenedMs / 60000.0).ToList(),
             r.Timeline.Select((b, i) => (r.Timeline.Count - 1 - i) % every == 0 ? (r.TimelineByMonth ? b.Start.ToString("MMM") : b.Start.ToString("d MMM")) : "").ToList(),
@@ -136,7 +139,7 @@ public sealed partial class StatsViewModel(MainViewModel main) : PageViewModel(m
         IEnumerable<TopRow> Rows(IReadOnlyList<TopItem> items)
         {
             var ordered = RankByTime ? items.OrderByDescending(i => i.ListenedMs).ToList() : items.ToList();
-            long best = ordered.Count == 0 ? 0 : RankByTime ? ordered[0].ListenedMs : ordered[0].Plays;
+            var best = ordered.Count == 0 ? 0 : RankByTime ? ordered[0].ListenedMs : ordered[0].Plays;
             return ordered.Select((t, i) => new TopRow(i + 1, t, best, RankByTime));
         }
         Replace(TopTracks, Rows(r.TopTracks));
@@ -149,12 +152,12 @@ public sealed partial class StatsViewModel(MainViewModel main) : PageViewModel(m
     /// <summary>One plain sentence about when the listening happens.</summary>
     private static string? Describe(StatsReport r)
     {
-        long total = r.ByHour.Sum();
+        var total = r.ByHour.Sum();
         if (total == 0) return null;
-        int peak = Enumerable.Range(0, 24).MaxBy(h => r.ByHour[h]);
-        string part = peak switch { < 5 => "late at night", < 12 => "in the morning", < 17 => "in the afternoon", < 22 => "in the evening", _ => "late at night" };
+        var peak = Enumerable.Range(0, 24).MaxBy(h => r.ByHour[h]);
+        var part = peak switch { < 5 => "late at night", < 12 => "in the morning", < 17 => "in the afternoon", < 22 => "in the evening", _ => "late at night" };
         string[] names = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
-        int day = Enumerable.Range(0, 7).MaxBy(d => r.ByWeekday[d]);
+        var day = Enumerable.Range(0, 7).MaxBy(d => r.ByWeekday[d]);
         return $"You listen most {part} (around {peak}:00), and most on {names[day]}.";
     }
 
@@ -171,7 +174,10 @@ public sealed partial class StatsViewModel(MainViewModel main) : PageViewModel(m
         {
             if (Host.Queries.Album(row.Item.Id) is { } album) Main.ShowAlbum(album);
         }
-        else PlayRecordings([row.Item.Id]);
+        else
+        {
+            PlayRecordings([row.Item.Id]);
+        }
     }
 
     [RelayCommand]

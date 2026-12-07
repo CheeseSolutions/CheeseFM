@@ -25,7 +25,7 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
 
     public string? Executable()
     {
-        string? configured = configuredPath();
+        var configured = configuredPath();
         if (!string.IsNullOrWhiteSpace(configured)) return File.Exists(configured) ? configured : null;
         return ProcessRunner.FindOnPath("yt-dlp");
     }
@@ -34,7 +34,7 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
     {
         if (Executable() is not { } exe)
         {
-            string? configured = configuredPath();
+            var configured = configuredPath();
             return new ProviderStatus(false, Note: !string.IsNullOrWhiteSpace(configured) ? $"Not found at {configured}."
                 // The sandbox cannot run the system's programs; yt-dlp's single-file build (yt-dlp_linux) runs from home.
                 : InFlatpak ? "The Flatpak cannot run the system's yt-dlp. Locate yt-dlp_linux from its GitHub releases."
@@ -43,7 +43,7 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
         try
         {
             var r = await runner.RunAsync(exe, ["--version"], ct: ct).ConfigureAwait(false);
-            string version = r.StdOut.Trim();
+            var version = r.StdOut.Trim();
             return r.ExitCode == 0 && version.Length > 0
                 ? new ProviderStatus(true, version, exe)
                 : new ProviderStatus(false, Location: exe, Note: LastError(r) ?? "It did not report a version.");
@@ -54,9 +54,9 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
     /// <summary>Runs yt-dlp's self-update. Returns its last line of output (it explains when it cannot update itself).</summary>
     public async Task<string> UpdateAsync(CancellationToken ct = default)
     {
-        string exe = Executable() ?? throw new ImportException("yt-dlp is not installed.");
+        var exe = Executable() ?? throw new ImportException("yt-dlp is not installed.");
         var r = await runner.RunAsync(exe, ["-U"], ct: ct).ConfigureAwait(false);
-        string text = (r.StdOut + "\n" + r.StdErr).Trim();
+        var text = (r.StdOut + "\n" + r.StdErr).Trim();
         return text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "Done.";
     }
 
@@ -65,7 +65,7 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
 
     public async Task<ImportPreview> ResolveAsync(string input, CancellationToken ct = default)
     {
-        string exe = Executable() ?? throw new ImportException("yt-dlp is not installed.");
+        var exe = Executable() ?? throw new ImportException("yt-dlp is not installed.");
         var r = await runner.RunAsync(exe, ["--ignore-config", "-J", "--flat-playlist", "--", input.Trim()], ct: ct).ConfigureAwait(false);
         if (r.ExitCode != 0 || r.StdOut.TrimStart() is not ['{', ..])
             throw new ImportException(LastError(r) ?? "yt-dlp could not read that link.");
@@ -74,18 +74,21 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
 
     public async Task<FetchedFile> FetchAsync(ImportCandidate candidate, string stagingDir, IProgress<double> progress, CancellationToken ct = default)
     {
-        string exe = Executable() ?? throw new ImportException("yt-dlp is not installed.");
+        var exe = Executable() ?? throw new ImportException("yt-dlp is not installed.");
         Directory.CreateDirectory(stagingDir);
-        string url = candidate.Url ?? candidate.Input;
+        var url = candidate.Url ?? candidate.Input;
         string? path = null;
         ImportCandidate? info = null;
         void OnLine(string line, bool isErr)
         {
             if (ParseProgress(line) is { } p) { progress.Report(p); return; }
             if (isErr) return;
-            string t = line.Trim();
+            var t = line.Trim();
             if (t.StartsWith('{')) { try { info = ParseEntry(JsonDocument.Parse(t).RootElement, null); } catch (JsonException) { } }
-            else if (t.Length > 0 && File.Exists(t)) path = t;
+            else if (t.Length > 0 && File.Exists(t))
+            {
+                path = t;
+            }
         }
         var r = await runner.RunAsync(exe,
         [
@@ -111,13 +114,13 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
         var root = doc.RootElement;
         if (root.Str("_type") is "playlist" or "multi_video")
         {
-            string title = root.Str("title") ?? "Playlist";
+            var title = root.Str("title") ?? "Playlist";
             // YouTube Music albums are playlists named "Album - X", owned by the artist's channel.
-            bool isAlbum = title.StartsWith("Album - ", StringComparison.Ordinal) || (root.Str("id") ?? "").StartsWith("OLAK5uy_", StringComparison.Ordinal);
-            string? album = isAlbum ? (title.StartsWith("Album - ", StringComparison.Ordinal) ? title[8..] : title) : null;
-            string? albumArtist = isAlbum ? CleanArtist(root.Str("artist") ?? root.Str("channel") ?? root.Str("uploader")) : null;
+            var isAlbum = title.StartsWith("Album - ", StringComparison.Ordinal) || (root.Str("id") ?? "").StartsWith("OLAK5uy_", StringComparison.Ordinal);
+            var album = isAlbum ? (title.StartsWith("Album - ", StringComparison.Ordinal) ? title[8..] : title) : null;
+            var albumArtist = isAlbum ? CleanArtist(root.Str("artist") ?? root.Str("channel") ?? root.Str("uploader")) : null;
             var items = new List<ImportCandidate>();
-            int index = 0;
+            var index = 0;
             foreach (var e in root.Arr("entries"))
             {
                 index++;
@@ -137,13 +140,13 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
     /// <summary>One video's JSON (full or flat) as a candidate. Prefers YouTube Music's own fields.</summary>
     internal static ImportCandidate ParseEntry(JsonElement e, string? input)
     {
-        string? id = e.Str("id");
-        string? url = e.Str("webpage_url") ?? (e.Str("url") is { } u && u.StartsWith("http", StringComparison.Ordinal) ? u
+        var id = e.Str("id");
+        var url = e.Str("webpage_url") ?? (e.Str("url") is { } u && u.StartsWith("http", StringComparison.Ordinal) ? u
             : id is not null ? $"https://www.youtube.com/watch?v={id}" : null);
-        string rawTitle = e.Str("title") ?? id ?? "Untitled";
+        var rawTitle = e.Str("title") ?? id ?? "Untitled";
         var artists = e.Arr("artists").Where(a => a.ValueKind == JsonValueKind.String).Select(a => a.GetString()!).Where(a => a.Length > 0).ToList();
-        string? artist = e.Str("artist") ?? (artists.Count > 0 ? string.Join(", ", artists) : null) ?? e.Str("creator");
-        string? title = e.Str("track");
+        var artist = e.Str("artist") ?? (artists.Count > 0 ? string.Join(", ", artists) : null) ?? e.Str("creator");
+        var title = e.Str("track");
         if (title is null)
         {
             // A plain video: "Artist - Song (Official Video)".
@@ -156,9 +159,9 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
             artist ??= CleanArtist(e.Str("channel") ?? e.Str("uploader"));
             title = Cleanup.CleanTitle(title, artist, remasterNotes: false)?.Text ?? title;
         }
-        string? date = e.Str("release_date") is { Length: 8 } d && d.All(char.IsAsciiDigit) ? $"{d[..4]}-{d[4..6]}-{d[6..]}"
+        var date = e.Str("release_date") is { Length: 8 } d && d.All(char.IsAsciiDigit) ? $"{d[..4]}-{d[4..6]}-{d[6..]}"
             : e.Long("release_year") is { } y ? y.ToString(CultureInfo.InvariantCulture) : null;
-        double? seconds = e.Double("duration");
+        var seconds = e.Double("duration");
         // YouTube Music lists featured artists next to the main one ("Slash, Chris Cornell") while the title already
         // says "(feat. Chris Cornell)": the song, its album and its folder are Slash's.
         artist = Cleanup.WithoutFeatured(artist, title) ?? artist;
@@ -202,8 +205,8 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
         if (!line.StartsWith("LFM ", StringComparison.Ordinal)) return null;
         var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 3) return null;
-        if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double done)) return null;
-        if (!double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double total) || total <= 0) return null;
+        if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var done)) return null;
+        if (!double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var total) || total <= 0) return null;
         return Math.Clamp(done / total, 0, 1);
     }
 

@@ -77,7 +77,7 @@ public sealed class ProcessRunner : IProcessRunner
     /// <summary>Finds a program on PATH (with the platform's executable extensions). Null when absent.</summary>
     public static string? FindOnPath(string name)
     {
-        string[] exts = OperatingSystem.IsWindows()
+        var exts = OperatingSystem.IsWindows()
             ? (Environment.GetEnvironmentVariable("PATHEXT") ?? ".EXE;.CMD;.BAT").Split(';', StringSplitOptions.RemoveEmptyEntries)
             : [""];
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
@@ -91,10 +91,10 @@ public sealed class ProcessRunner : IProcessRunner
             }
         }
         // Common install spots that are not always on a GUI app's PATH (pipx, Homebrew).
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         foreach (var dir in new[] { Path.Combine(home, ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin" })
         {
-            string candidate = Path.Combine(dir, name);
+            var candidate = Path.Combine(dir, name);
             if (!OperatingSystem.IsWindows() && File.Exists(candidate)) return candidate;
         }
         return null;

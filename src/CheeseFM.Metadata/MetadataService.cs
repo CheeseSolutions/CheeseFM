@@ -111,8 +111,8 @@ public sealed class MetadataService
     public async Task<List<ReleaseCandidate>> SearchAlbumAsync(AlbumQuery q, string? titleOverride = null, string? artistOverride = null, CancellationToken ct = default)
     {
         if (!OnlineEnabled) return [];
-        string title = string.IsNullOrWhiteSpace(titleOverride) ? q.Title : titleOverride;
-        string? artist = artistOverride ?? q.Artist;
+        var title = string.IsNullOrWhiteSpace(titleOverride) ? q.Title : titleOverride;
+        var artist = artistOverride ?? q.Artist;
         var hits = await MusicBrainz.SearchReleasesAsync(title, string.IsNullOrWhiteSpace(artist) ? null : artist, ct).ConfigureAwait(false);
         var inLibrary = LocalReleaseIds(q.ReleaseId);
         return hits
@@ -132,7 +132,7 @@ public sealed class MetadataService
 
     private static double Rank(ReleaseCandidate c, AlbumQuery q)
     {
-        double score = c.Score * 0.6;
+        var score = c.Score * 0.6;
         // Part of an album (typically lone songs matched one by one): the edition already in the library is where it
         // belongs, so applying it joins that album instead of starting a second copy of it.
         if (q.TrackCount < c.TrackCount)
@@ -176,8 +176,11 @@ public sealed class MetadataService
     {
         string? mbid;
         using (var c = _db.Open())
+        {
             mbid = c.QuerySingle("SELECT external_id FROM external_id WHERE entity_type = 'release' AND entity_id = $1 AND provider = 'musicbrainz'",
                 r => r.Str(0), releaseId);
+        }
+
         return mbid is null ? null : await ApplyReleaseAsync(releaseId, mbid, fetchCover: false, ct).ConfigureAwait(false);
     }
 
@@ -207,10 +210,13 @@ public sealed class MetadataService
     {
         List<(Ulid Track, string Path)> files;
         using (var c = _db.Open())
+        {
             files = c.Query("""
                 SELECT t.id, f.path FROM track t JOIN medium m ON m.id = t.medium_id JOIN audio_file f ON f.track_id = t.id
                 WHERE m.release_id = $1 AND f.missing = 0
                 """, r => (r.Id(0), r.GetString(1)), releaseId);
+        }
+
         var titles = new Dictionary<Ulid, string>();
         foreach (var (track, path) in files)
         {
@@ -226,7 +232,7 @@ public sealed class MetadataService
     {
         if (!OnlineEnabled) return false;
         string? mb, mbGroup;
-        AlbumQuery q = DescribeAlbum(releaseId);
+        var q = DescribeAlbum(releaseId);
         using (var c = _db.Open())
         {
             mb = c.Scalar<string>("SELECT external_id FROM external_id WHERE entity_type='release' AND entity_id=$1 AND provider='musicbrainz'", releaseId);
@@ -276,14 +282,20 @@ public sealed class MetadataService
         if (mbid is null)
         {
             // YouTube-style names ("Scorpions - Topic", "ScorpionsVEVO") search better tidied up.
-            string query = CheeseFM.Library.Edit.Cleanup.CleanArtist(name)?.Text ?? name;
+            var query = CheeseFM.Library.Edit.Cleanup.CleanArtist(name)?.Text ?? name;
             var found = await Artists.SearchAsync(query, ct).ConfigureAwait(false);
-            string key = Normalize.Key(query);
+            var key = Normalize.Key(query);
             var exact = found.Where(f => f.Score >= 90 && Normalize.Key(f.Name) == key).ToList();
-            if (exact.Count == 1) mbid = exact[0].Mbid;
-            else return new(false, found.Take(8).ToList(), found.Count == 0
+            if (exact.Count == 1)
+            {
+                mbid = exact[0].Mbid;
+            }
+            else
+            {
+                return new(false, found.Take(8).ToList(), found.Count == 0
                 ? $"MusicBrainz knows no artist called “{name}”."
                 : $"More than one artist could be “{name}”. Pick the right one.");
+            }
         }
 
         var profile = await Artists.GetAsync(mbid, ct).ConfigureAwait(false);
@@ -294,12 +306,12 @@ public sealed class MetadataService
         {
             try
             {
-                string lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is { Length: 2 } l and not "iv" ? l : "en";
+                var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is { Length: 2 } l and not "iv" ? l : "en";
                 if (await Wiki.EntityAsync(qid, lang, ct).ConfigureAwait(false) is { } entity)
                 {
                     profile = profile with { Description = entity.Description };
-                    string? title = entity.Sitelinks.GetValueOrDefault(lang + "wiki");
-                    string titleLang = lang;
+                    var title = entity.Sitelinks.GetValueOrDefault(lang + "wiki");
+                    var titleLang = lang;
                     if (title is null && lang != "en") { title = entity.Sitelinks.GetValueOrDefault("enwiki"); titleLang = "en"; }
                     if (title is not null && await Wiki.SummaryAsync(titleLang, title, ct).ConfigureAwait(false) is { } summary)
                         profile = profile with { Bio = summary.Extract, BioUrl = summary.Url, BioSource = "Wikipedia" };
@@ -363,9 +375,9 @@ public sealed class MetadataService
         // Versions with identical text and timing are one version.
         synced = synced.DistinctBy(r => r.Synced!.Content.Trim()).ToList();
         if (synced.Count < 2) return null;
-        string? current = StoredLyrics(track.RecordingId)?.Data.Content.Trim();
-        int at = synced.FindIndex(r => r.Synced!.Content.Trim() == current);
-        int next = (at + 1) % synced.Count;
+        var current = StoredLyrics(track.RecordingId)?.Data.Content.Trim();
+        var at = synced.FindIndex(r => r.Synced!.Content.Trim() == current);
+        var next = (at + 1) % synced.Count;
         await StoreLrclib(track.RecordingId, synced[next]).ConfigureAwait(false);
         return StoredLyrics(track.RecordingId) is { } view ? (view, next + 1, synced.Count) : null;
     }

@@ -50,8 +50,8 @@ public sealed class AccentTheme
     {
         if (!force && coverPath == _coverPath) return;
         _coverPath = coverPath;
-        int version = ++_version;
-        Color target = _default;
+        var version = ++_version;
+        var target = _default;
         if (Enabled && coverPath is not null)
         {
             var picked = await Task.Run(() => Pick(coverPath));
@@ -74,7 +74,7 @@ public sealed class AccentTheme
             try { bmp.CopyPixels(new PixelRect(size), handle.AddrOfPinnedObject(), buf.Length, size.Width * 4); }
             finally { handle.Free(); }
             if (bmp.Format is not { } f || f == PixelFormats.Bgra8888)
-                for (int i = 0; i + 3 < buf.Length; i += 4) (buf[i], buf[i + 2]) = (buf[i + 2], buf[i]);
+                for (var i = 0; i + 3 < buf.Length; i += 4) (buf[i], buf[i + 2]) = (buf[i + 2], buf[i]);
             return CoverPalette.Accent(buf);
         }
         catch (Exception ex)
@@ -95,7 +95,7 @@ public sealed class AccentTheme
 
     private void Step()
     {
-        double t = Math.Clamp((DateTime.UtcNow - _start) / FadeTime, 0, 1);
+        var t = Math.Clamp((DateTime.UtcNow - _start) / FadeTime, 0, 1);
         t = t * t * (3 - 2 * t); // ease in-out
         var c = Color.FromRgb(Lerp(_from.R, _to.R, t), Lerp(_from.G, _to.G, t), Lerp(_from.B, _to.B, t));
         if (_brush is not null) _brush.Color = c;

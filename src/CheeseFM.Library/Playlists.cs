@@ -27,7 +27,7 @@ public sealed class Playlists(Database db)
     {
         var tx = new Tx(c, t);
         var id = Ulid.NewUlid();
-        long now = Sql.Now();
+        var now = Sql.Now();
         tx.Exec("INSERT INTO playlist(id, name, created_at, updated_at) VALUES ($1,$2,$3,$3)", id, name.Trim(), now);
         if (recordings is not null) Append(tx, id, recordings, now);
         return id;
@@ -52,10 +52,13 @@ public sealed class Playlists(Database db)
 
     private static void Append(Tx tx, Ulid playlistId, IReadOnlyList<Ulid> recordings, long now)
     {
-        long pos = tx.Long("SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_entry WHERE playlist_id = $1", playlistId);
+        var pos = tx.Long("SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_entry WHERE playlist_id = $1", playlistId);
         foreach (var rec in recordings)
+        {
             tx.Exec("INSERT INTO playlist_entry(id, playlist_id, position, recording_id, added_at) VALUES ($1,$2,$3,$4,$5)",
                 Ulid.NewUlid(), playlistId, pos++, rec, now);
+        }
+
         tx.Exec("UPDATE playlist SET updated_at = $2 WHERE id = $1", playlistId, now);
     }
 }

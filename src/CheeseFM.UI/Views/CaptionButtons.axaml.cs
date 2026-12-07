@@ -40,7 +40,7 @@ public partial class CaptionButtons : UserControl
     private void Update()
     {
         if (_window is null) return;
-        bool maximized = _window.WindowState == WindowState.Maximized;
+        var maximized = _window.WindowState == WindowState.Maximized;
         MaximizeButton.IsVisible = _window.CanResize;
         MaximizeIcon.IsVisible = !maximized;
         RestoreIcon.IsVisible = maximized;

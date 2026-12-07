@@ -1,8 +1,8 @@
 using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
+using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
@@ -24,7 +24,10 @@ public partial class QueueView : UserControl
         List.Tapped += (_, e) =>
         {
             if (TrackMenu.IsTouchRowTap(e) && (e.Source as Control)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is QueueRow row
-                && DataContext is QueueViewModel vm) vm.PlayCommand.Execute(row);
+                && DataContext is QueueViewModel vm)
+            {
+                vm.PlayCommand.Execute(row);
+            }
         };
         List.KeyDown += (_, e) =>
         {
@@ -125,9 +128,9 @@ public partial class QueueView : UserControl
     private void Follow()
     {
         if (_lifted is null) return;
-        double dy = Math.Clamp(_lastY + ScrollY - _startContentY, -_from * _pitch, (_count - 1 - _from) * _pitch);
+        var dy = Math.Clamp(_lastY + ScrollY - _startContentY, -_from * _pitch, (_count - 1 - _from) * _pitch);
         _lifted.RenderTransform = TranslateY(dy);
-        int to = Math.Clamp(_from + (int)Math.Round(dy / _pitch), 0, _count - 1);
+        var to = Math.Clamp(_from + (int)Math.Round(dy / _pitch), 0, _count - 1);
         if (to == _to) return;
         _to = to;
         foreach (var c in List.GetRealizedContainers())
@@ -143,8 +146,8 @@ public partial class QueueView : UserControl
         if (_lastY < zone) step = -(zone - Math.Max(_lastY, 0)) / 3;
         else if (_lastY > h - zone) step = (Math.Min(_lastY, h) - (h - zone)) / 3;
         if (step == 0) return;
-        double max = Math.Max(0, _scroll.Extent.Height - _scroll.Viewport.Height);
-        double y = Math.Clamp(_scroll.Offset.Y + step, 0, max);
+        var max = Math.Max(0, _scroll.Extent.Height - _scroll.Viewport.Height);
+        var y = Math.Clamp(_scroll.Offset.Y + step, 0, max);
         if (Math.Abs(y - _scroll.Offset.Y) < 0.5) return;
         _scroll.Offset = _scroll.Offset.WithY(y);
         Follow();

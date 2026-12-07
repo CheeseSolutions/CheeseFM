@@ -19,10 +19,13 @@ _ = Task.Run(async () =>
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] {e}");
         if (e is TrackStarted ts)
         {
-            int i = (int)ts.Track.Token!;
+            var i = (int)ts.Track.Token!;
             engine.SetNext(i + 1 < handles.Count ? handles[i + 1] : null);
         }
-        else if (e is PlaybackFinished) done.TrySetResult();
+        else if (e is PlaybackFinished)
+        {
+            done.TrySetResult();
+        }
     }
 });
 

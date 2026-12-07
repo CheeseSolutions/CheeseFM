@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Threading;
+using CheeseFM.App;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CheeseFM.App;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -16,7 +16,7 @@ public sealed partial class EqBandViewModel : ObservableObject
         Index = index;
         _gain = gain;
         _changed = changed;
-        float f = SoundSettings.Frequencies[index];
+        var f = SoundSettings.Frequencies[index];
         Label = f >= 1000 ? $"{f / 1000:0.#}k" : $"{f:0}";
     }
 
@@ -24,7 +24,7 @@ public sealed partial class EqBandViewModel : ObservableObject
     public string Label { get; }
     public string GainText => $"{Gain:+0.#;-0.#;0}";
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(GainText))] private double _gain;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(GainText))] private double _gain;
 
     partial void OnGainChanged(double value) => _changed(this);
 
@@ -73,10 +73,10 @@ public sealed partial class SoundViewModel : PageViewModel
     public IReadOnlyList<string> ReplayGainModes { get; } = ["Off", "Per track", "Per album"];
 
     [ObservableProperty] private bool _eqEnabled;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(PreampText))] private double _preamp;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(PreampText))] private double _preamp;
     [ObservableProperty] private bool _preventClipping;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanDeletePreset))] private EqPreset? _selectedPreset;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CrossfadeText))] private double _crossfade;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(CanDeletePreset))] private EqPreset? _selectedPreset;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(CrossfadeText))] private double _crossfade;
     [ObservableProperty] private bool _gaplessAlbums;
     [ObservableProperty] private int _replayGainIndex;
     [ObservableProperty] private string? _newPresetName;
@@ -129,7 +129,7 @@ public sealed partial class SoundViewModel : PageViewModel
     [RelayCommand]
     private void SavePreset()
     {
-        string name = (NewPresetName ?? "").Trim();
+        var name = (NewPresetName ?? "").Trim();
         if (name.Length == 0) return;
         _s.CustomPresets.RemoveAll(p => p.Name == name);
         var preset = new EqPreset(name, [.. _s.Gains]);
@@ -181,10 +181,10 @@ public sealed partial class SoundViewModel : PageViewModel
         const int n = 160;
         const double range = 15;
         var pts = new List<Point>(n);
-        for (int i = 0; i < n; i++)
+        for (var i = 0; i < n; i++)
         {
-            double f = 20 * Math.Pow(1000, i / (double)(n - 1));
-            double db = Math.Clamp(_s.ResponseDb(f), -range, range);
+            var f = 20 * Math.Pow(1000, i / (double)(n - 1));
+            var db = Math.Clamp(_s.ResponseDb(f), -range, range);
             pts.Add(new Point(CurveWidth * i / (n - 1), CurveHeight / 2 - db / range * (CurveHeight / 2)));
         }
         Curve = pts;

@@ -19,8 +19,8 @@ public static partial class Cleanup
     public static Result? CleanArtist(string name)
     {
         var reasons = new List<string>();
-        string s = Common(name, reasons);
-        string t = TopicSuffix().Replace(s, "");
+        var s = Common(name, reasons);
+        var t = TopicSuffix().Replace(s, "");
         t = VevoSuffix().Replace(t, "");
         if (t != s && t.Length > 0) { reasons.Add("video channel name"); s = t; }
         return s == name.Trim() || s.Length == 0 ? null : new Result(s, reasons);
@@ -33,7 +33,7 @@ public static partial class Cleanup
     public static string? LeadArtist(string? artist)
     {
         if (artist is null) return null;
-        string lead = ArtistJoin().Split(artist.Trim(), 2)[0].Trim();
+        var lead = ArtistJoin().Split(artist.Trim(), 2)[0].Trim();
         return lead.Length > 0 && lead.Length < artist.Trim().Length ? lead : null;
     }
 
@@ -47,7 +47,7 @@ public static partial class Cleanup
         if (FeaturedInTitle().Match(title) is not { Success: true } m) return null;
         var featured = SplitArtists(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).Select(Normalize.Key).Where(k => k.Length > 0).ToHashSet();
         if (featured.Count == 0) return null;
-        string s = artist.Trim();
+        var s = artist.Trim();
         foreach (var part in SplitArtists(s).Skip(1).ToList())
         {
             if (!featured.Contains(Normalize.Key(part))) continue;
@@ -68,16 +68,16 @@ public static partial class Cleanup
     /// </summary>
     public static string SongKey(string title)
     {
-        string key = Normalize.Key(CleanTitle(title, null)?.Text ?? title);
+        var key = Normalize.Key(CleanTitle(title, null)?.Text ?? title);
         return key.StartsWith("the ", StringComparison.Ordinal) && key.Length > 4 ? key[4..] : key;
     }
 
     public static Result? CleanTitle(string title, string? artist, bool remasterNotes = true)
     {
         var reasons = new List<string>();
-        string s = Common(title, reasons);
+        var s = Common(title, reasons);
 
-        string t = VideoTag().Replace(s, "");
+        var t = VideoTag().Replace(s, "");
         if (t != s) { reasons.Add("video tag"); s = t; }
 
         t = VideoId().Replace(s, "");
@@ -85,8 +85,8 @@ public static partial class Cleanup
 
         if (artist is not null && ArtistPrefix().Match(s) is { Success: true } m)
         {
-            string prefix = m.Groups[1].Value;
-            string cleanArtist = CleanArtist(artist)?.Text ?? artist;
+            var prefix = m.Groups[1].Value;
+            var cleanArtist = CleanArtist(artist)?.Text ?? artist;
             if (m.Groups[2].Value.Length > 0 &&
                 (Normalize.Key(prefix) == Normalize.Key(artist) || Normalize.Key(prefix) == Normalize.Key(cleanArtist)))
             {
@@ -113,15 +113,19 @@ public static partial class Cleanup
     /// </summary>
     public static (string Artist, string Title)? SplitArtistTitle(string title, string? currentArtist, Func<string, string?>? knownArtist)
     {
-        string s = CleanTitle(title, null, remasterNotes: false)?.Text ?? title.Trim();
+        var s = CleanTitle(title, null, remasterNotes: false)?.Text ?? title.Trim();
         if (ArtistPrefix().Match(s) is not { Success: true } m || m.Groups[2].Value.Length == 0) return null;
-        string prefix = m.Groups[1].Value.Trim();
-        string key = Normalize.Key(prefix);
+        var prefix = m.Groups[1].Value.Trim();
+        var key = Normalize.Key(prefix);
         if (currentArtist is not null &&
-            (key == Normalize.Key(currentArtist) || key == Normalize.Key(CleanArtist(currentArtist)?.Text))) return null;
-        string? artist = knownArtist is null ? prefix : knownArtist(prefix);
+            (key == Normalize.Key(currentArtist) || key == Normalize.Key(CleanArtist(currentArtist)?.Text)))
+        {
+            return null;
+        }
+
+        var artist = knownArtist is null ? prefix : knownArtist(prefix);
         if (artist is null) return null;
-        string rest = m.Groups[2].Value.Trim();
+        var rest = m.Groups[2].Value.Trim();
         return (artist, CleanTitle(rest, artist)?.Text ?? rest);
     }
 
@@ -129,14 +133,14 @@ public static partial class Cleanup
 
     private static string Common(string s, List<string> reasons)
     {
-        string t = s.Trim();
+        var t = s.Trim();
         // "The+Zoo": URL-encoded spaces from a download, only when there are no real spaces.
         if (!t.Contains(' ') && PlusBetweenWords().IsMatch(t))
         {
             t = t.Replace('+', ' ');
             reasons.Add("'+' instead of spaces");
         }
-        string u = Spaces().Replace(t, " ").Trim();
+        var u = Spaces().Replace(t, " ").Trim();
         if (u != t && reasons.Count == 0) reasons.Add("spacing");
         return u;
     }
@@ -161,7 +165,7 @@ public static partial class Cleanup
                 """, r => new FieldChange(r.GetString(0), r.Id(1), "artist", fixedName.Text), creditId);
             if (users.Count == 0) continue;
             int tracks = users.Count(u => u.EntityType == "track"), albumCount = users.Count - tracks;
-            string ctx = string.Join(", ", new[] { Plural(tracks, "track"), Plural(albumCount, "album") }.Where(x => x.Length > 0));
+            var ctx = string.Join(", ", new[] { Plural(tracks, "track"), Plural(albumCount, "album") }.Where(x => x.Length > 0));
             list.Add(new CleanupSuggestion("Artist", name, fixedName.Text, string.Join(", ", fixedName.Reasons), ctx, users));
         }
 
@@ -176,12 +180,18 @@ public static partial class Cleanup
             WHERE NOT EXISTS (SELECT 1 FROM field_provenance p WHERE p.entity_type='release' AND p.entity_id=r.id AND p.field='title' AND p.locked=1)
             """, r => (Id: r.Id(0), Title: r.GetString(1), Artist: r.Str(2)));
         foreach (var a in albums)
+        {
             if (SplitArtistTitle(a.Title, a.Artist, Known) is { } split && !ArtistLocked("release", a.Id))
+            {
                 list.Add(new CleanupSuggestion("Album", a.Title, $"{split.Title}  ·  by {split.Artist}", UploaderReason, a.Artist ?? "",
                     [new FieldChange("release", a.Id, "title", split.Title), new FieldChange("release", a.Id, "artist", split.Artist)]));
+            }
             else if (CleanTitle(a.Title, a.Artist) is { } fixedTitle)
+            {
                 list.Add(new CleanupSuggestion("Album", a.Title, fixedTitle.Text, string.Join(", ", fixedTitle.Reasons), a.Artist ?? "",
                     [new FieldChange("release", a.Id, "title", fixedTitle.Text)]));
+            }
+        }
 
         var tracksRows = c.Query("""
             SELECT t.id, t.title, COALESCE(tac.display_name, rac.display_name), rel.title
@@ -191,13 +201,20 @@ public static partial class Cleanup
             ORDER BY rel.title, m.position, t.position
             """, r => (Id: r.Id(0), Title: r.GetString(1), Artist: r.Str(2), Album: r.GetString(3)));
         foreach (var t in tracksRows)
+        {
             if (SplitArtistTitle(t.Title, t.Artist, Known) is { } split && !ArtistLocked("track", t.Id))
+            {
                 list.Add(new CleanupSuggestion("Track", t.Title, $"{split.Title}  ·  by {split.Artist}", UploaderReason,
                     t.Artist is null ? t.Album : $"{t.Artist} · {t.Album}",
                     [new FieldChange("track", t.Id, "title", split.Title), new FieldChange("track", t.Id, "artist", split.Artist)]));
+            }
             else if (CleanTitle(t.Title, t.Artist) is { } fixedTitle)
+            {
                 list.Add(new CleanupSuggestion("Track", t.Title, fixedTitle.Text, string.Join(", ", fixedTitle.Reasons),
                     t.Artist is null ? t.Album : $"{t.Artist} · {t.Album}", [new FieldChange("track", t.Id, "title", fixedTitle.Text)]));
+            }
+        }
+
         return list;
     }
 

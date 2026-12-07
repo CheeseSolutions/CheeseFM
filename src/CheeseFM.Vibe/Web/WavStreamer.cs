@@ -22,8 +22,8 @@ public sealed class WavStreamer
     /// <summary>A canonical PCM header for <paramref name="frames"/> frames.</summary>
     public static byte[] Header(int rate, long frames)
     {
-        long data = frames * BytesPerFrame;
-        uint dataSize = (uint)Math.Min(data, uint.MaxValue - HeaderSize);
+        var data = frames * BytesPerFrame;
+        var dataSize = (uint)Math.Min(data, uint.MaxValue - HeaderSize);
         var h = new byte[HeaderSize];
         "RIFF"u8.CopyTo(h);
         BinaryPrimitives.WriteUInt32LittleEndian(h.AsSpan(4), dataSize + HeaderSize - 8);
@@ -55,15 +55,15 @@ public sealed class WavStreamer
         }
         using (dec)
         {
-            int rate = dec.OutputRate;
-            long frames = dec.DurationFrames >= 0 ? dec.DurationFrames
+            var rate = dec.OutputRate;
+            var frames = dec.DurationFrames >= 0 ? dec.DurationFrames
                 : file.DurationMs is { } ms ? ms * rate / 1000 : -1;
             if (frames <= 0)
             {
                 await WebGateway.WriteHeadAsync(s, 404, 0, null, req.KeepAlive, ct).ConfigureAwait(false);
                 return true;
             }
-            long length = HeaderSize + frames * BytesPerFrame;
+            var length = HeaderSize + frames * BytesPerFrame;
             var range = Http.Range(req.Header("Range"), length);
             if (range is (-1, -1))
             {
@@ -83,7 +83,7 @@ public sealed class WavStreamer
     private static Decoder Open(string path)
     {
         var dec = Decoder.Open(path, 44100);
-        int want = RateFor(dec.SourceRate);
+        var want = RateFor(dec.SourceRate);
         if (want == dec.OutputRate) return dec;
         dec.Dispose();
         return Decoder.Open(path, want);
@@ -92,17 +92,17 @@ public sealed class WavStreamer
     /// <summary>Writes bytes [start, end] of the virtual WAV file.</summary>
     internal static async Task WriteBodyAsync(Stream s, Decoder dec, int rate, long frames, long start, long end, CancellationToken ct)
     {
-        long at = start;
+        var at = start;
         if (at < HeaderSize)
         {
             var header = Header(rate, frames);
-            int n = (int)(Math.Min(end + 1, HeaderSize) - at);
+            var n = (int)(Math.Min(end + 1, HeaderSize) - at);
             await s.WriteAsync(header.AsMemory((int)at, n), ct).ConfigureAwait(false);
             at += n;
         }
         if (at > end) return;
-        long frame = (at - HeaderSize) / BytesPerFrame;
-        int skip = (int)((at - HeaderSize) % BytesPerFrame);
+        var frame = (at - HeaderSize) / BytesPerFrame;
+        var skip = (int)((at - HeaderSize) % BytesPerFrame);
         if (frame > 0 && !dec.Seek(frame)) frame = 0; // can't seek: decode from the start (rare)
         if (frame == 0 && at - HeaderSize >= BytesPerFrame) await SkipAsync(dec, (at - HeaderSize) / BytesPerFrame, ct).ConfigureAwait(false);
 
@@ -111,10 +111,10 @@ public sealed class WavStreamer
         var bytes = ArrayPool<byte>.Shared.Rent(Chunk * BytesPerFrame);
         try
         {
-            bool ended = false;
+            var ended = false;
             while (at <= end)
             {
-                int got = 0;
+                var got = 0;
                 if (!ended)
                 {
                     got = dec.Read(floats.AsSpan(0, Chunk * Channels));
@@ -125,10 +125,14 @@ public sealed class WavStreamer
                     got = Chunk; // pad with silence up to the promised size
                     Array.Clear(bytes, 0, Chunk * BytesPerFrame);
                 }
-                else ToPcm16(floats.AsSpan(0, got * Channels), bytes);
-                int from = skip;
+                else
+                {
+                    ToPcm16(floats.AsSpan(0, got * Channels), bytes);
+                }
+
+                var from = skip;
                 skip = 0;
-                int count = (int)Math.Min(got * BytesPerFrame - from, end - at + 1);
+                var count = (int)Math.Min(got * BytesPerFrame - from, end - at + 1);
                 await s.WriteAsync(bytes.AsMemory(from, count), ct).ConfigureAwait(false);
                 at += count;
             }
@@ -145,7 +149,7 @@ public sealed class WavStreamer
         var buf = new float[4096 * Channels];
         while (frames > 0 && !ct.IsCancellationRequested)
         {
-            int n = dec.Read(buf.AsSpan(0, (int)Math.Min(4096, frames) * Channels));
+            var n = dec.Read(buf.AsSpan(0, (int)Math.Min(4096, frames) * Channels));
             if (n == 0) return;
             frames -= n;
         }
@@ -153,9 +157,9 @@ public sealed class WavStreamer
 
     internal static void ToPcm16(ReadOnlySpan<float> src, Span<byte> dst)
     {
-        for (int i = 0; i < src.Length; i++)
+        for (var i = 0; i < src.Length; i++)
         {
-            float v = Math.Clamp(src[i], -1f, 1f);
+            var v = Math.Clamp(src[i], -1f, 1f);
             BinaryPrimitives.WriteInt16LittleEndian(dst[(i * 2)..], (short)MathF.Round(v * 32767f));
         }
     }

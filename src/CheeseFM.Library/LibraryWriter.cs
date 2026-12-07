@@ -32,7 +32,7 @@ public sealed class LibraryWriter : IDisposable
             using var tx = c.BeginTransaction();
             try
             {
-                T result = job(c, tx);
+                var result = job(c, tx);
                 tx.Commit();
                 tcs.SetResult(result);
             }

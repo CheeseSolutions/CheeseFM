@@ -158,11 +158,11 @@ public sealed class MediaPlaybackService : Service
     private void Update(bool forceForeground = false)
     {
         if (_player is not { } p || _session is null) return;
-        bool playing = p.State == PlaybackState.Playing;
+        var playing = p.State == PlaybackState.Playing;
         var track = p.Current?.Track;
-        bool own = !p.IsFollowing;
+        var own = !p.IsFollowing;
 
-        long actions = SessionState.ActionPlayPause | SessionState.ActionPlay | SessionState.ActionPause | SessionState.ActionStop;
+        var actions = SessionState.ActionPlayPause | SessionState.ActionPlay | SessionState.ActionPause | SessionState.ActionStop;
         if (own) actions |= SessionState.ActionSkipToNext | SessionState.ActionSkipToPrevious | SessionState.ActionSeekTo;
         _session.SetPlaybackState(new SessionState.Builder()!
             .SetActions(actions)!
@@ -180,7 +180,7 @@ public sealed class MediaPlaybackService : Service
         _session.SetMetadata(meta.Build());
 
         // A vibe keeps us in the foreground even while paused: a host stays reachable, a listener keeps up.
-        bool keep = playing || InVibe;
+        var keep = playing || InVibe;
         var notification = BuildNotification(track, playing, own, cover);
         if (keep || forceForeground)
         {
@@ -252,7 +252,7 @@ public sealed class MediaPlaybackService : Service
         {
             var bounds = new BitmapFactory.Options { InJustDecodeBounds = true };
             BitmapFactory.DecodeFile(path, bounds);
-            int sample = 1;
+            var sample = 1;
             while (Math.Max(bounds.OutWidth, bounds.OutHeight) / (sample * 2) >= 512) sample *= 2;
             _cover = BitmapFactory.DecodeFile(path, new BitmapFactory.Options { InSampleSize = sample });
         }

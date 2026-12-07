@@ -67,7 +67,10 @@ public sealed class PortMapper : IAsyncDisposable
                 Log.Info(Area, $"Router forwards {m.Mapping!.EndPoint} to port {internalPort} ({m.Mapping.Method})");
                 m._renewal = Task.Run(m.Renew);
             }
-            else Log.Info(Area, "The router did not map a port (no NAT-PMP or UPnP)");
+            else
+            {
+                Log.Info(Area, "The router did not map a port (no NAT-PMP or UPnP)");
+            }
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) { Log.Info(Area, $"Port mapping failed: {ex.Message}"); }
@@ -84,7 +87,7 @@ public sealed class PortMapper : IAsyncDisposable
                 if (Gateway() is not { } gw) continue;
                 try
                 {
-                    bool ok = Mapping?.Method == "NAT-PMP" ? await TryNatPmp(gw, _cts.Token).ConfigureAwait(false)
+                    var ok = Mapping?.Method == "NAT-PMP" ? await TryNatPmp(gw, _cts.Token).ConfigureAwait(false)
                         : await TryUpnp(gw, _cts.Token).ConfigureAwait(false);
                     if (!ok) Log.Info(Area, "Could not renew the port mapping");
                 }
@@ -150,8 +153,8 @@ public sealed class PortMapper : IAsyncDisposable
     /// <summary>Sends with the RFC's back-off (250 ms, doubling), a few times; null when the router stays silent.</summary>
     private static async Task<byte[]?> NatPmpRequest(UdpClient udp, byte[] request, int minLength, CancellationToken ct)
     {
-        int wait = 250;
-        for (int attempt = 0; attempt < 3; attempt++, wait *= 2)
+        var wait = 250;
+        for (var attempt = 0; attempt < 3; attempt++, wait *= 2)
         {
             await udp.SendAsync(request, ct).ConfigureAwait(false);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -192,9 +195,9 @@ public sealed class PortMapper : IAsyncDisposable
         var control = new Uri(new Uri(location), service.Control!);
 
         var local = LocalAddressToward(gateway);
-        int external = Mapping?.ExternalPort ?? _internalPort;
-        bool mapped = false;
-        for (int attempt = 0; attempt < 3 && !mapped; attempt++)
+        var external = Mapping?.ExternalPort ?? _internalPort;
+        var mapped = false;
+        for (var attempt = 0; attempt < 3 && !mapped; attempt++)
         {
             var (ok, _) = await Soap(control, service.Type, "AddPortMapping", ct,
                 ("NewRemoteHost", ""), ("NewExternalPort", external.ToString()), ("NewProtocol", "TCP"),
@@ -208,7 +211,7 @@ public sealed class PortMapper : IAsyncDisposable
         var ip = ipXml?.Descendants().FirstOrDefault(e => e.Name.LocalName == "NewExternalIPAddress")?.Value;
         if (!IPAddress.TryParse(ip, out var address)) return false;
         Mapping = new PortMapping(address, external, "UPnP");
-        string type = service.Type;
+        var type = service.Type;
         _remove = () => Soap(control, type, "DeletePortMapping", CancellationToken.None,
             ("NewRemoteHost", ""), ("NewExternalPort", external.ToString()), ("NewProtocol", "TCP"));
         return true;
@@ -235,13 +238,15 @@ public sealed class PortMapper : IAsyncDisposable
                 var r = await udp.ReceiveAsync(timeout.Token).ConfigureAwait(false);
                 if (!r.RemoteEndPoint.Address.Equals(gateway)) continue;
                 foreach (var line in Encoding.ASCII.GetString(r.Buffer).Split("\r\n"))
+                {
                     if (line.StartsWith("LOCATION:", StringComparison.OrdinalIgnoreCase))
                     {
-                        string url = line[9..].Trim();
+                        var url = line[9..].Trim();
                         // Only talk to the gateway (a reply cannot send us elsewhere on the network).
                         if (Uri.TryCreate(url, UriKind.Absolute, out var u) && IPAddress.TryParse(u.Host, out var h) && h.Equals(gateway))
                             return url;
                     }
+                }
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
@@ -262,7 +267,7 @@ public sealed class PortMapper : IAsyncDisposable
         };
         req.Headers.TryAddWithoutValidation("SOAPAction", $"\"{serviceType}#{action}\"");
         using var res = await Http.SendAsync(req, ct).ConfigureAwait(false);
-        string text = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        var text = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         XDocument? doc = null;
         try { doc = XDocument.Parse(text); } catch (System.Xml.XmlException) { }
         return (res.IsSuccessStatusCode, doc);

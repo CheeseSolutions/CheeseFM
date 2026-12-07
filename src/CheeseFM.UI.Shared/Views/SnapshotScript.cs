@@ -17,31 +17,57 @@ public static class SnapshotScript
         if (setting("CHEESEFM_SNAPSHOT_PAGE") is { Length: > 0 } page)
         {
             await Task.Delay(800);
-            if (page is "album" or "match" && vm.Albums.Albums.FirstOrDefault() is { } a) vm.ShowAlbum(a, openMatch: page == "match");
+            if (page is "album" or "match" && vm.Albums.Albums.FirstOrDefault() is { } a)
+            {
+                vm.ShowAlbum(a, openMatch: page == "match");
+            }
             else if (page.StartsWith("album:", StringComparison.Ordinal)
-                     && vm.Albums.Albums.FirstOrDefault(x => x.Title == page[6..]) is { } named) vm.ShowAlbum(named);
+                     && vm.Albums.Albums.FirstOrDefault(x => x.Title == page[6..]) is { } named)
+            {
+                vm.ShowAlbum(named);
+            }
             else if (page.StartsWith("match:", StringComparison.Ordinal)
-                     && vm.Albums.Albums.FirstOrDefault(x => x.Title == page[6..]) is { } toMatch) vm.ShowAlbum(toMatch, openMatch: true);
+                     && vm.Albums.Albums.FirstOrDefault(x => x.Title == page[6..]) is { } toMatch)
+            {
+                vm.ShowAlbum(toMatch, openMatch: true);
+            }
             else if (page.StartsWith("move:", StringComparison.Ordinal)
                      && vm.Albums.Albums.FirstOrDefault(x => x.Title == page[5..]) is { } moveFrom)
+            {
                 vm.MoveTracks(vm.Host.Queries.AlbumTracks(moveFrom.ReleaseId).Take(2).ToList());
+            }
             else if (page == "tidy-albums" && vm.Nav.FirstOrDefault(n => n.Page is TidyViewModel) is { } tidy)
             {
                 vm.Navigate(tidy);
                 ((TidyViewModel)tidy.Page).Tab = 1;
             }
             else if (page == "move" && vm.Albums.Albums.FirstOrDefault() is { } m
-                     && vm.Host.Queries.AlbumTracks(m.ReleaseId).FirstOrDefault() is { } first) vm.MoveTrack(first);
-            else if (page == "edit" && vm.Albums.Albums.FirstOrDefault() is { } e) vm.EditAlbum(e.ReleaseId);
-            else if (page == "mini") openMiniplayer?.Invoke();
-            else if (page == "more") vm.ShowMoreCommand.Execute(null);
+                     && vm.Host.Queries.AlbumTracks(m.ReleaseId).FirstOrDefault() is { } first)
+            {
+                vm.MoveTrack(first);
+            }
+            else if (page == "edit" && vm.Albums.Albums.FirstOrDefault() is { } e)
+            {
+                vm.EditAlbum(e.ReleaseId);
+            }
+            else if (page == "mini")
+            {
+                openMiniplayer?.Invoke();
+            }
+            else if (page == "more")
+            {
+                vm.ShowMoreCommand.Execute(null);
+            }
             else if (page.StartsWith("artist:", StringComparison.Ordinal)
                      && vm.Host.Queries.Artists(page[7..]).FirstOrDefault() is { } artist)
             {
                 vm.ShowArtist(artist);
                 if (vm.CurrentPage is AlbumsViewModel { Profile: { } profile }) await profile.LookUpCommand.ExecuteAsync(null);
             }
-            else if (vm.Nav.FirstOrDefault(n => n.Name.StartsWith(page, StringComparison.OrdinalIgnoreCase)) is { } nav) vm.Navigate(nav);
+            else if (vm.Nav.FirstOrDefault(n => n.Name.StartsWith(page, StringComparison.OrdinalIgnoreCase)) is { } nav)
+            {
+                vm.Navigate(nav);
+            }
         }
         // Import page states: a preview of <path>, optionally imported (into the snapshot home, never ~/Music).
         if (setting("CHEESEFM_SNAPSHOT_IMPORT") is { Length: > 0 } importPath && vm.CurrentPage is ImportViewModel import)
@@ -64,7 +90,10 @@ public static class SnapshotScript
                 vm.Host.Player.Repeat = CheeseFM.App.RepeatMode.All;
                 vm.Host.Player.PlayTracks(vm.Host.Queries.Tracks(""));
             }
-            else if (vm.Albums.Albums.FirstOrDefault() is { } first) vm.Albums.PlayCommand.Execute(first);
+            else if (vm.Albums.Albums.FirstOrDefault() is { } first)
+            {
+                vm.Albums.PlayCommand.Execute(first);
+            }
         }
         if (setting("CHEESEFM_SNAPSHOT_LYRICS") == "1") vm.Lyrics.IsOpen = true;
         if (setting("CHEESEFM_SNAPSHOT_UPDATE") is { Length: > 0 } update)
@@ -121,9 +150,9 @@ public static class SnapshotScript
             vm.NowPlayingOpen = true;
             if (Enum.TryParse<CheeseFM.UI.Controls.VisualizerMode>(np, out var mode)) vm.VisualizerMode = mode;
         }
-        int wait = int.TryParse(setting("CHEESEFM_SNAPSHOT_WAIT"), out int w) ? w : 2500;
+        var wait = int.TryParse(setting("CHEESEFM_SNAPSHOT_WAIT"), out var w) ? w : 2500;
         await Task.Delay(wait); // let pages, covers and lookups finish
-        if (double.TryParse(setting("CHEESEFM_SNAPSHOT_SCROLL"), out double scroll)
+        if (double.TryParse(setting("CHEESEFM_SNAPSHOT_SCROLL"), out var scroll)
             && root.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(sv => sv.Extent.Height > sv.Viewport.Height + 1) is { } scroller)
         {
             scroller.Offset = new Vector(0, scroll);

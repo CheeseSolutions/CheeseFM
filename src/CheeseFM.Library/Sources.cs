@@ -15,7 +15,7 @@ public static class Sources
 
     public static Task<Source> AddFolderAsync(Database db, string path)
     {
-        string full = FullPath(path);
+        var full = FullPath(path);
         return db.Writer.Run((c, t) =>
         {
             var tx = new Tx(c, t);
@@ -48,7 +48,7 @@ public static class Sources
 
     public static Task<string> ExcludeAsync(Database db, string path)
     {
-        string full = FullPath(path);
+        var full = FullPath(path);
         return db.Writer.Run((c, t) =>
         {
             new Tx(c, t).Exec("INSERT OR IGNORE INTO source_exclude(path, added_at) VALUES ($1,$2)", full, Sql.Now());
@@ -76,7 +76,7 @@ public static class Sources
 
     private static string FullPath(string path)
     {
-        string full = System.IO.Path.GetFullPath(path);
+        var full = System.IO.Path.GetFullPath(path);
         // Keep a filesystem root ("/" or "C:\") intact.
         return full.Length > System.IO.Path.GetPathRoot(full)!.Length ? full.TrimEnd(System.IO.Path.DirectorySeparatorChar) : full;
     }

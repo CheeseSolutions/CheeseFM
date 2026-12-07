@@ -99,13 +99,13 @@ public class LibraryTests
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
-        string path = lib.MakeTrack("01.flac", Tags("Old Title", "X", "Y", 1));
+        var path = lib.MakeTrack("01.flac", Tags("Old Title", "X", "Y", 1));
         var before = Scanner.ProbeFile(Ulid.Empty, path)!;
         await lib.ScanAsync();
         var fileIdBefore = lib.Queries.Tracks().Single().FileId;
 
         // Rewrite tags without touching audio.
-        string tmp = path + ".tmp.flac";
+        var tmp = path + ".tmp.flac";
         TempLibrary.Ffmpeg($"-i \"{path}\" -c copy -map_metadata -1 -metadata title=\"New Title\" -metadata artist=X -metadata album=Y -metadata track=1 \"{tmp}\"");
         File.Move(tmp, path, overwrite: true);
         var after = Scanner.ProbeFile(Ulid.Empty, path)!;
@@ -123,13 +123,13 @@ public class LibraryTests
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
-        string path = lib.MakeTrack("old/01.flac", Tags("Song", "X", "Y", 1));
+        var path = lib.MakeTrack("old/01.flac", Tags("Song", "X", "Y", 1));
         await lib.ScanAsync();
         var t = lib.Queries.Tracks().Single();
         var history = new History(lib.Db);
         await history.RecordPlayAsync(t.RecordingId, t.FileId, DateTimeOffset.UtcNow, TimeSpan.FromSeconds(60), true);
 
-        string moved = Path.Combine(lib.Music, "new", "renamed.flac");
+        var moved = Path.Combine(lib.Music, "new", "renamed.flac");
         Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
         File.Move(path, moved);
         await lib.ScanAsync();
@@ -175,7 +175,7 @@ public class LibraryTests
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
-        string png = lib.MakePng();
+        var png = lib.MakePng();
         lib.MakeTrack("01.mp3", Tags("One", "X", "Covered", 1), coverPng: png);
         lib.MakeTrack("02.mp3", Tags("Two", "X", "Covered", 2), coverPng: png);
         await lib.ScanAsync();
@@ -191,8 +191,8 @@ public class LibraryTests
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
-        string original = lib.MakeTrack("album/01.flac", Tags("Hit", "X", "Album", 3));
-        string compilation = Path.Combine(lib.Music, "best-of", "05.flac");
+        var original = lib.MakeTrack("album/01.flac", Tags("Hit", "X", "Album", 3));
+        var compilation = Path.Combine(lib.Music, "best-of", "05.flac");
         Directory.CreateDirectory(Path.GetDirectoryName(compilation)!);
         TempLibrary.Ffmpeg($"-i \"{original}\" -c copy -map_metadata -1 -metadata title=Hit -metadata artist=X -metadata album=\"Best Of\" -metadata track=5 \"{compilation}\"");
         await lib.ScanAsync();

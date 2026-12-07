@@ -1,6 +1,6 @@
 using System.Net;
-using CheeseFM.Library;
 using CheeseFM.Core;
+using CheeseFM.Library;
 using CheeseFM.Library.Enrich;
 using CheeseFM.Library.Import;
 using CheeseFM.Library.Tests;
@@ -27,12 +27,15 @@ public class MetadataTests
     /// <summary>A sloppily tagged local rip: lowercase artist, a few wrong titles, no dates.</summary>
     private static async Task<AlbumSummary> SloppyOkComputer(TempLibrary lib)
     {
-        for (int i = 0; i < 12; i++)
+        for (var i = 0; i < 12; i++)
         {
-            string title = i switch { 0 => "airbag", 3 => "Exit Music", 6 => "Track 07", _ => OkcTitles[i] };
+            var title = i switch { 0 => "airbag", 3 => "Exit Music", 6 => "Track 07", _ => OkcTitles[i] };
             lib.MakeTrack($"okc/{i + 1:00}.flac", new()
             {
-                ["title"] = title, ["artist"] = "radiohead", ["album"] = "ok computer", ["track"] = (i + 1).ToString(),
+                ["title"] = title,
+                ["artist"] = "radiohead",
+                ["album"] = "ok computer",
+                ["track"] = (i + 1).ToString(),
             }, seconds: 0.3);
         }
         await lib.ScanAsync();
@@ -50,7 +53,7 @@ public class MetadataTests
         var tx = new Tx(c, t);
         var tracks = tx.Query("SELECT t.id FROM track t JOIN medium m ON m.id = t.medium_id WHERE m.release_id = $1 ORDER BY m.position, t.position",
             r => r.Id(0), releaseId);
-        for (int i = 0; i < tracks.Count; i++)
+        for (var i = 0; i < tracks.Count; i++)
             tx.Exec("UPDATE audio_file SET duration_ms = $2 WHERE track_id = $1", tracks[i], lengths[i]);
     });
 
@@ -70,7 +73,9 @@ public class MetadataTests
         var t = real.Media[0].Tracks[0];
         var interview = t with
         {
-            Id = "track-qa", Title = "Radiohead 31x \"Q & A\"", LengthMs = 1_900_000,
+            Id = "track-qa",
+            Title = "Radiohead 31x \"Q & A\"",
+            LengthMs = 1_900_000,
             Recording = t.Recording with { Id = "rec-qa", Title = "Radiohead 31x \"Q & A\"", LengthMs = 1_900_000 },
         };
         return real with { Id = "promo-qa", Media = [new MediumData(1, "CD", null, [interview])] };
@@ -92,7 +97,7 @@ public class MetadataTests
 
         byte[] Png(string color)
         {
-            string path = Path.Combine(lib.Root, color + ".png");
+            var path = Path.Combine(lib.Root, color + ".png");
             TempLibrary.Ffmpeg($"-f lavfi -i \"color=c={color}:s=32x32:d=1\" -frames:v 1 \"{path}\"");
             return File.ReadAllBytes(path);
         }
@@ -204,7 +209,7 @@ public class MetadataTests
         Assert.True(c.Scalar<long>("SELECT COUNT(*) FROM entity_genre g JOIN genre n ON n.id = g.genre_id WHERE g.entity_type='release_group' AND n.name='alternative rock'") == 1);
 
         // Applying again is answered from the cache.
-        int calls = http.Calls.Count;
+        var calls = http.Calls.Count;
         await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false);
         await Task.Delay(100);
         Assert.Equal(calls, http.Calls.Count);
@@ -363,7 +368,7 @@ public class MetadataTests
         Assert.Equal(lines[0].Text.Length, Karaoke.SungChars(t[0], TimeSpan.FromSeconds(11)), 3);
         // A long instrumental gap does not stretch the line: it is sung at a normal pace.
         Assert.True(t[1][^1].End - t[1][0].Start < TimeSpan.FromSeconds(2));
-        double mid = Karaoke.SungChars(t[1], TimeSpan.FromSeconds(11) + (t[1][^1].End - TimeSpan.FromSeconds(11)) / 2);
+        var mid = Karaoke.SungChars(t[1], TimeSpan.FromSeconds(11) + (t[1][^1].End - TimeSpan.FromSeconds(11)) / 2);
         Assert.InRange(mid, 3, 6);
     }
 
@@ -375,7 +380,11 @@ public class MetadataTests
     private static string LrclibEntry(long id, string album, double duration, int firstVerseSec) =>
         System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
         {
-            ["id"] = id, ["trackName"] = "The Zoo", ["artistName"] = "Scorpions", ["albumName"] = album, ["duration"] = duration,
+            ["id"] = id,
+            ["trackName"] = "The Zoo",
+            ["artistName"] = "Scorpions",
+            ["albumName"] = album,
+            ["duration"] = duration,
             ["plainLyrics"] = "The job is done, I go out\nAnother boring day",
             ["syncedLyrics"] = $"[{firstVerseSec / 60:00}:{firstVerseSec % 60:00}.10] The job is done, I go out\n[{(firstVerseSec + 5) / 60:00}:{(firstVerseSec + 5) % 60:00}.20] Another boring day",
         }, LrclibTestJson.Default.DictionaryStringObject);

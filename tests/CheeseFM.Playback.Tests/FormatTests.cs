@@ -38,7 +38,7 @@ public class FormatTests
     {
         Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         Directory.CreateDirectory(Fixtures.Dir);
-        string file = Path.Combine(Fixtures.Dir, $"format.{ext}");
+        var file = Path.Combine(Fixtures.Dir, $"format.{ext}");
         if (!File.Exists(file))
         {
             try
@@ -73,9 +73,9 @@ public class FormatTests
     {
         Assert.SkipUnless(Fixtures.HaveFfmpeg, "needs the ffmpeg CLI");
         Directory.CreateDirectory(Fixtures.Dir);
-        string png = Path.Combine(Fixtures.Dir, "cover.png");
+        var png = Path.Combine(Fixtures.Dir, "cover.png");
         if (!File.Exists(png)) Fixtures.Run($"-f lavfi -i color=c=red:s=64x64 -frames:v 1 \"{png}\"");
-        string file = Path.Combine(Fixtures.Dir, $"cover.{ext}");
+        var file = Path.Combine(Fixtures.Dir, $"cover.{ext}");
         if (!File.Exists(file))
             Fixtures.Run($"-f lavfi -i \"sine=duration=1\" -i \"{png}\" -map 0:a -map 1:v -c:v copy -disposition:v attached_pic -ac 2 \"{file}\"");
 

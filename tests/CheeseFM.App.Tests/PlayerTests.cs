@@ -20,12 +20,12 @@ public class PlayerTests
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
-        for (int i = 1; i <= 3; i++) lib.MakeTrack($"album/{i:00}.flac", Tags($"T{i}", i), seconds: 1.5);
+        for (var i = 1; i <= 3; i++) lib.MakeTrack($"album/{i:00}.flac", Tags($"T{i}", i), seconds: 1.5);
         await lib.ScanAsync();
         var tracks = lib.Queries.AlbumTracks(lib.Queries.Albums().Single().ReleaseId);
 
         // more music to scan while playing
-        for (int i = 0; i < 30; i++) lib.MakeTrack($"more/{i:00}.mp3", Tags($"M{i}", i + 1), seconds: 2);
+        for (var i = 0; i < 30; i++) lib.MakeTrack($"more/{i:00}.mp3", Tags($"M{i}", i + 1), seconds: 2);
 
         using var engine = new PlaybackEngine(OutputMode.Null);
         var history = new History(lib.Db);
@@ -37,7 +37,7 @@ public class PlayerTests
         var scan = lib.ScanAsync();
         var spam = Task.Run(async () =>
         {
-            for (int i = 0; i < 2000; i++) await history.SetAsync("spam" + (i % 10), new string('x', 1000));
+            for (var i = 0; i < 2000; i++) await history.SetAsync("spam" + (i % 10), new string('x', 1000));
         });
 
         var deadline = DateTime.UtcNow.AddSeconds(15);
@@ -59,7 +59,7 @@ public class PlayerTests
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
-        for (int i = 1; i <= 2; i++) lib.MakeTrack($"{i}.flac", Tags($"T{i}", i), seconds: 3);
+        for (var i = 1; i <= 2; i++) lib.MakeTrack($"{i}.flac", Tags($"T{i}", i), seconds: 3);
         await lib.ScanAsync();
         var tracks = lib.Queries.AlbumTracks(lib.Queries.Albums().Single().ReleaseId);
         var history = new History(lib.Db);
@@ -95,12 +95,12 @@ public class PlayerTests
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
         using var lib = new TempLibrary();
-        for (int i = 1; i <= 3; i++) lib.MakeTrack($"{i}.flac", Tags($"T{i}", i), seconds: 3);
+        for (var i = 1; i <= 3; i++) lib.MakeTrack($"{i}.flac", Tags($"T{i}", i), seconds: 3);
         await lib.ScanAsync();
         var tracks = lib.Queries.AlbumTracks(lib.Queries.Albums().Single().ReleaseId);
         using var engine = new PlaybackEngine(OutputMode.Null);
         using var player = new PlayerService(engine, new History(lib.Db), lib.Queries);
-        int locked = 0;
+        var locked = 0;
         player.Changed += () =>
         {
             // Another thread must be able to read the player while the handler runs. A dedicated thread, not the

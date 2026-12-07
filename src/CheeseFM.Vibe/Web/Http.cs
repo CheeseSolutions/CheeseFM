@@ -31,25 +31,28 @@ public sealed class HttpRequest
         foreach (var line in lines.Skip(1))
         {
             if (line.Length == 0) continue;
-            int colon = line.IndexOf(':');
+            var colon = line.IndexOf(':');
             if (colon <= 0) return null;
             headers[line[..colon].Trim()] = line[(colon + 1)..].Trim();
         }
-        string target = first[1];
-        int q = target.IndexOf('?');
-        string rawPath = q < 0 ? target : target[..q];
+        var target = first[1];
+        var q = target.IndexOf('?');
+        var rawPath = q < 0 ? target : target[..q];
         var query = new Dictionary<string, string>(StringComparer.Ordinal);
         if (q >= 0)
+        {
             foreach (var pair in target[(q + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
             {
-                int eq = pair.IndexOf('=');
-                string k = Uri.UnescapeDataString((eq < 0 ? pair : pair[..eq]).Replace('+', ' '));
-                string v = eq < 0 ? "" : Uri.UnescapeDataString(pair[(eq + 1)..].Replace('+', ' '));
+                var eq = pair.IndexOf('=');
+                var k = Uri.UnescapeDataString((eq < 0 ? pair : pair[..eq]).Replace('+', ' '));
+                var v = eq < 0 ? "" : Uri.UnescapeDataString(pair[(eq + 1)..].Replace('+', ' '));
                 query[k] = v;
             }
+        }
+
         if (!rawPath.StartsWith('/')) return null;
-        string conn = headers.TryGetValue("Connection", out var c) ? c : "";
-        bool keepAlive = first[2] == "HTTP/1.1"
+        var conn = headers.TryGetValue("Connection", out var c) ? c : "";
+        var keepAlive = first[2] == "HTTP/1.1"
             ? !conn.Contains("close", StringComparison.OrdinalIgnoreCase)
             : conn.Contains("keep-alive", StringComparison.OrdinalIgnoreCase);
         return new HttpRequest
@@ -70,20 +73,20 @@ public static class Http
     public static (long Start, long End)? Range(string? header, long length)
     {
         if (header is null || !header.StartsWith("bytes=", StringComparison.OrdinalIgnoreCase)) return null;
-        string spec = header[6..].Trim();
+        var spec = header[6..].Trim();
         if (spec.Contains(',')) return null; // multiple ranges: send it all
-        int dash = spec.IndexOf('-');
+        var dash = spec.IndexOf('-');
         if (dash < 0) return null;
         string a = spec[..dash].Trim(), b = spec[(dash + 1)..].Trim();
         if (a.Length == 0)
         {
             // Suffix: the last N bytes.
-            if (!long.TryParse(b, out long n) || n <= 0) return null;
+            if (!long.TryParse(b, out var n) || n <= 0) return null;
             if (length == 0) return (-1, -1);
             return (Math.Max(0, length - n), length - 1);
         }
-        if (!long.TryParse(a, out long start) || start < 0) return null;
-        long end = length - 1;
+        if (!long.TryParse(a, out var start) || start < 0) return null;
+        var end = length - 1;
         if (b.Length > 0 && (!long.TryParse(b, out end) || end < start)) return null;
         if (start >= length) return (-1, -1);
         return (start, Math.Min(end, length - 1));

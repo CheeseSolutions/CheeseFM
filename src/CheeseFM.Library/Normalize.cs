@@ -9,10 +9,10 @@ public static class Normalize
     public static string Key(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return "";
-        string d = s.Normalize(NormalizationForm.FormKD);
+        var d = s.Normalize(NormalizationForm.FormKD);
         var sb = new StringBuilder(d.Length);
-        bool space = false;
-        foreach (char c in d)
+        var space = false;
+        foreach (var c in d)
         {
             var cat = CharUnicodeInfo.GetUnicodeCategory(c);
             if (cat == UnicodeCategory.NonSpacingMark) continue;
@@ -23,7 +23,10 @@ public static class Normalize
                 space = false;
             }
             else if (c == '&') { if (sb.Length > 0) sb.Append(' '); sb.Append("and"); space = true; }
-            else space = true;
+            else
+            {
+                space = true;
+            }
         }
         return sb.ToString();
     }
@@ -33,8 +36,8 @@ public static class Normalize
     {
         if (string.IsNullOrWhiteSpace(s)) return null;
         var sb = new StringBuilder(s.Length);
-        bool ws = false;
-        foreach (char c in s.Trim())
+        var ws = false;
+        foreach (var c in s.Trim())
         {
             if (char.IsWhiteSpace(c)) { ws = true; continue; }
             if (ws) sb.Append(' ');

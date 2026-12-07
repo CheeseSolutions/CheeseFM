@@ -71,7 +71,7 @@ public static class ArtistProfiles
 
     public static void Apply(Tx tx, ImageStore images, Ulid artistId, ArtistProfileData p, byte[]? photo = null, string? photoMime = null)
     {
-        long now = Sql.Now();
+        var now = Sql.Now();
         // Identity: link the MusicBrainz artist unless another local artist already owns that id.
         var owner = Importer.ByExternal(tx, "artist", Source, p.Mbid);
         if (owner is null) tx.Exec("INSERT OR IGNORE INTO external_id VALUES ('artist',$1,$2,$3)", artistId, Source, p.Mbid);
@@ -136,7 +136,7 @@ public static class ArtistProfiles
             WHERE eg.entity_type = 'artist' AND eg.entity_id = $1 ORDER BY g.name
             """, r => r.GetString(0), artistId);
         var mbid = c.Scalar<string>("SELECT external_id FROM external_id WHERE entity_type='artist' AND entity_id=$1 AND provider=$2", artistId, Source);
-        DateTimeOffset? fetched = long.TryParse(A("profile_fetched"), out long ms) ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : null;
+        DateTimeOffset? fetched = long.TryParse(A("profile_fetched"), out var ms) ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : null;
         return new ArtistProfileView(artistId, row.Name, row.Type, row.Country, A("area"), row.Begin, row.End is { Length: > 0 } e ? e : null,
             row.Dis, A("description"), A("bio"), A("bio_url"), A("bio_source"), photo is null ? null : images.FullPath(photo),
             genres, ParseLinks(A("links")), ParseMembers(A("members")), ParseMembers(A("member_of")), mbid, fetched);
@@ -152,9 +152,15 @@ public static class ArtistProfiles
 
     private static void SetAttr(Tx tx, Ulid id, string key, string? value, string source, long now)
     {
-        if (value is null) tx.Exec("DELETE FROM attribute WHERE entity_type='artist' AND entity_id=$1 AND key=$2 AND source=$3", id, key, source);
-        else tx.Exec("INSERT OR REPLACE INTO attribute(entity_type, entity_id, key, value, source, updated_at) VALUES ('artist',$1,$2,$3,$4,$5)",
+        if (value is null)
+        {
+            tx.Exec("DELETE FROM attribute WHERE entity_type='artist' AND entity_id=$1 AND key=$2 AND source=$3", id, key, source);
+        }
+        else
+        {
+            tx.Exec("INSERT OR REPLACE INTO attribute(entity_type, entity_id, key, value, source, updated_at) VALUES ('artist',$1,$2,$3,$4,$5)",
             id, key, value, source, now);
+        }
     }
 
     private static string Clean(string? s) => (s ?? "").Replace('\t', ' ').Replace('\n', ' ').Trim();

@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.Metadata;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheeseFM.UI.ViewModels;
 
@@ -170,7 +170,7 @@ public sealed partial class LyricsViewModel : ObservableObject
         Status = null;
         _view = view;
         Func<TimeSpan> clock = () => _host.Player.Position + Lead;
-        for (int i = 0; i < view.Lines.Count; i++)
+        for (var i = 0; i < view.Lines.Count; i++)
         {
             var end = i + 1 < view.Lines.Count ? view.Lines[i + 1].Time : null;
             Lines.Add(new LyricLineViewModel(view.Lines[i], i, clock) { End = end });
@@ -185,7 +185,7 @@ public sealed partial class LyricsViewModel : ObservableObject
     {
         if (_view is null || Lines.Count != _view.Lines.Count) return;
         var timings = _view.Synced ? Karaoke.Timings(_view.Lines, _host.Metadata.EstimateWordTiming) : null;
-        for (int i = 0; i < Lines.Count; i++) Lines[i].Words = timings?[i] ?? [];
+        for (var i = 0; i < Lines.Count; i++) Lines[i].Words = timings?[i] ?? [];
     }
 
     public void SeekTo(LyricLineViewModel line)
@@ -197,15 +197,15 @@ public sealed partial class LyricsViewModel : ObservableObject
     {
         if (!Watched || !Synced || Lines.Count == 0) return;
         var pos = _host.Player.Position + Lead;
-        int idx = -1;
-        for (int i = 0; i < Lines.Count; i++)
+        var idx = -1;
+        for (var i = 0; i < Lines.Count; i++)
         {
             if (Lines[i].Line.Time is { } t && t <= pos) idx = i;
             else break;
         }
         if (idx == _current) return;
         _current = idx;
-        for (int i = 0; i < Lines.Count; i++)
+        for (var i = 0; i < Lines.Count; i++)
         {
             Lines[i].IsCurrent = i == idx;
             Lines[i].IsPast = i < idx;

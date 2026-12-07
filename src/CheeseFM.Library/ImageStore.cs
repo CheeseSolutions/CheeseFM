@@ -24,11 +24,11 @@ public sealed class ImageStore(string root)
     /// <summary>Writes the bytes (if new) and returns the image id. Must run on the writer connection.</summary>
     public Ulid Store(Tx tx, ReadOnlySpan<byte> data, string mime)
     {
-        string hash = Convert.ToHexStringLower(XxHash128.Hash(data));
+        var hash = Convert.ToHexStringLower(XxHash128.Hash(data));
         var existing = tx.Single("SELECT id FROM image WHERE hash = $1", r => r.IdN(0), hash);
         if (existing is { } id) return id;
 
-        string ext = mime switch
+        var ext = mime switch
         {
             "image/png" => "png",
             "image/webp" => "webp",
@@ -36,12 +36,12 @@ public sealed class ImageStore(string root)
             "image/bmp" => "bmp",
             _ => "jpg",
         };
-        string rel = Path.Combine(hash[..2], hash + "." + ext);
-        string full = FullPath(rel);
+        var rel = Path.Combine(hash[..2], hash + "." + ext);
+        var full = FullPath(rel);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         if (!File.Exists(full))
         {
-            string tmp = full + ".tmp";
+            var tmp = full + ".tmp";
             File.WriteAllBytes(tmp, data.ToArray());
             File.Move(tmp, full, overwrite: true);
         }

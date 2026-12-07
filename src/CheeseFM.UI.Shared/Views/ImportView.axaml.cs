@@ -27,7 +27,7 @@ public partial class ImportView : UserControl
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        bool files = e.DataTransfer.Contains(DataFormat.File);
+        var files = e.DataTransfer.Contains(DataFormat.File);
         e.DragEffects = files ? DragDropEffects.Copy : DragDropEffects.None;
         DropZone.Classes.Set("dragover", files);
     }

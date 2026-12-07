@@ -16,14 +16,14 @@ public sealed unsafe class MediaProbe : IDisposable
 
     public static MediaProbe Open(string path)
     {
-        int r = NativeMethods.ProbeOpen(path, out nint h);
+        var r = NativeMethods.ProbeOpen(path, out var h);
         if (r != 0) throw new IOException($"Not a readable audio file: '{path}' (error {r}).");
         return new MediaProbe(h);
     }
 
     public static bool TryOpen(string path, out MediaProbe? probe)
     {
-        probe = NativeMethods.ProbeOpen(path, out nint h) == 0 ? new MediaProbe(h) : null;
+        probe = NativeMethods.ProbeOpen(path, out var h) == 0 ? new MediaProbe(h) : null;
         return probe is not null;
     }
 
@@ -42,9 +42,9 @@ public sealed unsafe class MediaProbe : IDisposable
         get
         {
             var list = new List<KeyValuePair<string, string>>(_info.TagCount);
-            for (int i = 0; i < _info.TagCount; i++)
+            for (var i = 0; i < _info.TagCount; i++)
             {
-                if (NativeMethods.ProbeGetTag(Handle, i, out byte* k, out byte* v) == 0)
+                if (NativeMethods.ProbeGetTag(Handle, i, out var k, out var v) == 0)
                     list.Add(new(Utf8(k) ?? "", Utf8(v) ?? ""));
             }
             return list;
@@ -57,7 +57,7 @@ public sealed unsafe class MediaProbe : IDisposable
         get
         {
             if (_info.PictureSize <= 0) return null;
-            byte* data = NativeMethods.ProbeGetPicture(Handle, out byte* mime);
+            var data = NativeMethods.ProbeGetPicture(Handle, out var mime);
             if (data == null) return null;
             return (new ReadOnlySpan<byte>(data, _info.PictureSize).ToArray(), Utf8(mime) ?? "image/jpeg");
         }
@@ -67,9 +67,9 @@ public sealed unsafe class MediaProbe : IDisposable
     /// payload, so this is the basis for a tag-independent content identity.</summary>
     public void ReadPackets(Action<ReadOnlySpan<byte>> sink)
     {
-        for (;;)
+        for (; ; )
         {
-            int n = NativeMethods.ProbeNextPacket(Handle, out byte* data);
+            var n = NativeMethods.ProbeNextPacket(Handle, out var data);
             if (n == 0) return;
             if (n < 0) throw new IOException("Failed to read audio packets.");
             sink(new ReadOnlySpan<byte>(data, n));
@@ -82,7 +82,7 @@ public sealed unsafe class MediaProbe : IDisposable
 
     public void Dispose()
     {
-        nint h = Interlocked.Exchange(ref _h, 0);
+        var h = Interlocked.Exchange(ref _h, 0);
         if (h != 0) NativeMethods.ProbeClose(h);
     }
 }

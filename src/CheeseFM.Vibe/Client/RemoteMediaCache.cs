@@ -138,16 +138,16 @@ public sealed class RemoteMediaCache : IDisposable
 
     private async Task Fetch(RemoteFile file, int chunk, CancellationToken ct)
     {
-        byte[] buf = System.Buffers.ArrayPool<byte>.Shared.Rent(ChunkSize);
-        bool ok = false;
+        var buf = System.Buffers.ArrayPool<byte>.Shared.Rent(ChunkSize);
+        var ok = false;
         try
         {
-            long offset = (long)chunk * ChunkSize;
-            int want = (int)Math.Min(ChunkSize, file.Length - offset);
-            int got = 0;
+            var offset = (long)chunk * ChunkSize;
+            var want = (int)Math.Min(ChunkSize, file.Length - offset);
+            var got = 0;
             while (got < want)
             {
-                int n = await _source.ReadAsync(file.MediaId, offset + got, buf.AsMemory(got, want - got), ct).ConfigureAwait(false);
+                var n = await _source.ReadAsync(file.MediaId, offset + got, buf.AsMemory(got, want - got), ct).ConfigureAwait(false);
                 if (n <= 0) throw new IOException($"Host sent {got} of {want} bytes at {offset}.");
                 got += n;
             }
@@ -226,7 +226,7 @@ public sealed class RemoteFile
         {
             lock (_gate)
             {
-                long n = (long)_done * RemoteMediaCache.ChunkSize;
+                var n = (long)_done * RemoteMediaCache.ChunkSize;
                 if (_chunks.Length > 0 && _chunks[^1] == ChunkState.Done) n -= (long)_chunks.Length * RemoteMediaCache.ChunkSize - Length;
                 return n;
             }
@@ -237,11 +237,11 @@ public sealed class RemoteFile
     public bool Has(long offset, long count)
     {
         if (count <= 0) return true;
-        int first = (int)(offset / RemoteMediaCache.ChunkSize);
-        int last = (int)(Math.Min(Length, offset + count) - 1) / RemoteMediaCache.ChunkSize;
+        var first = (int)(offset / RemoteMediaCache.ChunkSize);
+        var last = (int)(Math.Min(Length, offset + count) - 1) / RemoteMediaCache.ChunkSize;
         lock (_gate)
         {
-            for (int i = first; i <= last && i < _chunks.Length; i++)
+            for (var i = first; i <= last && i < _chunks.Length; i++)
                 if (_chunks[i] != ChunkState.Done) return false;
             return true;
         }
@@ -259,7 +259,7 @@ public sealed class RemoteFile
             lock (_gate)
             {
                 _readHint = offset;
-                int first = (int)(offset / RemoteMediaCache.ChunkSize);
+                var first = (int)(offset / RemoteMediaCache.ChunkSize);
                 if (first < _chunks.Length && _chunks[first] == ChunkState.Missing) _urgent.Enqueue(first);
             }
             _owner.Wake();
@@ -279,7 +279,7 @@ public sealed class RemoteFile
     {
         lock (_gate)
         {
-            while (_urgent.TryDequeue(out int c))
+            while (_urgent.TryDequeue(out var c))
                 if (_chunks[c] == ChunkState.Missing) { _chunks[c] = ChunkState.Fetching; return c; }
             return null;
         }
@@ -291,10 +291,10 @@ public sealed class RemoteFile
         lock (_gate)
         {
             if (_closed || _done == _chunks.Length) return null;
-            int start = (int)Math.Min(_readHint / RemoteMediaCache.ChunkSize, Math.Max(0, _chunks.Length - 1));
-            for (int k = 0; k < _chunks.Length; k++)
+            var start = (int)Math.Min(_readHint / RemoteMediaCache.ChunkSize, Math.Max(0, _chunks.Length - 1));
+            for (var k = 0; k < _chunks.Length; k++)
             {
-                int i = (start + k) % _chunks.Length;
+                var i = (start + k) % _chunks.Length;
                 if (_chunks[i] == ChunkState.Missing) { _chunks[i] = ChunkState.Fetching; return i; }
             }
             return null;
@@ -340,8 +340,8 @@ public sealed class RemoteFile
     private int Read(long position, Span<byte> buffer)
     {
         if (position >= Length || buffer.Length == 0) return 0;
-        int chunk = (int)(position / RemoteMediaCache.ChunkSize);
-        bool asked = false;
+        var chunk = (int)(position / RemoteMediaCache.ChunkSize);
+        var asked = false;
         lock (_gate)
         {
             _readHint = position;
@@ -357,11 +357,11 @@ public sealed class RemoteFile
             }
             if (_closed) throw new IOException("The vibe's file is gone.");
             // Read as far as the run of arrived chunks goes.
-            long end = position;
-            int c = chunk;
+            var end = position;
+            var c = chunk;
             while (c < _chunks.Length && _chunks[c] == ChunkState.Done && end < position + buffer.Length)
                 end = Math.Min(Length, (long)++c * RemoteMediaCache.ChunkSize);
-            int n = (int)Math.Min(buffer.Length, end - position);
+            var n = (int)Math.Min(buffer.Length, end - position);
             return RandomAccess.Read(_handle, buffer[..n], position);
         }
     }
@@ -377,7 +377,7 @@ public sealed class RemoteFile
 
         public override int Read(Span<byte> buffer)
         {
-            int n = file.Read(_pos, buffer);
+            var n = file.Read(_pos, buffer);
             _pos += n;
             return n;
         }

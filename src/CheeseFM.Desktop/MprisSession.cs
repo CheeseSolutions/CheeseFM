@@ -46,7 +46,7 @@ public sealed class MprisSession : IPathMethodHandler, IDisposable
         DBusConnection? conn = null;
         try
         {
-            string? address = busAddress ?? DBusAddress.Session;
+            var address = busAddress ?? DBusAddress.Session;
             if (string.IsNullOrEmpty(address)) return null;
             conn = new DBusConnection(address);
             // The connection dispatches calls on the context it was connected from. Connect without one so
@@ -60,7 +60,7 @@ public sealed class MprisSession : IPathMethodHandler, IDisposable
             var session = new MprisSession(conn, player, raise, quit);
             conn.AddMethodHandler(session);
             // A second instance gets its own name, as the spec suggests.
-            string name = BusName;
+            var name = BusName;
             if (!await conn.TryRequestNameAsync(name, RequestNameOptions.Default).ConfigureAwait(false))
             {
                 name = $"{BusName}.instance{Environment.ProcessId}";
@@ -110,10 +110,10 @@ public sealed class MprisSession : IPathMethodHandler, IDisposable
     private Dictionary<string, VariantValue> PlayerProps()
     {
         var item = _player.Current;
-        bool hasTrack = item is not null;
-        int count = _player.Snapshot(out int idx).Count;
-        bool any = count > 0;
-        bool own = !_player.IsFollowing;
+        var hasTrack = item is not null;
+        var count = _player.Snapshot(out var idx).Count;
+        var any = count > 0;
+        var own = !_player.IsFollowing;
         return new()
         {
             ["PlaybackStatus"] = Status(),
@@ -238,7 +238,7 @@ public sealed class MprisSession : IPathMethodHandler, IDisposable
         var request = context.Request;
         string iface = request.InterfaceAsString ?? "", member = request.MemberAsString ?? "";
         // Which client asked ("busctl --user status <name>" names its process), for the session log.
-        string by = $"MPRIS {request.SenderAsString ?? "?"}";
+        var by = $"MPRIS {request.SenderAsString ?? "?"}";
 
         switch (iface, member)
         {
@@ -252,61 +252,64 @@ public sealed class MprisSession : IPathMethodHandler, IDisposable
             case (PlayerIface, "Next"): _player.Next(by); break;
             case (PlayerIface, "Previous"): _player.Previous(by); break;
             case (PlayerIface, "Seek"):
-            {
-                var r = request.GetBodyReader();
-                long offset = r.ReadInt64();
-                var target = _player.Position + TimeSpan.FromTicks(offset * 10);
-                if (_player.Duration is { } d && target >= d) _player.Next(by);
-                else _player.Seek(target < TimeSpan.Zero ? TimeSpan.Zero : target, by);
-                break;
-            }
+                {
+                    var r = request.GetBodyReader();
+                    var offset = r.ReadInt64();
+                    var target = _player.Position + TimeSpan.FromTicks(offset * 10);
+                    if (_player.Duration is { } d && target >= d) _player.Next(by);
+                    else _player.Seek(target < TimeSpan.Zero ? TimeSpan.Zero : target, by);
+                    break;
+                }
             case (PlayerIface, "SetPosition"):
-            {
-                var r = request.GetBodyReader();
-                string trackId = r.ReadObjectPathAsString();
-                long pos = r.ReadInt64();
-                // Ignored unless it is about the current track and within it (spec).
-                if (_player.Current is { } item && trackId == TrackId(item) && pos >= 0
-                    && (_player.Duration is not { } d || pos <= Micros(d)))
-                    _player.Seek(TimeSpan.FromTicks(pos * 10), by);
-                break;
-            }
+                {
+                    var r = request.GetBodyReader();
+                    var trackId = r.ReadObjectPathAsString();
+                    var pos = r.ReadInt64();
+                    // Ignored unless it is about the current track and within it (spec).
+                    if (_player.Current is { } item && trackId == TrackId(item) && pos >= 0
+                        && (_player.Duration is not { } d || pos <= Micros(d)))
+                    {
+                        _player.Seek(TimeSpan.FromTicks(pos * 10), by);
+                    }
+
+                    break;
+                }
             case (PlayerIface, "OpenUri"):
                 context.ReplyError("org.mpris.MediaPlayer2.CheeseFM.NotSupported", "Add folders to the library instead.");
                 return;
 
             case (PropsIface, "Get"):
-            {
-                var r = request.GetBodyReader();
-                string i = r.ReadString(), prop = r.ReadString();
-                var props = PropsOf(i);
-                if (props is null || !props.TryGetValue(prop, out var value))
                 {
-                    context.ReplyError("org.freedesktop.DBus.Error.UnknownProperty", $"No property {i}.{prop}");
+                    var r = request.GetBodyReader();
+                    string i = r.ReadString(), prop = r.ReadString();
+                    var props = PropsOf(i);
+                    if (props is null || !props.TryGetValue(prop, out var value))
+                    {
+                        context.ReplyError("org.freedesktop.DBus.Error.UnknownProperty", $"No property {i}.{prop}");
+                        return;
+                    }
+                    using var w = context.CreateReplyWriter("v");
+                    w.WriteVariant(value);
+                    context.Reply(w.CreateMessage());
                     return;
                 }
-                using var w = context.CreateReplyWriter("v");
-                w.WriteVariant(value);
-                context.Reply(w.CreateMessage());
-                return;
-            }
             case (PropsIface, "GetAll"):
-            {
-                var r = request.GetBodyReader();
-                var props = PropsOf(r.ReadString()) ?? new Dictionary<string, VariantValue>();
-                using var w = context.CreateReplyWriter("a{sv}");
-                w.WriteDictionary(props);
-                context.Reply(w.CreateMessage());
-                return;
-            }
+                {
+                    var r = request.GetBodyReader();
+                    var props = PropsOf(r.ReadString()) ?? new Dictionary<string, VariantValue>();
+                    using var w = context.CreateReplyWriter("a{sv}");
+                    w.WriteDictionary(props);
+                    context.Reply(w.CreateMessage());
+                    return;
+                }
             case (PropsIface, "Set"):
-            {
-                var r = request.GetBodyReader();
-                string i = r.ReadString(), prop = r.ReadString();
-                var value = r.ReadVariantValue();
-                if (i == PlayerIface) SetProperty(prop, value, by);
-                break;
-            }
+                {
+                    var r = request.GetBodyReader();
+                    string i = r.ReadString(), prop = r.ReadString();
+                    var value = r.ReadVariantValue();
+                    if (i == PlayerIface) SetProperty(prop, value, by);
+                    break;
+                }
             default:
                 context.ReplyUnknownMethodError();
                 return;
@@ -319,7 +322,7 @@ public sealed class MprisSession : IPathMethodHandler, IDisposable
         switch (prop)
         {
             case "Volume":
-                float volume = (float)Math.Clamp(value.GetDouble(), 0, 1);
+                var volume = (float)Math.Clamp(value.GetDouble(), 0, 1);
                 Log.Info("Mpris", $"Volume {_player.Volume:0.##} -> {volume:0.##} by {by}");
                 _player.Volume = volume;
                 break;

@@ -53,11 +53,11 @@ public sealed class SoundSettings
     {
         if (!EqEnabled) return [];
         var bands = new EqBand[Frequencies.Length];
-        for (int i = 0; i < bands.Length; i++)
+        for (var i = 0; i < bands.Length; i++)
         {
             var type = i == 0 ? EqBandType.LowShelf : i == bands.Length - 1 ? EqBandType.HighShelf : EqBandType.Peak;
             // Shelves sit an octave inward of their label so the label frequency gets the full gain.
-            float freq = type switch { EqBandType.LowShelf => Frequencies[i] * 2, EqBandType.HighShelf => Frequencies[i] / 2, _ => Frequencies[i] };
+            var freq = type switch { EqBandType.LowShelf => Frequencies[i] * 2, EqBandType.HighShelf => Frequencies[i] / 2, _ => Frequencies[i] };
             bands[i] = new EqBand(type, freq, type == EqBandType.Peak ? 1.41f : 0.71f, Math.Clamp(Gains[i], -MaxGainDb, MaxGainDb));
         }
         return bands;
@@ -75,9 +75,10 @@ public sealed class SoundSettings
         try
         {
             if (kv.Get(Key) is { } raw)
+            {
                 foreach (var part in raw.Split(';'))
                 {
-                    int eq = part.IndexOf('=');
+                    var eq = part.IndexOf('=');
                     if (eq < 0) continue;
                     string k = part[..eq], v = part[(eq + 1)..];
                     switch (k)
@@ -92,12 +93,16 @@ public sealed class SoundSettings
                         case "rg": s.ReplayGain = Enum.TryParse<ReplayGainMode>(v, out var m) ? m : s.ReplayGain; break;
                     }
                 }
+            }
+
             if (kv.Get(PresetsKey) is { } presets)
+            {
                 foreach (var line in presets.Split('\n', StringSplitOptions.RemoveEmptyEntries))
                 {
-                    int bar = line.LastIndexOf('|');
+                    var bar = line.LastIndexOf('|');
                     if (bar > 0 && ParseGains(line[(bar + 1)..]) is { } g) s.CustomPresets.Add(new EqPreset(line[..bar], g));
                 }
+            }
         }
         catch (FormatException) { /* corrupt settings: keep defaults */ }
         return s;
@@ -105,11 +110,11 @@ public sealed class SoundSettings
 
     public Task SaveAsync(History kv)
     {
-        string settings = string.Join(";",
+        var settings = string.Join(";",
             $"eq={(EqEnabled ? 1 : 0)}", $"gains={FormatGains(Gains)}", $"pre={PreampDb.ToString(Inv)}",
             $"noclip={(PreventClipping ? 1 : 0)}", $"preset={Preset.Replace(";", "").Replace("=", "")}",
             $"xfade={CrossfadeSeconds.ToString(Inv)}", $"gapless={(GaplessAlbums ? 1 : 0)}", $"rg={ReplayGain}");
-        string presets = string.Join("\n", CustomPresets.Select(p => $"{p.Name.Replace("\n", " ").Replace("|", "/")}|{FormatGains(p.Gains)}"));
+        var presets = string.Join("\n", CustomPresets.Select(p => $"{p.Name.Replace("\n", " ").Replace("|", "/")}|{FormatGains(p.Gains)}"));
         return Task.WhenAll(kv.SetAsync(Key, settings), kv.SetAsync(PresetsKey, presets));
     }
 
@@ -120,7 +125,7 @@ public sealed class SoundSettings
         var parts = v.Split(',');
         if (parts.Length != Frequencies.Length) return null;
         var g = new float[parts.Length];
-        for (int i = 0; i < parts.Length; i++)
+        for (var i = 0; i < parts.Length; i++)
             if (!float.TryParse(parts[i], NumberStyles.Float, Inv, out g[i])) return null;
         return g;
     }
@@ -135,11 +140,11 @@ public sealed class SoundSettings
         {
             if (Math.Abs(b.GainDb) < 0.01) continue;
             var (b0, b1, b2, a1, a2) = Design(b, sampleRate);
-            double w = 2 * Math.PI * freq / sampleRate;
+            var w = 2 * Math.PI * freq / sampleRate;
             // |H(e^jw)|² for a normalized biquad
             double cw = Math.Cos(w), c2w = Math.Cos(2 * w);
-            double num = b0 * b0 + b1 * b1 + b2 * b2 + 2 * (b0 * b1 + b1 * b2) * cw + 2 * b0 * b2 * c2w;
-            double den = 1 + a1 * a1 + a2 * a2 + 2 * (a1 + a1 * a2) * cw + 2 * a2 * c2w;
+            var num = b0 * b0 + b1 * b1 + b2 * b2 + 2 * (b0 * b1 + b1 * b2) * cw + 2 * b0 * b2 * c2w;
+            var den = 1 + a1 * a1 + a2 * a2 + 2 * (a1 + a1 * a2) * cw + 2 * a2 * c2w;
             db += 10 * Math.Log10(Math.Max(num, 1e-12) / Math.Max(den, 1e-12));
         }
         return db;
