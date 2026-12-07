@@ -52,10 +52,10 @@ public sealed class AppHost : IDisposable
         Log.Info("Session", $"Sound: EQ {(Sound.EqEnabled ? $"on ({Sound.Preset}, preamp {Sound.EffectivePreampDb:+0.#;-0.#;0} dB)" : "off")}, " +
                             $"crossfade {Sound.CrossfadeSeconds:0.#} s, gapless albums {(Sound.GaplessAlbums ? "on" : "off")}, ReplayGain {Sound.ReplayGain}");
         Vibe = new VibeService(Player, Paths,
-            async (track, ct) => (await Metadata.GetLyricsAsync(track, allowFetch: true, ct).ConfigureAwait(false))?.Data);
+            async (track, ct) => (await Metadata.GetLyricsAsync(track, allowFetch: true, ct: ct).ConfigureAwait(false))?.Data);
         Share = new LibraryShareService(
             new LibraryApi(Db, Images, Queries, Playlists, new MediaResolver(Db, Images, Queries),
-                (track, ct) => Metadata.GetLyricsAsync(track, allowFetch: true, ct)),
+                (track, ct) => Metadata.GetLyricsAsync(track, allowFetch: true, ct: ct)),
             History);
     }
 

@@ -8,8 +8,6 @@
     <IsAotCompatible Condition="'$(IsTestProject)' != 'true'">true</IsAotCompatible>
     <!-- Exception: culture data is needed (sorting and comparing names and titles in the library). -->
     <InvariantGlobalization>false</InvariantGlobalization>
-    <!-- Exception until the code-analysis findings are fixed in their own change (the SDK sets latest-recommended). -->
-    <AnalysisLevel>latest</AnalysisLevel>
     <!-- The release version; package.sh / package.ps1 pass -p:Version. -->
     <Version>0.1.0</Version>
     <!-- Linux app id: desktop file, metainfo, Flatpak, macOS bundle id, WM_CLASS and the MPRIS DesktopEntry. -->

@@ -108,7 +108,7 @@ public sealed partial class SleepGuard : IDisposable
 
         public string Name => "Windows";
         public bool Hold() => SetThreadExecutionState(EsContinuous | EsSystemRequired) != 0;
-        public void Release() => SetThreadExecutionState(EsContinuous);
+        public void Release() => _ = SetThreadExecutionState(EsContinuous); // best effort
     }
 
     // ------------------------------------------------------------------ macOS
@@ -144,7 +144,7 @@ public sealed partial class SleepGuard : IDisposable
 
         public void Release()
         {
-            if (_id != 0) IOPMAssertionRelease(_id);
+            if (_id != 0) _ = IOPMAssertionRelease(_id); // best effort
             _id = 0;
         }
     }

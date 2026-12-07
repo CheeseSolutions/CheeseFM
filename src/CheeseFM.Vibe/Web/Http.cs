@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -92,6 +93,7 @@ public static class Http
         return (start, Math.Min(end, length - 1));
     }
 
+    [SuppressMessage("Security", "CA5350", Justification = "RFC 6455 fixes SHA-1 for the WebSocket handshake; it is not used for security.")]
     public static string WebSocketAccept(string key) =>
         Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key.Trim() + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
 

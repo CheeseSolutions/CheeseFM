@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using CheeseFM.Core;
 using CheeseFM.Library;
@@ -10,6 +11,7 @@ public sealed record HttpResult(int Status, byte[] Body, string? ContentType, bo
 }
 
 /// <summary>Per-provider politeness: minimum spacing between requests (e.g. MusicBrainz: 1/s).</summary>
+[SuppressMessage("Design", "CA1001", Justification = "A SemaphoreSlim whose AvailableWaitHandle is never read holds nothing to release.")]
 public sealed class RateLimit(TimeSpan interval)
 {
     private readonly TimeSpan _interval = interval;
@@ -68,8 +70,8 @@ public sealed class CachedHttp(Database db, HttpClient http)
 
     /// <param name="cache">False for large binary payloads (images) that are stored elsewhere.</param>
     /// <param name="accept">Overrides the default JSON Accept header (image servers may refuse it).</param>
-    public async Task<HttpResult> GetAsync(string provider, string url, TimeSpan ttl, bool cache = true, CancellationToken ct = default,
-        string? accept = null)
+    public async Task<HttpResult> GetAsync(string provider, string url, TimeSpan ttl, bool cache = true,
+        string? accept = null, CancellationToken ct = default)
     {
         if (cache && Cached(provider, url) is { } hit) return hit;
 

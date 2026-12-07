@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.Core;
 
 namespace CheeseFM.Library.Import;
@@ -167,13 +168,13 @@ public sealed class Importer(ImageStore images)
         tx.Exec("""
             INSERT INTO track(id, medium_id, recording_id, position, number, title, artist_credit_id, length_ms, created_at, updated_at)
             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9)
-            """, id, mediumId, recordingId, position, t.TrackNumber?.ToString(), title, trackCredit, f.DurationMs, now);
+            """, id, mediumId, recordingId, position, t.TrackNumber?.ToString(CultureInfo.InvariantCulture), title, trackCredit, f.DurationMs, now);
         AddExternal(tx, "track", id, "musicbrainz", t.MbTrackId);
         ImportFileLevelExtras(tx, f, id, releaseId, now);
         return id;
     }
 
-    private Ulid CreateRecording(Tx tx, string title, Ulid? credit, long? lengthMs, FileTags t, long now)
+    private static Ulid CreateRecording(Tx tx, string title, Ulid? credit, long? lengthMs, FileTags t, long now)
     {
         var id = Ulid.NewUlid();
         tx.Exec("INSERT INTO recording(id, title, artist_credit_id, length_ms, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$5)",
@@ -210,7 +211,7 @@ public sealed class Importer(ImageStore images)
     private static bool LooksSynced(string lyrics) =>
         System.Text.RegularExpressions.Regex.IsMatch(lyrics, @"^\s*\[\d{1,2}:\d{2}([.:]\d{1,3})?\]", System.Text.RegularExpressions.RegexOptions.Multiline);
 
-    private Ulid ResolveRelease(Tx tx, ScannedFile f, Ulid? albumCredit, long now)
+    private static Ulid ResolveRelease(Tx tx, ScannedFile f, Ulid? albumCredit, long now)
     {
         var t = f.Tags;
         if (ByExternal(tx, "release", "musicbrainz", t.MbReleaseId) is { } mb) return mb;

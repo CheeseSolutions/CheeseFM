@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Threading;
 using CheeseFM.Core;
 using CheeseFM.Library;
@@ -24,6 +25,7 @@ public sealed partial class LyricLineViewModel(LyricLine line, int index, Func<T
 }
 
 /// <summary>Lyrics of the current track, following playback for synced lyrics.</summary>
+[SuppressMessage("Design", "CA1001", Justification = "Each load disposes its own CancellationTokenSource when it ends; the field only lets the next load cancel it.")]
 public sealed partial class LyricsViewModel : ObservableObject
 {
     private readonly AppHost _host;
@@ -145,7 +147,7 @@ public sealed partial class LyricsViewModel : ObservableObject
             // Listening to a vibe: the host's lyrics (they may have edited them; the track is not in our library).
             var view = _host.Vibe.Follower is { } vibe
                 ? await vibe.LyricsAsync(track, cts.Token)
-                : await Task.Run(() => _host.Metadata.GetLyricsAsync(track, allowFetch, cts.Token, force));
+                : await Task.Run(() => _host.Metadata.GetLyricsAsync(track, allowFetch, force, cts.Token));
             if (cts.IsCancellationRequested || track.RecordingId != _recording) return;
             Lines.Clear();
             _view = null;
@@ -160,7 +162,15 @@ public sealed partial class LyricsViewModel : ObservableObject
             Show(view);
         }
         catch (OperationCanceledException) { }
-        finally { if (_cts == cts) IsLoading = false; }
+        finally
+        {
+            if (_cts == cts)
+            {
+                IsLoading = false;
+                _cts = null;
+            }
+            cts.Dispose();
+        }
     }
 
     private void Show(LyricsView view)

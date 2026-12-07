@@ -64,7 +64,7 @@ public enum OutputMode
 }
 
 /// <summary>Raw bindings to cheesefm_native (see native/cheesefm_native/cheesefm_native.h).</summary>
-public static unsafe partial class NativeMethods
+internal static unsafe partial class NativeMethods
 {
     private const string Lib = "cheesefm_native";
 

@@ -1,6 +1,5 @@
 {
   "exceptions": {
-    "sdk-override:InvariantGlobalization": "Culture data (ICU) is needed to sort and compare names and titles in the library.",
-    "sdk-override:AnalysisLevel": "latest instead of latest-recommended until the code-analysis findings are fixed in their own PR (CheeseHub work/migrations/cheesefm.md)."
+    "sdk-override:InvariantGlobalization": "Culture data (ICU) is needed to sort and compare names and titles in the library."
   }
 }

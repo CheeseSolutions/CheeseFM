@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Android;
 using Android.App;
 using Android.Content;
@@ -19,6 +20,7 @@ using AndroidUri = Android.Net.Uri;
 namespace CheeseFM.Android;
 
 /// <summary>The phone: one view, the music folders on shared storage, a release notice instead of updates.</summary>
+[SuppressMessage("Design", "CA1001", Justification = "The host lives as long as the process; Android ends the process without disposing anything.")]
 public sealed class AndroidPlatform : IAppPlatform
 {
     public static AndroidPlatform Instance { get; } = new();

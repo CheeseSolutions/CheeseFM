@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.Core;
 using CheeseFM.Library.Enrich;
 using CheeseFM.Library.Import;
@@ -43,8 +44,8 @@ public static class MetadataEditor
                 ("track", "title") => SetTrackTitle(tx, ch.Id, value, source, now, lockFields),
                 ("release", "title") => SetReleaseTitle(tx, ch.Id, value, source, now, lockFields),
                 ("track", "position") => int.TryParse(value, out var p) && p > 0
-                    && MetadataApplier.SetField(tx, "track", ch.Id, "position", p.ToString(), source, now, lockFields)
-                    && MetadataApplier.SetField(tx, "track", ch.Id, "number", p.ToString(), source, now, lockFields),
+                    && MetadataApplier.SetField(tx, "track", ch.Id, "position", p.ToString(CultureInfo.InvariantCulture), source, now, lockFields)
+                    && MetadataApplier.SetField(tx, "track", ch.Id, "number", p.ToString(CultureInfo.InvariantCulture), source, now, lockFields),
                 _ => MetadataApplier.SetField(tx, ch.EntityType, ch.Id, ch.Field, value, source, now, lockFields),
             };
             if (ok) written++;
@@ -267,7 +268,7 @@ public static class MetadataEditor
                 if (credits.Track is null && credits.From is not null && Normalize.Key(credits.FromName) != Normalize.Key(credits.ToName))
                     MetadataApplier.SetField(tx, "track", trackId, "artist_credit_id", credits.From, source, now);
                 tx.Exec("UPDATE track SET medium_id = $2, position = $3, number = CASE WHEN position = $3 THEN number ELSE $4 END, updated_at = $5 WHERE id = $1",
-                    trackId, medium, pos, pos.ToString(), now);
+                    trackId, medium, pos, pos.ToString(CultureInfo.InvariantCulture), now);
                 tx.Exec("""
                     INSERT INTO field_provenance(entity_type, entity_id, field, source, updated_at, locked) VALUES ('track',$1,'medium_id',$2,$3,$4)
                     ON CONFLICT(entity_type, entity_id, field) DO UPDATE SET source = excluded.source, updated_at = excluded.updated_at,

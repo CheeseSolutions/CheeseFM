@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Enumeration;
 using System.Threading.Channels;
 using CheeseFM.Core;
@@ -13,6 +14,7 @@ public sealed record ScanProgress(string Source, int Found, int Processed, int A
 /// are batched through the <see cref="LibraryWriter"/>. Unchanged files (same size + mtime) are skipped
 /// without being opened, so rescans are cheap. Nothing here touches the playback engine.
 /// </summary>
+[SuppressMessage("Design", "CA1001", Justification = "A SemaphoreSlim whose AvailableWaitHandle is never read holds nothing to release.")]
 public sealed class Scanner
 {
     public static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase)

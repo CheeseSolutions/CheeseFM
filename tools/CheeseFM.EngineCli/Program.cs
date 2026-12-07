@@ -3,7 +3,7 @@ using CheeseFM.Playback;
 
 // Headless harness: plays the given files back to back through the engine.
 //   CheeseFM.EngineCli [--null] file1 file2 ...
-var files = args.Where(a => !a.StartsWith("--")).ToList();
+var files = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
 var mode = args.Contains("--null") ? OutputMode.Null : OutputMode.Device;
 if (files.Count == 0) { Console.Error.WriteLine("usage: CheeseFM.EngineCli [--null] <files...>"); return 1; }
 
@@ -33,7 +33,7 @@ engine.Play(handles[0]);
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.TrySetResult(); };
 while (!done.Task.IsCompleted)
 {
-    await Task.WhenAny(done.Task, Task.Delay(1000));
+    await done.Task.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     Console.Write($"\r{engine.Position:mm\\:ss} / {engine.Duration:mm\\:ss}  underruns={engine.Underruns}   ");
 }
 Console.WriteLine();

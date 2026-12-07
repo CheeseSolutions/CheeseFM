@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -65,7 +66,7 @@ public sealed class PortMapper : IAsyncDisposable
             if (await m.TryNatPmp(gw, ct).ConfigureAwait(false) || await m.TryUpnp(gw, ct).ConfigureAwait(false))
             {
                 Log.Info(Area, $"Router forwards {m.Mapping!.EndPoint} to port {internalPort} ({m.Mapping.Method})");
-                m._renewal = Task.Run(m.Renew);
+                m._renewal = Task.Run(m.Renew, CancellationToken.None); // outlives the setup call: Dispose stops it
             }
             else
             {
@@ -200,9 +201,9 @@ public sealed class PortMapper : IAsyncDisposable
         for (var attempt = 0; attempt < 3 && !mapped; attempt++)
         {
             var (ok, _) = await Soap(control, service.Type, "AddPortMapping", ct,
-                ("NewRemoteHost", ""), ("NewExternalPort", external.ToString()), ("NewProtocol", "TCP"),
-                ("NewInternalPort", _internalPort.ToString()), ("NewInternalClient", local.ToString()), ("NewEnabled", "1"),
-                ("NewPortMappingDescription", "CheeseFM vibe"), ("NewLeaseDuration", LeaseSeconds.ToString())).ConfigureAwait(false);
+                ("NewRemoteHost", ""), ("NewExternalPort", external.ToString(CultureInfo.InvariantCulture)), ("NewProtocol", "TCP"),
+                ("NewInternalPort", _internalPort.ToString(CultureInfo.InvariantCulture)), ("NewInternalClient", local.ToString()), ("NewEnabled", "1"),
+                ("NewPortMappingDescription", "CheeseFM vibe"), ("NewLeaseDuration", LeaseSeconds.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
             mapped = ok;
             if (!ok) external = Random.Shared.Next(40000, 60000); // taken by someone else: another port
         }
@@ -213,7 +214,7 @@ public sealed class PortMapper : IAsyncDisposable
         Mapping = new PortMapping(address, external, "UPnP");
         var type = service.Type;
         _remove = () => Soap(control, type, "DeletePortMapping", CancellationToken.None,
-            ("NewRemoteHost", ""), ("NewExternalPort", external.ToString()), ("NewProtocol", "TCP"));
+            ("NewRemoteHost", ""), ("NewExternalPort", external.ToString(CultureInfo.InvariantCulture)), ("NewProtocol", "TCP"));
         return true;
     }
 
@@ -258,9 +259,9 @@ public sealed class PortMapper : IAsyncDisposable
         var body = new StringBuilder();
         body.Append("<?xml version=\"1.0\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" ")
             .Append("s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body>")
-            .Append($"<u:{action} xmlns:u=\"{serviceType}\">");
-        foreach (var (n, v) in args) body.Append($"<{n}>{SecurityElement.Escape(v)}</{n}>");
-        body.Append($"</u:{action}></s:Body></s:Envelope>");
+            .Append(CultureInfo.InvariantCulture, $"<u:{action} xmlns:u=\"{serviceType}\">");
+        foreach (var (n, v) in args) body.Append(CultureInfo.InvariantCulture, $"<{n}>{SecurityElement.Escape(v)}</{n}>");
+        body.Append(CultureInfo.InvariantCulture, $"</u:{action}></s:Body></s:Envelope>");
         using var req = new HttpRequestMessage(HttpMethod.Post, control)
         {
             Content = new StringContent(body.ToString(), Encoding.UTF8, "text/xml"),

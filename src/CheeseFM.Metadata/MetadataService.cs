@@ -347,7 +347,7 @@ public sealed class MetadataService
 
     /// <summary>Stored lyrics, or (when allowed) fetched from LRCLIB and stored. <paramref name="force"/> looks up
     /// again even when synced lyrics are stored. Never throws.</summary>
-    public async Task<LyricsView?> GetLyricsAsync(TrackInfo track, bool allowFetch, CancellationToken ct = default, bool force = false)
+    public async Task<LyricsView?> GetLyricsAsync(TrackInfo track, bool allowFetch, bool force = false, CancellationToken ct = default)
     {
         var stored = StoredLyrics(track.RecordingId);
         if ((stored is { Synced: true } && !force) || !allowFetch || !OnlineEnabled || track.Artist is null) return stored;

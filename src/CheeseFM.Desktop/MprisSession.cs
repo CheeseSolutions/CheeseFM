@@ -96,14 +96,16 @@ public sealed class MprisSession : IPathMethodHandler, IDisposable
 
     private TrackInfo? Track => _player.Current?.Track;
 
-    private Dictionary<string, VariantValue> RootProps() => new()
+    private static readonly string[] UriSchemes = ["file"];
+
+    private static Dictionary<string, VariantValue> RootProps() => new()
     {
         ["CanQuit"] = true,
         ["CanRaise"] = true,
         ["HasTrackList"] = false,
         ["Identity"] = "CheeseFM",
         ["DesktopEntry"] = CheeseFM.Core.AppInfo.AppId,
-        ["SupportedUriSchemes"] = VariantValue.Array(new[] { "file" }),
+        ["SupportedUriSchemes"] = VariantValue.Array(UriSchemes),
         ["SupportedMimeTypes"] = VariantValue.Array(Array.Empty<string>()),
     };
 

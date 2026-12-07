@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -34,7 +36,6 @@ public sealed class WebGateway : IAsyncDisposable
 
     private readonly LibraryApi _api;
     private readonly PairedDevices _devices;
-    private readonly WavStreamer _wav;
     private readonly TcpListener _tcp;
     private readonly CancellationTokenSource _cts = new();
     private readonly SemaphoreSlim _slots = new(MaxConnections, MaxConnections);
@@ -48,7 +49,6 @@ public sealed class WebGateway : IAsyncDisposable
     {
         _api = api;
         _devices = devices;
-        _wav = new WavStreamer();
         HostName = hostName;
         _tcp = Bind(port) ?? throw new IOException($"Could not open port {port} or the ones after it.");
         Port = ((IPEndPoint)_tcp.LocalEndpoint).Port;
@@ -74,7 +74,7 @@ public sealed class WebGateway : IAsyncDisposable
         string pin;
         lock (_pinGate)
         {
-            _pin = pin = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+            _pin = pin = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
             _pinExpires = DateTime.UtcNow + PinLifetime;
             _pinFailures = 0;
         }
@@ -225,7 +225,7 @@ public sealed class WebGateway : IAsyncDisposable
             var wav = id.EndsWith(".wav", StringComparison.Ordinal);
             if (wav) id = id[..^4];
             if (_api.Media.Track(id) is not { } file) { await Respond(s, 404, req.KeepAlive, ct).ConfigureAwait(false); return true; }
-            if (wav) return await _wav.ServeAsync(s, req, file, ct).ConfigureAwait(false);
+            if (wav) return await WavStreamer.ServeAsync(s, req, file, ct).ConfigureAwait(false);
             return await FileAsync(s, req, file.Path, AudioType(file), "private, no-cache", ct).ConfigureAwait(false);
         }
 
@@ -375,7 +375,7 @@ public sealed class WebGateway : IAsyncDisposable
             _sockets.TryRemove(ws, out _);
             if (ws.State == WebSocketState.Open)
             {
-                try { await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); }
+                try { await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); }
                 catch { }
             }
         }
@@ -429,6 +429,7 @@ public sealed class WebGateway : IAsyncDisposable
     }
 
     /// <summary>JSON messages over a web socket; sends are serialized.</summary>
+    [SuppressMessage("Design", "CA1001", Justification = "A SemaphoreSlim whose AvailableWaitHandle is never read holds nothing to release.")]
     private sealed class Session(WebSocket ws)
     {
         private readonly SemaphoreSlim _send = new(1, 1);

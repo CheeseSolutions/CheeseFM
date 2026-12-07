@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Threading;
 using CheeseFM.Vibe;
 using CheeseFM.Vibe.Client;
@@ -10,6 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace CheeseFM.UI.ViewModels;
 
 /// <summary>The "Vibe together" panel: host a vibe, join one, or see who is in the one we are in.</summary>
+[SuppressMessage("Design", "CA1001", Justification = "Disposed when LAN discovery is turned off; the view model lives as long as the app.")]
 public sealed partial class VibeViewModel : ObservableObject
 {
     private const string NameKey = "vibe.name";
@@ -130,6 +132,7 @@ public sealed partial class VibeViewModel : ObservableObject
         }
     }
 
+    [SuppressMessage("Performance", "CA1822", Justification = "Bound from XAML, which binds instance members.")]
     public bool CanShare => App.Platform?.CanShare ?? false;
 
     /// <summary>The phone's share sheet: a message app, mail, nearby share.</summary>

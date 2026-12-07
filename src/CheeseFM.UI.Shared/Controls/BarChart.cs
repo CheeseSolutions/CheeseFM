@@ -46,10 +46,10 @@ public sealed class BarChart : Control
         return i >= 0 && i < d.Values.Count ? i : -1;
     }
 
-    public override void Render(DrawingContext ctx)
+    public override void Render(DrawingContext context)
     {
-        base.Render(ctx);
-        ctx.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // hit-testable everywhere
+        base.Render(context);
+        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // hit-testable everywhere
         if (Data is not { Values.Count: > 0 } d) return;
         var bar = BarBrush ?? Brushes.HotPink;
         var label = LabelBrush ?? Brushes.Gray;
@@ -67,28 +67,28 @@ public sealed class BarChart : Control
             var x = i * slot + gap / 2;
             var rect = new Rect(x, h - bh, barW, bh);
             if (bh > 0)
-                ctx.DrawRectangle(bar, null, new RoundedRect(rect, Math.Min(3, barW / 2), Math.Min(3, barW / 2), 0, 0));
-            if (i == _hover) ctx.DrawRectangle(new SolidColorBrush(Colors.White, 0.06), null, new Rect(i * slot, top, slot, h - top));
+                context.DrawRectangle(bar, null, new RoundedRect(rect, Math.Min(3, barW / 2), Math.Min(3, barW / 2), 0, 0));
+            if (i == _hover) context.DrawRectangle(new SolidColorBrush(Colors.White, 0.06), null, new Rect(i * slot, top, slot, h - top));
             if (i < d.Labels.Count && d.Labels[i] is { Length: > 0 } text)
             {
                 var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 11, label);
                 var lx = Math.Clamp(x + barW / 2 - ft.Width / 2, 0, Math.Max(0, w - ft.Width));
                 if (lx >= labelEnd + 8)
                 {
-                    ctx.DrawText(ft, new Point(lx, h + 3));
+                    context.DrawText(ft, new Point(lx, h + 3));
                     labelEnd = lx + ft.Width;
                 }
             }
         }
-        ctx.DrawLine(new Pen(label, 0.5), new Point(0, h + 0.5), new Point(w, h + 0.5));
+        context.DrawLine(new Pen(label, 0.5), new Point(0, h + 0.5), new Point(w, h + 0.5));
 
         if (_hover >= 0 && _hover < d.Tips.Count && d.Tips[_hover] is { Length: > 0 } tip)
         {
             var ft = new FormattedText(tip, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, Brushes.White);
             var cx = _hover * slot + slot / 2;
             var tx = Math.Clamp(cx - ft.Width / 2 - 8, 0, Math.Max(0, w - ft.Width - 16));
-            ctx.DrawRectangle(new SolidColorBrush(Color.Parse("#2C2C34")), null, new RoundedRect(new Rect(tx, 0, ft.Width + 16, TipHeight - 3), 5));
-            ctx.DrawText(ft, new Point(tx + 8, (TipHeight - 3 - ft.Height) / 2));
+            context.DrawRectangle(new SolidColorBrush(Color.Parse("#2C2C34")), null, new RoundedRect(new Rect(tx, 0, ft.Width + 16, TipHeight - 3), 5));
+            context.DrawText(ft, new Point(tx + 8, (TipHeight - 3 - ft.Height) / 2));
         }
     }
 }

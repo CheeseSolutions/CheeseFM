@@ -209,7 +209,7 @@ public partial class QueueView : UserControl
     private static Transitions Slide() =>
         [new TransformOperationsTransition { Property = RenderTransformProperty, Duration = SlideTime, Easing = new CubicEaseOut() }];
 
-    private static ITransform TranslateY(double y)
+    private static TransformOperations TranslateY(double y)
     {
         var b = TransformOperations.CreateBuilder(1);
         b.AppendTranslate(0, y);

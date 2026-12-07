@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Data.Converters;
 
 namespace CheeseFM.UI;
@@ -5,7 +6,7 @@ namespace CheeseFM.UI;
 public static class Converters
 {
     public static string Time(TimeSpan t) =>
-        t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
+        t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : t.ToString(@"m\:ss", CultureInfo.InvariantCulture);
 
     public static readonly IValueConverter Duration =
         new FuncValueConverter<long?, string>(ms => ms is { } v ? Time(TimeSpan.FromMilliseconds(v)) : "");

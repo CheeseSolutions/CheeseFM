@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.Core;
 using Microsoft.Data.Sqlite;
 
@@ -52,12 +53,10 @@ public static class ListeningStats
             WHERE e.recording_id IS NOT NULL AND e.started_at >= $1 AND e.started_at < $2)
         """;
 
-    private const string Cover =
+    private static string CoverOf(string releaseExpr) =>
         "(SELECT i.rel_path FROM entity_image ei JOIN image i ON i.id = ei.image_id " +
-        "WHERE ei.entity_type = 'release' AND ei.entity_id = {0} AND ei.role = 'front' " +
+        "WHERE ei.entity_type = 'release' AND ei.entity_id = " + releaseExpr + " AND ei.role = 'front' " +
         "ORDER BY " + ImageStore.FrontCoverOrder + " LIMIT 1)";
-
-    private static string CoverOf(string releaseExpr) => string.Format(Cover, releaseExpr);
 
     public static StatsReport Build(Database db, ImageStore images, DateTimeOffset? from, DateTimeOffset to,
         TimeZoneInfo? tz = null, int top = 10)
@@ -234,7 +233,7 @@ public static class ListeningStats
         for (var d = Key(first); d <= last; d = byMonth ? d.AddMonths(1) : d.AddDays(1))
         {
             var s = sums.GetValueOrDefault(d);
-            list.Add(new StatsBucket(d, byMonth ? d.ToString("MMM yyyy") : d.ToString("ddd d MMM"), s.Ms, s.Plays));
+            list.Add(new StatsBucket(d, byMonth ? d.ToString("MMM yyyy", CultureInfo.CurrentCulture) : d.ToString("ddd d MMM", CultureInfo.CurrentCulture), s.Ms, s.Plays));
             if (list.Count > 400) break; // a sanity bound; monthly buckets keep long spans small
         }
         return list;

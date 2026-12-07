@@ -70,11 +70,11 @@ public sealed class MarkdownView : StackPanel
             var line = lines[i];
             var trimmed = line.TrimStart();
             var indent = line.Length - trimmed.Length;
-            if (trimmed.StartsWith("```"))
+            if (trimmed.StartsWith("```", StringComparison.Ordinal))
             {
                 Flush();
                 var code = new StringBuilder();
-                for (i++; i < lines.Length && !lines[i].TrimStart().StartsWith("```"); i++) code.Append(code.Length > 0 ? "\n" : "").Append(lines[i]);
+                for (i++; i < lines.Length && !lines[i].TrimStart().StartsWith("```", StringComparison.Ordinal); i++) code.Append(code.Length > 0 ? "\n" : "").Append(lines[i]);
                 blocks.Add(new Block(BlockKind.Code, code.ToString()));
                 continue;
             }

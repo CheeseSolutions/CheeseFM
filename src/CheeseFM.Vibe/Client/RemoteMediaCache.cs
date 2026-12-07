@@ -265,7 +265,7 @@ public sealed class RemoteFile
             _owner.Wake();
             Check();
             await tcs.Task.WaitAsync(ct).ConfigureAwait(false);
-            if (_closed) throw new ObjectDisposedException(nameof(RemoteFile));
+            ObjectDisposedException.ThrowIf(_closed, this);
         }
         finally { Arrived -= Check; }
     }

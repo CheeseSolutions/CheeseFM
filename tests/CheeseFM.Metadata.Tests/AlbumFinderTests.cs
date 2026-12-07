@@ -1,3 +1,4 @@
+using System.Globalization;
 using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.Library.Edit;
@@ -39,7 +40,7 @@ public class AlbumFinderTests
     private static string Release(string id, string title, string group, string date, params (string RecId, string Title)[] tracks)
     {
         var ts = tracks.Select((t, i) =>
-            "{\"id\":" + Q("track-" + t.RecId) + ",\"length\":" + Lengths[t.Title] + ",\"position\":" + (i + 1) + ",\"number\":" + Q((i + 1).ToString()) + ",\"title\":" + Q(t.Title) +
+            "{\"id\":" + Q("track-" + t.RecId) + ",\"length\":" + Lengths[t.Title] + ",\"position\":" + (i + 1) + ",\"number\":" + Q((i + 1).ToString(CultureInfo.InvariantCulture)) + ",\"title\":" + Q(t.Title) +
             ",\"recording\":{\"id\":" + Q(t.RecId) + ",\"title\":" + Q(t.Title) + ",\"artist-credit\":" + Credit() + "}}");
         return "{\"id\":" + Q(id) + ",\"title\":" + Q(title) + ",\"status\":\"Official\",\"date\":" + Q(date) + ",\"artist-credit\":" + Credit() +
                ",\"release-group\":{\"id\":" + Q(group) + ",\"title\":" + Q(title) + ",\"primary-type\":\"Album\",\"first-release-date\":" + Q(date) +

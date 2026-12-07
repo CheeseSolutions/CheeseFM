@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using CheeseFM.Core;
 using Microsoft.Data.Sqlite;
@@ -55,7 +56,7 @@ public sealed class Database : IDisposable
         var asm = typeof(Database).Assembly;
         var scripts = asm.GetManifestResourceNames()
             .Where(n => n.EndsWith(".sql", StringComparison.Ordinal) && n.Contains(".Migrations.", StringComparison.Ordinal))
-            .Select(n => (Name: n, Version: int.Parse(n.Split(".Migrations.")[1].Split('_')[0])))
+            .Select(n => (Name: n, Version: int.Parse(n.Split(".Migrations.")[1].Split('_')[0], CultureInfo.InvariantCulture)))
             .OrderBy(x => x.Version)
             .ToList();
 

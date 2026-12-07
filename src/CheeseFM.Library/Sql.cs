@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace CheeseFM.Library;
@@ -18,7 +20,7 @@ public static class Sql
         using var cmd = Command(c, sql, null, args);
         var v = cmd.ExecuteScalar();
         if (v is null || v is DBNull) return default;
-        return (T)Convert.ChangeType(v, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T));
+        return (T)Convert.ChangeType(v, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T), CultureInfo.InvariantCulture);
     }
 
     public static List<T> Query<T>(this SqliteConnection c, string sql, Func<SqliteDataReader, T> map, params object?[] args)
@@ -74,7 +76,9 @@ public static class Sql
 
     // reader helpers
     public static string? Str(this SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
+    [SuppressMessage("Naming", "CA1720", Justification = "Short reader helpers named after the column type, used at ~190 call sites.")]
     public static long? Long(this SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetInt64(i);
+    [SuppressMessage("Naming", "CA1720", Justification = "Short reader helpers named after the column type, used at ~190 call sites.")]
     public static int? Int(this SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetInt32(i);
     public static double? Dbl(this SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetDouble(i);
     public static Core.Ulid Id(this SqliteDataReader r, int i) => Core.Ulid.Parse(r.GetString(i));

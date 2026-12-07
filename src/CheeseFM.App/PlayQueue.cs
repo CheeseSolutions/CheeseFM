@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using CheeseFM.Core;
 using CheeseFM.Library;
 
@@ -15,6 +16,7 @@ public sealed record QueueItem(Ulid Id, TrackInfo Track)
 /// The "now playing" list: items before <see cref="CurrentIndex"/> were played, items after it are up next.
 /// Pure logic (no I/O, no engine); not thread-safe — <see cref="PlayerService"/> serializes access.
 /// </summary>
+[SuppressMessage("Naming", "CA1711", Justification = "It is the play queue: the name users see.")]
 public sealed class PlayQueue
 {
     private readonly List<QueueItem> _items = new();
