@@ -27,7 +27,7 @@ Code style comes from `.editorconfig`, which CheeseHub manages: change it there,
 errors. `dotnet format` fixes them; the Android project is outside the solution, so format it on its own
 (`dotnet format src/CheeseFM.Android/CheeseFM.Android.csproj --severity warn`, needs the Android workload).
 
-`dotnet tool restore` then `dotnet cheese doctor` checks the repo against the CheeseHub standards (CI runs it too). An
+`dotnet tool restore` then `dotnet cheese doctor` checks the repo against the CheeseHub standards (CI runs it with `--strict`: any warning fails the build). An
 accepted deviation goes in `cheese.json` with its reason (and a comment at the override in `Directory.Build.props`).
 
 On macOS and Windows (and to use the bundled FFmpeg on Linux), build the native folder first:
