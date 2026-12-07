@@ -163,7 +163,7 @@ public sealed class AndroidPlatform : IAppPlatform
     }
 
     private static string MusicPermission =>
-        Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu ? Manifest.Permission.ReadMediaAudio : Manifest.Permission.ReadExternalStorage;
+        OperatingSystem.IsAndroidVersionAtLeast(33) ? Manifest.Permission.ReadMediaAudio : Manifest.Permission.ReadExternalStorage;
 
     private static bool HasMusicPermission() => Context.CheckSelfPermission(MusicPermission) == Permission.Granted;
 

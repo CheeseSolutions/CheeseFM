@@ -185,7 +185,7 @@ public sealed class MediaPlaybackService : Service
         if (keep || forceForeground)
         {
             // Android 14 wants the service type named here as well as in the manifest.
-            if (Build.VERSION.SdkInt >= BuildVersionCodes.Q) StartForeground(NotificationId, notification, ForegroundService.TypeMediaPlayback);
+            if (OperatingSystem.IsAndroidVersionAtLeast(29)) StartForeground(NotificationId, notification, ForegroundService.TypeMediaPlayback);
             else StartForeground(NotificationId, notification);
             _foreground = true;
         }
@@ -273,7 +273,7 @@ public sealed class MediaPlaybackService : Service
             {
                 _noisy = new NoisyReceiver(this);
                 var filter = new IntentFilter(AudioManager.ActionAudioBecomingNoisy);
-                if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu) RegisterReceiver(_noisy, filter, ReceiverFlags.NotExported);
+                if (OperatingSystem.IsAndroidVersionAtLeast(33)) RegisterReceiver(_noisy, filter, ReceiverFlags.NotExported);
                 else RegisterReceiver(_noisy, filter);
             }
         }
