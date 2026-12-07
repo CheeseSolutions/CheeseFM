@@ -65,7 +65,7 @@ public class ArtistTests
         var svc = new MetadataService(lib.Db, lib.Images, new History(lib.Db), new HttpClient(fake));
         System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
 
-        var result = await svc.FetchArtistProfileAsync(artistId);
+        var result = await svc.FetchArtistProfileAsync(artistId, ct: TestContext.Current.CancellationToken);
         Assert.True(result.Updated, result.Message);
 
         var p = ArtistProfiles.Load(lib.Db, lib.Images, artistId)!;
@@ -88,7 +88,7 @@ public class ArtistTests
         // A hand-set type survives a refresh.
         await lib.Db.Writer.Run((c, t) => CheeseFM.Library.Edit.MetadataEditor.Apply(new Tx(c, t),
             [new CheeseFM.Library.Edit.FieldChange("artist", artistId, "type", "duo")]));
-        Assert.True((await svc.FetchArtistProfileAsync(artistId)).Updated);
+        Assert.True((await svc.FetchArtistProfileAsync(artistId, ct: TestContext.Current.CancellationToken)).Updated);
         Assert.Equal("duo", ArtistProfiles.Load(lib.Db, lib.Images, artistId)!.Type);
     }
 
@@ -103,7 +103,7 @@ public class ArtistTests
                         {"id":"b","name":"Scorpions","score":100,"disambiguation":"Polish punk band"}]}
             """);
         var svc = new MetadataService(lib.Db, lib.Images, new History(lib.Db), new HttpClient(fake));
-        var result = await svc.FetchArtistProfileAsync(artistId);
+        var result = await svc.FetchArtistProfileAsync(artistId, ct: TestContext.Current.CancellationToken);
         Assert.False(result.Updated);
         Assert.Equal(2, result.Candidates.Count);
         Assert.Null(ArtistProfiles.Load(lib.Db, lib.Images, artistId)!.FetchedAt);

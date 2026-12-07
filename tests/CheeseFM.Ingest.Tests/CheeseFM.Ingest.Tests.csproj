@@ -3,9 +3,6 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- xUnit1051 (pass TestContext.Current.CancellationToken): off for the v3 move, so it stays a runner change.
-         Threading the token through is a separate change. -->
-    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

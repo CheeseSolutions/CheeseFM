@@ -157,24 +157,24 @@ public sealed class WebGatewayTests : IAsyncLifetime
         var one = tracks.Single(t => t.Title == "One");
         var token = Uri.EscapeDataString(welcome.DataToken);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}?k=nope")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}?k=nope", TestContext.Current.CancellationToken)).StatusCode);
 
-        var file = await File.ReadAllBytesAsync(_lib.Queries.ByTrack(CheeseFM.Core.Ulid.Parse(one.Id))!.Path);
+        var file = await File.ReadAllBytesAsync(_lib.Queries.ByTrack(CheeseFM.Core.Ulid.Parse(one.Id))!.Path, TestContext.Current.CancellationToken);
         var req = new HttpRequestMessage(HttpMethod.Get, $"/media/{one.Id}?k={token}");
         req.Headers.Range = new RangeHeaderValue(10, 19);
-        var res = await _http.SendAsync(req);
+        var res = await _http.SendAsync(req, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.PartialContent, res.StatusCode);
         Assert.Equal("audio/mpeg", res.Content.Headers.ContentType!.MediaType);
-        Assert.Equal(file[10..20], await res.Content.ReadAsByteArrayAsync());
-        Assert.Equal(file, await _http.GetByteArrayAsync($"/media/{one.Id}?k={token}"));
+        Assert.Equal(file[10..20], await res.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(file, await _http.GetByteArrayAsync($"/media/{one.Id}?k={token}", TestContext.Current.CancellationToken));
 
-        var cover = await _http.GetAsync($"/img/{one.Cover}?k={token}");
+        var cover = await _http.GetAsync($"/img/{one.Cover}?k={token}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, cover.StatusCode);
 
         // A device that is no longer paired is locked out.
         _devices.Remove(welcome.ListenerId);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}?k={token}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"/media/{one.Id}?k={token}", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -216,13 +216,13 @@ public sealed class WebGatewayTests : IAsyncLifetime
     public async Task Serves_the_client_and_info()
     {
         Assert.SkipUnless(TempLibrary.HaveFfmpeg, "needs the ffmpeg CLI");
-        var index = await _http.GetAsync("/");
+        var index = await _http.GetAsync("/", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, index.StatusCode);
         Assert.Equal("text/html", index.Content.Headers.ContentType!.MediaType);
-        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/../../etc/passwd")).StatusCode);
-        var info = await _http.GetStringAsync("/api/info");
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/../../etc/passwd", TestContext.Current.CancellationToken)).StatusCode);
+        var info = await _http.GetStringAsync("/api/info", TestContext.Current.CancellationToken);
         Assert.Contains("\"name\":\"test-host\"", info);
-        var options = await _http.SendAsync(new HttpRequestMessage(HttpMethod.Options, "/media/x"));
+        var options = await _http.SendAsync(new HttpRequestMessage(HttpMethod.Options, "/media/x"), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NoContent, options.StatusCode);
         Assert.Equal("*", options.Headers.GetValues("Access-Control-Allow-Origin").Single());
     }
@@ -237,7 +237,7 @@ public sealed class WebGatewayTests : IAsyncLifetime
         var two = Assert.IsType<LibraryReply>(await c.ReceiveAsync()).Tracks!.Single(t => t.Title == "Two");
         var url = $"/media/{two.Id}.wav?k={Uri.EscapeDataString(welcome.DataToken)}";
 
-        var whole = await _http.GetByteArrayAsync(url);
+        var whole = await _http.GetByteArrayAsync(url, TestContext.Current.CancellationToken);
         Assert.Equal("RIFF", Encoding.ASCII.GetString(whole, 0, 4));
         Assert.Equal(44100, BitConverter.ToInt32(whole, 24));
         Assert.Equal(whole.Length - 44, BitConverter.ToInt32(whole, 40));
@@ -247,9 +247,9 @@ public sealed class WebGatewayTests : IAsyncLifetime
         {
             var req = new HttpRequestMessage(HttpMethod.Get, url);
             req.Headers.Range = new RangeHeaderValue(from, to);
-            var res = await _http.SendAsync(req);
+            var res = await _http.SendAsync(req, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.PartialContent, res.StatusCode);
-            Assert.Equal(whole[(int)from..(int)(to + 1)], await res.Content.ReadAsByteArrayAsync());
+            Assert.Equal(whole[(int)from..(int)(to + 1)], await res.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         }
     }
 }

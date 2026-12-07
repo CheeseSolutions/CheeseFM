@@ -136,7 +136,7 @@ public sealed class RemoteMediaTests : IDisposable
             var fb = cache.Add(host.Add("b", b), host.Length("b"));
             var fa = cache.Add(host.Add("a", a), host.Length("a"));
             cache.SetPriority(["a", "b"]);
-            await fb.WaitAsync(0, fb.Length, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+            await fb.WaitAsync(0, fb.Length, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Assert.True(fa.IsComplete);
             List<string> order;
             lock (host.Requests) order = host.Requests.Select(r => r.Id).ToList();
