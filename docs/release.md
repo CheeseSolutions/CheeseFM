@@ -36,13 +36,13 @@ until `build.sh` changes (`.github/workflows/ffmpeg.yml`, `.github/actions/nativ
 
 | OS | Script | Output |
 |---|---|---|
-| Windows | `package.ps1 -Version x.y.z [-Rid win-arm64] [-FfmpegPrefix dir]` | `LocalFM-<rid>-Setup.exe` (per user, no admin), `-Portable.zip`, `.nupkg` (+ delta) |
-| macOS | `package.sh x.y.z` | Velopack `.pkg`, portable zip, `.nupkg`, and a `.dmg` with an Applications link |
-| Linux | `package.sh x.y.z` | AppImage + `.nupkg` (in-app updates); distro tarball, `.deb`, `.rpm` (nfpm, or its container through podman/docker) |
+| Windows | `tools/package.ps1 -Version x.y.z [-Rid win-arm64] [-FfmpegPrefix dir]` | `LocalFM-<rid>-Setup.exe` (per user, no admin), `-Portable.zip`, `.nupkg` (+ delta) |
+| macOS | `tools/package.sh x.y.z` | Velopack `.pkg`, portable zip, `.nupkg`, and a `.dmg` with an Applications link |
+| Linux | `tools/package.sh x.y.z` | AppImage + `.nupkg` (in-app updates); distro tarball, `.deb`, `.rpm` (nfpm, or its container through podman/docker) |
 | Android | `release.yml`'s `android` job (docs/android.md) | `CheeseFM-<version>.apk` (arm64 and x64), signed with the release keystore |
 
 - Native AOT does not cross-compile between operating systems; Windows needs the MSVC linker ("Desktop development
-  with C++") and CMake. `package.ps1` needs `native\out\<rid>\` built, or `-FfmpegPrefix` to build it in Git Bash.
+  with C++") and CMake. `tools/package.ps1` needs `native\out\<rid>\` built, or `-FfmpegPrefix` to build it in Git Bash.
 - `PREVIOUS=<dir>` / `-Previous <dir>` (the channel's last release, from `vpk download github`) makes vpk build a delta.
 - The distro tarball, `.deb`, `.rpm`, AUR and Flatpak are built with `-p:CheeseFMUpdater=false`, which compiles the
   updater out (`NO_UPDATER`). They install to `/usr/lib/cheesefm` with `/usr/bin/cheesefm` as a symlink.
@@ -51,7 +51,7 @@ until `build.sh` changes (`.github/workflows/ffmpeg.yml`, `.github/actions/nativ
 - **Flatpak:** the distro tarball on `org.freedesktop.Platform` 26.08: PulseAudio, network (metadata, lyrics, vibes),
   the home folder and removable media, the MPRIS name and the tray. The system's yt-dlp cannot run inside it; the
   Import page says to locate yt-dlp's single-file `yt-dlp_linux` instead.
-- **Size budget:** `check-size.sh <publish-dir> <rid>` against `size-budget.txt` (measured 2026-11-15 with FFmpeg: linux-x64
+- **Size budget:** `tools/check-size.sh <publish-dir> <rid>` against `tools/size-budget.txt` (measured 2026-11-15 with FFmpeg: linux-x64
   55.6 MB, osx-arm64 54.9 MB, win-x64 ~63 MB once SkiaSharp's 100 MB of native .pdb files were dropped from the
   publish; budgets 60/60/70 MB). `check-size.sh` lists the largest files, so a jump points at its cause. The AppImage is 29 MB, the tarball 24 MB.
 - **Icons:** `src/CheeseFM.UI/Assets/icon.svg` is the master. `icon.png` (512 px; the Linux packages install it as the
@@ -79,9 +79,9 @@ until `build.sh` changes (`.github/workflows/ffmpeg.yml`, `.github/actions/nativ
 - `CHEESEFM_UPDATE_SOURCE=<folder or URL of vpk output>` replaces the GitHub feed, to try an update before publishing:
 
   ```sh
-  OUT=/tmp/u/v1 ./package.sh 0.1.0                     # the copy to update (AppImage, or install Setup.exe)
+  OUT=/tmp/u/v1 tools/package.sh 0.1.0                     # the copy to update (AppImage, or install Setup.exe)
   mkdir /tmp/u/prev && cp /tmp/u/v1/releases/{releases.*.json,RELEASES-*,assets.*.json,*-full.nupkg} /tmp/u/prev/
-  OUT=/tmp/u/v2 PREVIOUS=/tmp/u/prev NOTES=notes.md ./package.sh 0.1.1
+  OUT=/tmp/u/v2 PREVIOUS=/tmp/u/prev NOTES=notes.md tools/package.sh 0.1.1
   CHEESEFM_UPDATE_SOURCE=/tmp/u/v2/releases /tmp/u/v1/releases/LocalFM-linux-x64.AppImage
   ```
 

@@ -140,17 +140,17 @@ jobs:
           PREVIOUS: ${{ runner.temp }}/previous
           VPK_SIGN_APP_IDENTITY: ${{ secrets.MACOS_SIGN_APP_IDENTITY }}
           VPK_SIGN_INSTALL_IDENTITY: ${{ secrets.MACOS_SIGN_INSTALL_IDENTITY }}
-        run: ./package.sh "$VERSION"
+        run: tools/package.sh "$VERSION"
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         env:
           VPK_SIGN_TEMPLATE: ${{ secrets.WINDOWS_SIGN_TEMPLATE }}
-        run: ./package.ps1 -Version $env:VERSION -Rid $env:RID -Out $env:OUT -Notes "$env:RUNNER_TEMP/notes.md" -Previous "$env:RUNNER_TEMP/previous" -FfmpegPrefix ""
+        run: tools/package.ps1 -Version $env:VERSION -Rid $env:RID -Out $env:OUT -Notes "$env:RUNNER_TEMP/notes.md" -Previous "$env:RUNNER_TEMP/previous" -FfmpegPrefix ""
 
       - name: Size budget
-        run: ./check-size.sh "$OUT/publish" "$RID"
+        run: tools/check-size.sh "$OUT/publish" "$RID"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -202,7 +202,7 @@ jobs:
           rm "$RUNNER_TEMP/release.keystore"
           mkdir -p out/releases
           cp "$RUNNER_TEMP"/apk/*-Signed.apk "out/releases/CheeseFM-$VERSION.apk"
-          ./check-size.sh out/releases android
+          tools/check-size.sh out/releases android
       - if: env.HAS_ANDROID_KEYSTORE == 'true'
         uses: actions/upload-artifact@v7
         with:

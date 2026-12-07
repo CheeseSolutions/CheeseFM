@@ -89,6 +89,6 @@ the GitHub secret.
 - GitHub secrets: `ANDROID_KEYSTORE_B64` (`base64 -w0 release.keystore`) and `ANDROID_KEYSTORE_PASS`.
 - `release.yml`'s `android` job builds `CheeseFM-<version>.apk` with them; without them it warns and the release has
   no APK. versionCode is major·10000 + minor·100 + patch, so versions must keep growing.
-- CI (`ci.yml`) builds the Release APK signed with the build's debug key and checks its size (`size-budget.txt`,
+- CI (`ci.yml`) builds the Release APK signed with the build's debug key and checks its size (`tools/size-budget.txt`,
   `android`: measured 42.2 MB, budget 50 MB).
 - Installing from GitHub needs "Install unknown apps" allowed for the browser or file manager.
