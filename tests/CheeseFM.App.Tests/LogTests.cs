@@ -91,10 +91,10 @@ public class LogTests
             using var engine = new PlaybackEngine(OutputMode.Null);
             using var player = new PlayerService(engine, new History(lib.Db), lib.Queries);
             player.PlayTracks(lib.Queries.Tracks(), source: "test-play");
-            for (var i = 0; i < 100 && engine.State != PlaybackState.Playing; i++) await Task.Delay(20);
+            for (var i = 0; i < 100 && engine.State != PlaybackState.Playing; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
             player.Seek(TimeSpan.FromSeconds(1), "test-seek");
             player.Pause("MPRIS :1.99");
-            await Task.Delay(200);
+            await Task.Delay(200, TestContext.Current.CancellationToken);
 
             List<string> mine;
             lock (lines) mine = lines.Where(l => l.StartsWith("Player:", StringComparison.Ordinal)).ToList();

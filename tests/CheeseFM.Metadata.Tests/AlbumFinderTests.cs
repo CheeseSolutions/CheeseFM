@@ -117,7 +117,7 @@ public class AlbumFinderTests
         await Scan(lib);
         var songs = svc.Albums.DescribeAlbum(lib.Queries.Albums().Single().ReleaseId);
 
-        var guesses = await svc.Albums.FindAsync(songs);
+        var guesses = await svc.Albums.FindAsync(songs, ct: TestContext.Current.CancellationToken);
         // The compilation has all three, so it ranks first as a guess…
         Assert.Equal("rel-hits", guesses[0].ReleaseMbid);
         // …but each song is placed on its original album.
@@ -133,7 +133,7 @@ public class AlbumFinderTests
         using var lib = new TempLibrary();
         var (svc, _) = Service(lib);
         await WronglyMatched(lib, svc);
-        var report = await svc.Organizer.ApplyAsync(AlbumChecks.FindOffline(lib.Db).Single());
+        var report = await svc.Organizer.ApplyAsync(AlbumChecks.FindOffline(lib.Db).Single(), TestContext.Current.CancellationToken);
 
         Assert.Empty(report.Problems);
         Assert.Equal(2, report.Moved);
@@ -155,7 +155,7 @@ public class AlbumFinderTests
         await WronglyMatched(lib, svc);
 
         var found = new List<AlbumSuggestion>();
-        await svc.Scout.RunAsync(new SyncProgress<AlbumSuggestion>(found.Add));
+        await svc.Scout.RunAsync(new SyncProgress<AlbumSuggestion>(found.Add), ct: TestContext.Current.CancellationToken);
         var s = Assert.Single(found);
         Assert.Equal(AlbumIssue.BelongsElsewhere, s.Kind);
         Assert.Equal("2 songs are on “Brothers in Arms” (1985), not “Dire Straits”", s.Summary);
@@ -164,7 +164,7 @@ public class AlbumFinderTests
 
         await AlbumChecks.DismissAsync(new History(lib.Db), s);
         found.Clear();
-        await svc.Scout.RunAsync(new SyncProgress<AlbumSuggestion>(found.Add));
+        await svc.Scout.RunAsync(new SyncProgress<AlbumSuggestion>(found.Add), ct: TestContext.Current.CancellationToken);
         Assert.Empty(found);
     }
 
@@ -176,16 +176,16 @@ public class AlbumFinderTests
         var (svc, _) = Service(lib);
         await WronglyMatched(lib, svc);
         // The two strays now live on Brothers in Arms; a third copy of "Walk of Life" arrives as a lone single.
-        await svc.Organizer.ApplyAsync(AlbumChecks.FindOffline(lib.Db).Single());
+        await svc.Organizer.ApplyAsync(AlbumChecks.FindOffline(lib.Db).Single(), TestContext.Current.CancellationToken);
         lib.MakeTrack("singles/wol.mp3", new() { ["title"] = "Walk of Life", ["artist"] = "Dire Straits - Topic", ["album"] = "Walk of Life" }, seconds: 0.4);
         await Scan(lib);
         Assert.Equal(3, lib.Queries.Albums().Count);
 
         var found = new List<AlbumSuggestion>();
-        await svc.Scout.RunAsync(new SyncProgress<AlbumSuggestion>(found.Add));
+        await svc.Scout.RunAsync(new SyncProgress<AlbumSuggestion>(found.Add), ct: TestContext.Current.CancellationToken);
         var s = Assert.Single(found);
         Assert.Equal(AlbumIssue.AlbumFound, s.Kind);
-        await svc.Organizer.ApplyAsync(s);
+        await svc.Organizer.ApplyAsync(s, TestContext.Current.CancellationToken);
         // It joined the local Brothers in Arms (same recording: merged into its track), no new album.
         Assert.Equal(2, lib.Queries.Albums().Count);
     }
@@ -202,7 +202,7 @@ public class AlbumFinderTests
         var s = Assert.Single(AlbumChecks.FindOffline(lib.Db));
         Assert.Equal(AlbumIssue.SameAlbumTwice, s.Kind);
         var (svc, _) = Service(lib);
-        await svc.Organizer.ApplyAsync(s);
+        await svc.Organizer.ApplyAsync(s, TestContext.Current.CancellationToken);
         Assert.Single(lib.Queries.Albums());
     }
 
@@ -216,17 +216,17 @@ public class AlbumFinderTests
         lib.MakeTrack("ds/Sultans of Swing.mp3", new() { ["title"] = "Sultans of Swing", ["artist"] = Ds, ["album"] = Ds }, seconds: 0.3);
         await Scan(lib);
         var album = lib.Queries.Albums().Single().ReleaseId;
-        await svc.ApplyReleaseAsync(album, "rel-ds", fetchCover: false);
+        await svc.ApplyReleaseAsync(album, "rel-ds", fetchCover: false, TestContext.Current.CancellationToken);
 
         // Later another song of the album arrives: the scan puts it on the album, but nothing compared it with the release.
         lib.MakeTrack("ds/Down to the Waterline.mp3", new() { ["title"] = "Down to the Waterline", ["artist"] = Ds, ["album"] = Ds }, seconds: 0.3);
         await Scan(lib);
         Assert.Equal(AlbumIssue.NotOnAlbum, Assert.Single(AlbumChecks.FindOffline(lib.Db)).Kind);
 
-        Assert.Equal(2, await svc.Scout.SettleAsync());
+        Assert.Equal(2, await svc.Scout.SettleAsync(TestContext.Current.CancellationToken));
         Assert.Empty(AlbumChecks.FindOffline(lib.Db));
         var found = new List<AlbumSuggestion>();
-        await svc.Scout.RunAsync(new SyncProgress<AlbumSuggestion>(found.Add));
+        await svc.Scout.RunAsync(new SyncProgress<AlbumSuggestion>(found.Add), ct: TestContext.Current.CancellationToken);
         Assert.Empty(found);
         var (title, songs) = Assert.Single(Albums(lib));
         Assert.Equal(Ds, title);
@@ -243,7 +243,7 @@ public class AlbumFinderTests
         await lib.ScanAsync();
         await lib.Db.Writer.Run((c, t) => new Tx(c, t).Exec("UPDATE audio_file SET duration_ms = 348000"));
 
-        var placed = AlbumFinder.Assign(await svc.Albums.FindAsync(svc.Albums.DescribeAlbum(lib.Queries.Albums().Single().ReleaseId)));
+        var placed = AlbumFinder.Assign(await svc.Albums.FindAsync(svc.Albums.DescribeAlbum(lib.Queries.Albums().Single().ReleaseId), ct: TestContext.Current.CancellationToken));
         Assert.Equal(Ds, Assert.Single(placed).Title);
     }
 

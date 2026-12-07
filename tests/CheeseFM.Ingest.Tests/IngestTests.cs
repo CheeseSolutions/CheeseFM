@@ -213,7 +213,7 @@ public class ProviderTests
     public async Task Missing_configured_ytdlp_is_reported()
     {
         var p = new YtDlpProvider(new FakeYtDlp(), () => "/nonexistent/yt-dlp");
-        var s = await p.DetectAsync();
+        var s = await p.DetectAsync(TestContext.Current.CancellationToken);
         Assert.False(s.Available);
         Assert.Contains("/nonexistent/yt-dlp", s.Note);
     }
@@ -224,7 +224,7 @@ public class ProviderTests
         var exe = Path.GetTempFileName();
         try
         {
-            var s = await new YtDlpProvider(new FakeYtDlp(), () => exe).DetectAsync();
+            var s = await new YtDlpProvider(new FakeYtDlp(), () => exe).DetectAsync(TestContext.Current.CancellationToken);
             Assert.True(s.Available);
             Assert.Equal("2026.10.22", s.Version);
         }
@@ -257,7 +257,7 @@ public class ProviderTests
                 using (var w = new StreamWriter(zip.CreateEntry("readme.txt").Open())) w.Write("x");
             }
             var previews = Path.Combine(root, "previews");
-            var dir = new ArchiveProvider(previews).Extract(zipPath, default);
+            var dir = new ArchiveProvider(previews).Extract(zipPath, TestContext.Current.CancellationToken);
             Assert.False(File.Exists(Path.Combine(previews, "escaped.mp3")));
             Assert.True(File.Exists(Path.Combine(dir, "Album", "01 ok.mp3")));
             Assert.False(File.Exists(Path.Combine(dir, "readme.txt")));
@@ -288,7 +288,7 @@ public class ServiceTests
         File.WriteAllText(exe, "");
         await home.Settings.SetAsync(ImportService.YtDlpPathSetting, exe);
 
-        var preview = await home.Service.ResolveAsync("https://www.youtube.com/watch?v=vid00000001");
+        var preview = await home.Service.ResolveAsync("https://www.youtube.com/watch?v=vid00000001", TestContext.Current.CancellationToken);
         Assert.Equal("No supported JavaScript runtime could be found", preview.Note);
         var candidate = Assert.Single(preview.Items);
         Assert.False(candidate.AlreadyInLibrary);
@@ -313,7 +313,7 @@ public class ServiceTests
         }
 
         // The same video again is recognised.
-        var again = await home.Service.ResolveAsync("https://www.youtube.com/watch?v=vid00000001");
+        var again = await home.Service.ResolveAsync("https://www.youtube.com/watch?v=vid00000001", TestContext.Current.CancellationToken);
         Assert.True(Assert.Single(again.Items).AlreadyInLibrary);
     }
 
@@ -325,7 +325,7 @@ public class ServiceTests
         var source = await home.Service.EnsureSourceAsync();
         var path = TempHome.MakeAudio(Path.Combine(source.Path, "a.mp3"), new() { ["title"] = "Real Title", ["artist"] = "Real Artist" });
         await ImportHints.PutAsync(home.Db, new ImportHint(path, "ytdlp", "zzzzzzzzzz1", null, "Hint Title", "Hint Artist", null, "Hint Album", null, null));
-        await home.Scanner.ScanAsync(source);
+        await home.Scanner.ScanAsync(source, TestContext.Current.CancellationToken);
 
         using var c = home.Db.Open();
         Assert.Equal("Real Title", c.Scalar<string>("SELECT t.title FROM audio_file f JOIN track t ON t.id = f.track_id"));
@@ -344,7 +344,7 @@ public class ServiceTests
         var zipPath = Path.Combine(home.Root, "takeout.zip");
         ZipFile.CreateFromDirectory(Path.Combine(home.Root, "zipsrc"), zipPath);
 
-        var preview = await home.Service.ResolveAsync(zipPath);
+        var preview = await home.Service.ResolveAsync(zipPath, TestContext.Current.CancellationToken);
         Assert.Equal("Song", Assert.Single(preview.Items).Title);
         await home.Service.EnqueueAsync(preview.Items);
         var job = await home.WaitForAsync(_ => true);
@@ -371,7 +371,7 @@ public class ServiceTests
         var fresh = home.NewService();
         fresh.Start();
         var sw = Stopwatch.StartNew();
-        while (fresh.Jobs.Count == 0 && sw.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(20);
+        while (fresh.Jobs.Count == 0 && sw.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(20, TestContext.Current.CancellationToken);
         var job = Assert.Single(fresh.Jobs);
         Assert.Equal(ImportStatus.Failed, job.Status);
         Assert.Equal("Lost Song", job.Candidate.Title);

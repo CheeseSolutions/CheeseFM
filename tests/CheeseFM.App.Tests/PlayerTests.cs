@@ -39,18 +39,18 @@ public class PlayerTests
         var spam = Task.Run(async () =>
         {
             for (var i = 0; i < 2000; i++) await history.SetAsync("spam" + (i % 10), new string('x', 1000));
-        });
+        }, TestContext.Current.CancellationToken);
 
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < deadline && !(engine.State == PlaybackState.Stopped && started.Count == 3))
-            await Task.Delay(50);
+            await Task.Delay(50, TestContext.Current.CancellationToken);
         await scan;
         await spam;
 
         Assert.Equal(["T1", "T2", "T3"], started);
         Assert.Equal(PlaybackState.Stopped, engine.State);
         Assert.True(engine.Underruns <= 1, $"underruns: {engine.Underruns}"); // 1 = the expected end of playback
-        await Task.Delay(300); // history writes are async
+        await Task.Delay(300, TestContext.Current.CancellationToken); // history writes are async
         Assert.All(tracks, t => Assert.Equal(1, history.PlayCount(t.RecordingId)));
         Assert.Equal(33, lib.Queries.Counts().Tracks);
     }
@@ -69,10 +69,10 @@ public class PlayerTests
         using (var player = new PlayerService(engine, history, lib.Queries))
         {
             player.PlayTracks(tracks, 1);
-            await Task.Delay(1200);
+            await Task.Delay(1200, TestContext.Current.CancellationToken);
             player.Volume = 0.5f;
         }
-        await Task.Delay(200);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
 
         using var engine2 = new PlaybackEngine(OutputMode.Null);
         using var player2 = new PlayerService(engine2, history, lib.Queries);
@@ -121,7 +121,7 @@ public class PlayerTests
         player.EnterFollowMode(new LocalFollow());
         player.FollowSetQueue(tracks.Select(QueueItem.For).ToList());
         player.LeaveFollowMode();
-        await Task.Delay(1000); // deferred events
+        await Task.Delay(1000, TestContext.Current.CancellationToken); // deferred events
 
         Assert.Equal(0, locked);
     }

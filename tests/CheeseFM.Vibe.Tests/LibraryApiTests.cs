@@ -30,28 +30,28 @@ public sealed class LibraryApiTests
         var (lib, api) = await MakeAsync();
         using var _ = lib;
 
-        var albums = await api.HandleAsync(new LibraryRequest(1, LibraryOp.Albums));
+        var albums = await api.HandleAsync(new LibraryRequest(1, LibraryOp.Albums), TestContext.Current.CancellationToken);
         Assert.Null(albums.Error);
         Assert.Equal(1u, albums.Request);
         Assert.Equal(["Blackout", "OK Computer"], albums.Albums!.Select(a => a.Title).Order());
 
         var blackout = albums.Albums!.Single(a => a.Title == "Blackout");
-        var album = await api.HandleAsync(new LibraryRequest(2, LibraryOp.Album, blackout.Id));
+        var album = await api.HandleAsync(new LibraryRequest(2, LibraryOp.Album, blackout.Id), TestContext.Current.CancellationToken);
         Assert.Equal(["Blackout", "Can't Live Without You"], album.Tracks!.Select(t => t.Title));
         Assert.Equal("mp3", album.Tracks![0].Codec);
         Assert.NotNull(blackout.Cover);
 
-        var artists = await api.HandleAsync(new LibraryRequest(3, LibraryOp.Artists));
+        var artists = await api.HandleAsync(new LibraryRequest(3, LibraryOp.Artists), TestContext.Current.CancellationToken);
         Assert.Contains(artists.Artists!, a => a.Name == "Radiohead");
         var radiohead = artists.Artists!.Single(a => a.Name == "Radiohead");
-        var artist = await api.HandleAsync(new LibraryRequest(4, LibraryOp.Artist, radiohead.Id));
+        var artist = await api.HandleAsync(new LibraryRequest(4, LibraryOp.Artist, radiohead.Id), TestContext.Current.CancellationToken);
         Assert.Equal("Radiohead", artist.Artist!.Name);
         Assert.Equal(["OK Computer"], artist.Albums!.Select(a => a.Title));
 
-        var search = await api.HandleAsync(new LibraryRequest(5, LibraryOp.Search, Search: "air"));
+        var search = await api.HandleAsync(new LibraryRequest(5, LibraryOp.Search, Search: "air"), TestContext.Current.CancellationToken);
         Assert.Equal(["Airbag"], search.Tracks!.Select(t => t.Title));
 
-        var counts = await api.HandleAsync(new LibraryRequest(6, LibraryOp.Counts));
+        var counts = await api.HandleAsync(new LibraryRequest(6, LibraryOp.Counts), TestContext.Current.CancellationToken);
         Assert.Equal(3, counts.Counts!.Tracks);
 
         foreach (var r in new[] { albums, album, artists, artist, search })
@@ -65,7 +65,7 @@ public sealed class LibraryApiTests
         var (lib, api) = await MakeAsync();
         using var _ = lib;
 
-        var tracks = (await api.HandleAsync(new LibraryRequest(1, LibraryOp.Tracks))).Tracks!;
+        var tracks = (await api.HandleAsync(new LibraryRequest(1, LibraryOp.Tracks), TestContext.Current.CancellationToken)).Tracks!;
         var airbag = tracks.Single(t => t.Title == "Airbag");
         // A fresh resolver (no warm cache) finds the file and the cover from the ids alone.
         var media = new MediaResolver(lib.Db, lib.Images, lib.Queries);
@@ -86,11 +86,11 @@ public sealed class LibraryApiTests
         var (lib, api) = await MakeAsync();
         using var _ = lib;
 
-        Assert.NotNull((await api.HandleAsync(new LibraryRequest(1, "nope"))).Error);
-        Assert.NotNull((await api.HandleAsync(new LibraryRequest(2, LibraryOp.Album, "not-an-id"))).Error);
-        Assert.Equal("Not found.", (await api.HandleAsync(new LibraryRequest(3, LibraryOp.Album, CheeseFM.Core.Ulid.NewUlid().ToString()))).Error);
-        var tracks = (await api.HandleAsync(new LibraryRequest(4, LibraryOp.Tracks))).Tracks!;
-        var lyrics = await api.HandleAsync(new LibraryRequest(5, LibraryOp.Lyrics, tracks[0].Id));
+        Assert.NotNull((await api.HandleAsync(new LibraryRequest(1, "nope"), TestContext.Current.CancellationToken)).Error);
+        Assert.NotNull((await api.HandleAsync(new LibraryRequest(2, LibraryOp.Album, "not-an-id"), TestContext.Current.CancellationToken)).Error);
+        Assert.Equal("Not found.", (await api.HandleAsync(new LibraryRequest(3, LibraryOp.Album, CheeseFM.Core.Ulid.NewUlid().ToString()), TestContext.Current.CancellationToken)).Error);
+        var tracks = (await api.HandleAsync(new LibraryRequest(4, LibraryOp.Tracks), TestContext.Current.CancellationToken)).Tracks!;
+        var lyrics = await api.HandleAsync(new LibraryRequest(5, LibraryOp.Lyrics, tracks[0].Id), TestContext.Current.CancellationToken);
         Assert.Null(lyrics.Error);
         Assert.Null(lyrics.Lyrics);
     }

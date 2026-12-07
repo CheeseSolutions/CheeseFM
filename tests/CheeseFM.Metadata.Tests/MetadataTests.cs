@@ -93,7 +93,7 @@ public class MetadataTests
         await lib.ScanAsync();
         var album = lib.Queries.Albums().Single();
         var (svc, _) = Service(lib);
-        var okc = (await svc.MusicBrainz.GetReleaseAsync("6a09041b-0f79-3278-88d9-0552dd28d37f"))!;
+        var okc = (await svc.MusicBrainz.GetReleaseAsync("6a09041b-0f79-3278-88d9-0552dd28d37f", TestContext.Current.CancellationToken))!;
         await SetFileLengths(lib, album.ReleaseId, [OkcLengths[0]]);
 
         byte[] Png(string color)
@@ -121,7 +121,7 @@ public class MetadataTests
         using var lib = new TempLibrary();
         var album = await LoneSong(lib);
         var (svc, _) = Service(lib);
-        var promo = InterviewPromo((await svc.MusicBrainz.GetReleaseAsync("6a09041b-0f79-3278-88d9-0552dd28d37f"))!);
+        var promo = InterviewPromo((await svc.MusicBrainz.GetReleaseAsync("6a09041b-0f79-3278-88d9-0552dd28d37f", TestContext.Current.CancellationToken))!);
 
         var r = await lib.Db.Writer.Run((c, t) => new MetadataApplier(lib.Images).ApplyRelease(new Tx(c, t), album.ReleaseId, promo, null, null, null));
 
@@ -147,7 +147,7 @@ public class MetadataTests
             Importer.AddExternal(tx, "release", album.ReleaseId, "musicbrainz", "promo-qa");
         });
 
-        var r = await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false);
+        var r = await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false, TestContext.Current.CancellationToken);
 
         Assert.True(r!.Applied);
         Assert.Equal(1, r.TracksMatched);
@@ -168,7 +168,7 @@ public class MetadataTests
         var (svc, _) = Service(lib);
         var q = svc.DescribeAlbum(album.ReleaseId);
         Assert.Equal(12, q.TrackCount);
-        var hits = await svc.SearchAlbumAsync(q);
+        var hits = await svc.SearchAlbumAsync(q, ct: TestContext.Current.CancellationToken);
         Assert.NotEmpty(hits);
         Assert.All(hits, h => Assert.Equal("OK Computer", h.Title));
         Assert.Equal("6a09041b-0f79-3278-88d9-0552dd28d37f", hits[0].Id);
@@ -188,7 +188,7 @@ public class MetadataTests
         var t12 = lib.Queries.AlbumTracks(album.ReleaseId)[11];
         await lib.Db.Writer.Run((c, t) => MetadataApplier.SetField(new Tx(c, t), "track", t12.TrackId, "title", "The Tourist (my edit)", "user", Sql.Now(), lockIt: true));
 
-        var result = await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false);
+        var result = await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false, TestContext.Current.CancellationToken);
         Assert.NotNull(result);
         Assert.Equal(12, result!.TracksMatched);
 
@@ -211,8 +211,8 @@ public class MetadataTests
 
         // Applying again is answered from the cache.
         var calls = http.Calls.Count;
-        await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false);
-        await Task.Delay(100);
+        await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false, TestContext.Current.CancellationToken);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         Assert.Equal(calls, http.Calls.Count);
     }
 
@@ -226,12 +226,12 @@ public class MetadataTests
         lib.MakeTrack("okc2/01.flac", new() { ["title"] = "Airbag", ["artist"] = "Radiohead", ["album"] = "OK Computer OKNOTOK", ["track"] = "1", ["date"] = "2017" }, seconds: 0.3);
         await lib.ScanAsync();
         var (svc, _) = Service(lib);
-        await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false);
+        await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false, TestContext.Current.CancellationToken);
 
         // Pretend the other one is linked to the same release group (as a different MB release).
         var other = lib.Queries.Albums().Single(a => a.ReleaseId != album.ReleaseId);
         await SetFileLengths(lib, other.ReleaseId, [OkcLengths[0]]);
-        var data = await svc.MusicBrainz.GetReleaseAsync("6a09041b-0f79-3278-88d9-0552dd28d37f");
+        var data = await svc.MusicBrainz.GetReleaseAsync("6a09041b-0f79-3278-88d9-0552dd28d37f", TestContext.Current.CancellationToken);
         var edition = data! with { Id = "11111111-2222-3333-4444-555555555555", Title = "OK Computer OKNOTOK 1997 2017", Date = "2017-06-23" };
         var applier = new MetadataApplier(lib.Images);
         var r = await lib.Db.Writer.Run((c, t) => applier.ApplyRelease(new Tx(c, t), other.ReleaseId, edition, null, null, null));
@@ -250,7 +250,7 @@ public class MetadataTests
         await SetFileLengths(lib, album.ReleaseId, [261626 - 9000]);   // a video's intro/outro: not a tight length match
         var (svc, _) = Service(lib);
 
-        var r = await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false);
+        var r = await svc.ApplyReleaseAsync(album.ReleaseId, "6a09041b-0f79-3278-88d9-0552dd28d37f", fetchCover: false, TestContext.Current.CancellationToken);
 
         Assert.True(r!.Applied);
         var track = lib.Queries.AlbumTracks(album.ReleaseId).Single();
@@ -277,14 +277,14 @@ public class MetadataTests
         var (svc, _) = Service(lib);
         const string Mbid = "6a09041b-0f79-3278-88d9-0552dd28d37f";
 
-        var first = await svc.ApplyReleaseAsync(airbag.ReleaseId, Mbid, fetchCover: false);
+        var first = await svc.ApplyReleaseAsync(airbag.ReleaseId, Mbid, fetchCover: false, TestContext.Current.CancellationToken);
         Assert.Null(first!.MergedInto);
 
         // Searching for the second song puts the edition already in the library first, marked as such.
-        var hits = await svc.SearchAlbumAsync(svc.DescribeAlbum(lucky.ReleaseId));
+        var hits = await svc.SearchAlbumAsync(svc.DescribeAlbum(lucky.ReleaseId), ct: TestContext.Current.CancellationToken);
         Assert.Contains(hits, h => h.Id == Mbid && h.InLibrary);
 
-        var second = await svc.ApplyReleaseAsync(lucky.ReleaseId, Mbid, fetchCover: false);
+        var second = await svc.ApplyReleaseAsync(lucky.ReleaseId, Mbid, fetchCover: false, TestContext.Current.CancellationToken);
         Assert.Equal(airbag.ReleaseId, second!.MergedInto);
         var only = lib.Queries.Albums().Single();
         Assert.Equal(["Airbag", "Lucky"], lib.Queries.AlbumTracks(only.ReleaseId).Select(t => t.Title));
@@ -301,13 +301,13 @@ public class MetadataTests
         var http = new CachedHttp(lib.Db, new HttpClient(fake));
         http.SetRateLimit("t", TimeSpan.Zero);
 
-        var busy = await http.GetAsync("t", "https://x/busy", TimeSpan.FromDays(1));
+        var busy = await http.GetAsync("t", "https://x/busy", TimeSpan.FromDays(1), ct: TestContext.Current.CancellationToken);
         Assert.Equal(200, busy.Status);
         Assert.Equal(2, fake.Calls.Count);
 
-        var a = await http.GetAsync("t", "https://x/missing", TimeSpan.FromDays(1));
-        await Task.Delay(100); // cache write is async
-        var b = await http.GetAsync("t", "https://x/missing", TimeSpan.FromDays(1));
+        var a = await http.GetAsync("t", "https://x/missing", TimeSpan.FromDays(1), ct: TestContext.Current.CancellationToken);
+        await Task.Delay(100, TestContext.Current.CancellationToken); // cache write is async
+        var b = await http.GetAsync("t", "https://x/missing", TimeSpan.FromDays(1), ct: TestContext.Current.CancellationToken);
         Assert.Equal(404, a.Status);
         Assert.Equal(404, b.Status);
         Assert.True(b.FromCache);
@@ -403,7 +403,7 @@ public class MetadataTests
         var http = new CachedHttp(lib.Db, new HttpClient(fake));
         http.SetRateLimit(Lrclib.Provider, TimeSpan.Zero);
 
-        var all = await new Lrclib(http).CandidatesAsync("Scorpions", "The Zoo", "Comeblack", TimeSpan.FromSeconds(338.35));
+        var all = await new Lrclib(http).CandidatesAsync("Scorpions", "The Zoo", "Comeblack", TimeSpan.FromSeconds(338.35), TestContext.Current.CancellationToken);
 
         Assert.Equal(4, all.Count); // the 331 s recording is out
         Assert.Equal(42, (int)Lrc.Parse(all[0].Synced!.Content, all[0].Synced!.Format)[0].Time!.Value.TotalSeconds);

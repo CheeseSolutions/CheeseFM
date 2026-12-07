@@ -39,17 +39,17 @@ public class ProtocolTests
         await using var reader = new Wire(pipe.Reader.AsStream());
 
         var offer = new TrackOffer { ItemId = "i", MediaId = "m", Size = 123, Title = "Song", Artist = "A", DurationMs = 1000, JoinGapless = true };
-        await writer.SendAsync(new QueueWindow([offer]));
-        await writer.SendAsync(new Timeline("i", 5_000_000, 42, true, 2.5));
-        await writer.SendRangeRequestAsync(7, "m", 1L << 33, 65536);
-        await writer.SendRangeReplyAsync(7, 0, new byte[] { 1, 2, 3 });
+        await writer.SendAsync(new QueueWindow([offer]), TestContext.Current.CancellationToken);
+        await writer.SendAsync(new Timeline("i", 5_000_000, 42, true, 2.5), TestContext.Current.CancellationToken);
+        await writer.SendRangeRequestAsync(7, "m", 1L << 33, 65536, TestContext.Current.CancellationToken);
+        await writer.SendRangeReplyAsync(7, 0, new byte[] { 1, 2, 3 }, TestContext.Current.CancellationToken);
 
-        var w = Assert.IsType<QueueWindow>(await reader.ReadMessageAsync());
+        var w = Assert.IsType<QueueWindow>(await reader.ReadMessageAsync(TestContext.Current.CancellationToken));
         Assert.Equal(offer, w.Items.Single());
-        Assert.Equal(new Timeline("i", 5_000_000, 42, true, 2.5), await reader.ReadMessageAsync());
-        var req = (await reader.ReadAsync())!.Value.AsRangeRequest();
+        Assert.Equal(new Timeline("i", 5_000_000, 42, true, 2.5), await reader.ReadMessageAsync(TestContext.Current.CancellationToken));
+        var req = (await reader.ReadAsync(TestContext.Current.CancellationToken))!.Value.AsRangeRequest();
         Assert.Equal((7u, "m", 1L << 33, 65536), req);
-        var (id, status, data) = (await reader.ReadAsync())!.Value.AsRangeReply();
+        var (id, status, data) = (await reader.ReadAsync(TestContext.Current.CancellationToken))!.Value.AsRangeReply();
         Assert.Equal(7u, id);
         Assert.Equal(0, status);
         Assert.Equal(new byte[] { 1, 2, 3 }, data.ToArray());
