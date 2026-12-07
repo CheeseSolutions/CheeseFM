@@ -58,7 +58,7 @@ dotnet publish src/CheeseFM.Android -c Release -p:Version=x.y.z ...             
   page alignment for Android 15 devices, and loaded through `AndroidNativeLibrary` items; `LibraryImport` names are the
   same as on the desktop.
 - Debug builds embed the assemblies (`EmbedAssembliesIntoApk`) so `adb install` works without the IDE.
-- Release builds run Mono AOT (profiled) and the trimmer. IL2104 (another assembly has trim warnings) is a warning
+- Release builds run Mono AOT (profiled) and the trimmer. .NET 11 defaults Android to CoreCLR; the project opts back into Mono (`UseMonoRuntime`) until a CoreCLR build has been tested on the emulator. IL2104 (another assembly has trim warnings) is a warning
   here, not an error: Avalonia's designer support and SQLite's Android bundle raise it. Run the Release APK on the
   emulator (below) before releasing.
 - Emulator: an x86_64 image works; with no GPU, `-gpu swangle_indirect` (SwiftShader crashes).
