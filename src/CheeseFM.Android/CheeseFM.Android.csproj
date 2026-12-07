@@ -3,7 +3,7 @@
        lock screen, audio focus) and the library from the phone's music folders. Not in CheeseFM.slnx: building it
        needs the android workload (docs/android.md). -->
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
     <RootNamespace>CheeseFM.Android</RootNamespace>
@@ -19,8 +19,9 @@
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!-- IL2104 only summarises another assembly's own trim warnings: here Avalonia.DesignerSupport and SQLitePCLRaw's
          Android bundle, which the desktop publish does not trim. Our code's IL warnings stay errors, and the trimmed
-         Release APK is run on the emulator before a release (docs/android.md). -->
-    <WarningsAsErrors>$(WarningsAsErrors.Replace('IL2104;', ''))</WarningsAsErrors>
+         Release APK is run on the emulator before a release (docs/android.md). It stays a warning under
+         TreatWarningsAsErrors (CheeseSolutions.Sdk). -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104</WarningsNotAsErrors>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <!-- adb install works without the IDE's fast deployment. -->

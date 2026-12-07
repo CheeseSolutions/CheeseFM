@@ -4,7 +4,7 @@
 
 | OS | Needed |
 |---|---|
-| All | .NET 10 SDK; the `ffmpeg` CLI for test fixtures (tests that need it skip without it) |
+| All | .NET 11 SDK (`global.json`: 11.0.100 or a later feature band); nuget.org reachable for `CheeseSolutions.Sdk`; the `ffmpeg` CLI for test fixtures (tests that need it skip without it) |
 | Linux | CMake, a C compiler (Ninja optional), FFmpeg 8.x shared libraries (`libavformat.so.62`…; runtime packages are enough) |
 | macOS | Xcode command line tools, CMake; build the bundled FFmpeg and the native library with the scripts below |
 | Windows | Visual Studio with the C++ workload, CMake, Git Bash for `native/build.sh`, MSYS2 for `native/ffmpeg/build.sh` |

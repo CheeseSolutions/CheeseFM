@@ -16,7 +16,7 @@ against it, so updates download only what changed. The Velopack channel is the R
 share one GitHub release. Signing goes through vpk's own environment variables (VPK_SIGN_TEMPLATE, or the Azure
 Trusted Signing ones), so no secret passes through this script.
 
-It needs the .NET 10 SDK, CMake and Visual Studio (or Build Tools) with the "Desktop development with C++"
+It needs the .NET 11 SDK, CMake and Visual Studio (or Build Tools) with the "Desktop development with C++"
 workload. Works in Windows PowerShell 5.1 and PowerShell 7.
 #>
 param(

@@ -1,6 +1,6 @@
 # CheeseFM: guidance for AI sessions
 
-CheeseFM is a local-first music player and music knowledge base: Native AOT .NET 10 + Avalonia 12 for the desktop
+CheeseFM is a local-first music player and music knowledge base: Native AOT .NET 11 + Avalonia 12 for the desktop
 (Linux, Windows, macOS) and Android, FFmpeg for decoding, and miniaudio for output through a small C layer
 (`native/cheesefm_native`). The library is a SQLite knowledge base. "Vibe together" syncs playback between machines.
 
@@ -32,7 +32,10 @@ For UI changes, use the `ui-review` skill: a synthetic test library plus headles
 - `src/CheeseFM.UI.Shared`: every view, view model and control; `AppHost` is the composition root
 - `src/CheeseFM.UI`: the desktop head (window chrome, tray, miniplayer, Velopack updates)
 - `src/CheeseFM.Android`: the Android head (not in `CheeseFM.slnx`; needs the android workload)
-- `tools/`: VibeCli and EngineCli (headless harnesses), IconGen (app icons from the SVG)
+- `tools/`: VibeCli and EngineCli (headless harnesses)
+- Build settings and shared package versions come from `CheeseSolutions.Sdk` (`global.json` → `msbuild-sdks`; CheeseHub
+  `docs/guides/sdk.md`). It also renders the app icons from `Assets/icon.svg`. Overrides in `Directory.Build.props` are
+  recorded exceptions.
 - `native/`: the C layer, the pinned FFmpeg build (`native/ffmpeg/build.sh`), vendored headers
 
 ## Rules and gotchas

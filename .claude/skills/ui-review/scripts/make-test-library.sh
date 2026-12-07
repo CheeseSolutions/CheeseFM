@@ -11,7 +11,7 @@
 set -euo pipefail
 dir=${1:?usage: make-test-library.sh <dir>}
 repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-bin="$repo/src/CheeseFM.UI/bin/Debug/net10.0/CheeseFM"
+bin="$repo/src/CheeseFM.UI/bin/Debug/net11.0/CheeseFM"
 mkdir -p "$dir/music/visual" "$dir/music/karaoke" "$dir/music/estimate" "$dir/music/messy" "$dir/home"
 cd "$dir"
 

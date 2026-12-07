@@ -49,7 +49,7 @@ Setup.exe, portable, AppImage and macOS installs update themselves from inside t
 installs, install the new package. Nightly builds: not yet.
 
 ## Development
-You need the .NET 10 SDK, CMake and a C compiler. On Linux, FFmpeg 8.x shared libraries are also needed.
+You need the .NET 11 SDK, CMake and a C compiler. On Linux, FFmpeg 8.x shared libraries are also needed.
 
 ```sh
 dotnet build
