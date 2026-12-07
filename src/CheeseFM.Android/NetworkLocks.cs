@@ -21,7 +21,7 @@ internal sealed class NetworkLocks
         var wifi = (WifiManager?)context.GetSystemService(Context.WifiService);
         _multicast = wifi?.CreateMulticastLock("CheeseFM:vibe-discovery");
         _multicast?.SetReferenceCounted(false);
-        _wifi = Build.VERSION.SdkInt >= BuildVersionCodes.Q
+        _wifi = OperatingSystem.IsAndroidVersionAtLeast(29)
             ? wifi?.CreateWifiLock(global::Android.Net.WifiMode.FullLowLatency, "CheeseFM:vibe")
             : wifi?.CreateWifiLock(global::Android.Net.WifiMode.FullHighPerf, "CheeseFM:vibe");
         _wifi?.SetReferenceCounted(false);

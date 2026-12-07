@@ -1,6 +1,6 @@
 # Architecture
 
-CheeseFM is a Native AOT .NET 10 + Avalonia app. FFmpeg decodes, and miniaudio drives the audio device through a
+CheeseFM is a Native AOT .NET 11 + Avalonia app. FFmpeg decodes, and miniaudio drives the audio device through a
 small C layer. Dependencies point downwards:
 
 - `UI` (desktop) → `UI.Shared`, `Desktop`; `Android` → `UI.Shared`

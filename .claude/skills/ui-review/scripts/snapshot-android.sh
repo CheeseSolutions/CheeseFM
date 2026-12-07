@@ -8,7 +8,7 @@
 set -uo pipefail
 out=${1:?usage: snapshot-android.sh <out-dir> [apk]}
 repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-apk=${2:-$repo/src/CheeseFM.Android/bin/Debug/net10.0-android/io.github.cheesesolutions.cheesefm-Signed.apk}
+apk=${2:-$repo/src/CheeseFM.Android/bin/Debug/net11.0-android/io.github.cheesesolutions.cheesefm-Signed.apk}
 adb=${ADB:-$HOME/Android/Sdk/platform-tools/adb}
 pkg=io.github.cheesesolutions.cheesefm
 mkdir -p "$out"

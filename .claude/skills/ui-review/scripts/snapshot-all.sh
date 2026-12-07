@@ -8,7 +8,7 @@ set -uo pipefail
 home=${1:?usage: snapshot-all.sh <CHEESEFM_HOME> <out-dir> [binary]}
 out=${2:?usage: snapshot-all.sh <CHEESEFM_HOME> <out-dir> [binary]}
 repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-bin=${3:-$repo/src/CheeseFM.UI/bin/Debug/net10.0/CheeseFM}
+bin=${3:-$repo/src/CheeseFM.UI/bin/Debug/net11.0/CheeseFM}
 mkdir -p "$out"
 
 shot() { # name, then extra env assignments

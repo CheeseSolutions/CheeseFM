@@ -1,6 +1,6 @@
 <!-- The CheeseFM icon: a cheese wedge with a play button cut out. Traced from the artist's raster original (CheeseHub
      branding/sources/cheesefm.png); the five colour roles below are shared by the suite's icons. icon.png is rendered
-     from this at 512 px (see docs/release.md); the .ico and .icns are generated from icon.png at build time. -->
+     from this at 512 px (see docs/release.md); the build renders the .ico and .icns from this file (CheeseSolutions.Sdk). -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <style>
     .body { fill: #fccc41; }
