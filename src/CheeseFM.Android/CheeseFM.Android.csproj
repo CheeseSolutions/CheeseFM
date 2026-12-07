@@ -27,15 +27,6 @@
     <!-- adb install works without the IDE's fast deployment. -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
   </PropertyGroup>
-  <PropertyGroup>
-    <!-- .NET 11 Android defaults to CoreCLR, which refuses Mono's RunAOTCompilation (XA1044). Stay on Mono and its
-         profiled AOT, as on .NET 10, until a move to CoreCLR is tested on the emulator (docs/android.md). -->
-    <UseMonoRuntime>true</UseMonoRuntime>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <RunAOTCompilation>true</RunAOTCompilation>
-    <AndroidEnableProfiledAot>true</AndroidEnableProfiledAot>
-  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" />
   </ItemGroup>
