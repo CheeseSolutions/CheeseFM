@@ -43,12 +43,31 @@ public sealed class TempLibrary : IDisposable
         if (p.ExitCode != 0) throw new InvalidOperationException($"ffmpeg {args}: {err}");
     }
 
-    /// <summary>Creates a short tagged audio file. Each call gets a distinct tone so content hashes differ.</summary>
+    // One tone per relative path for the whole test run. Different paths never share audio: the importer makes
+    // identical audio one recording, so a shared tone merged two tracks (string.GetHashCode changes per process,
+    // and two paths sometimes landed on the same frequency). The same path keeps its tone, so rewriting a file's
+    // tags keeps its audio.
+    private static readonly Dictionary<string, int> Tones = new();
+
+    private static int Tone(string relPath)
+    {
+        lock (Tones)
+        {
+            if (!Tones.TryGetValue(relPath, out int freq))
+            {
+                if (Tones.Count >= 2000) throw new InvalidOperationException("Out of distinct test tones.");
+                Tones[relPath] = freq = 200 + 10 * Tones.Count; // up to 20 190 Hz, under Nyquist at 44.1 kHz
+            }
+            return freq;
+        }
+    }
+
+    /// <summary>Creates a short tagged audio file. Each path gets its own tone, so content hashes differ.</summary>
     public string MakeTrack(string relPath, Dictionary<string, string> tags, double seconds = 1.0, string? coverPng = null)
     {
         string path = Path.Combine(Music, relPath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        int freq = 200 + Math.Abs(relPath.GetHashCode() % 2000);
+        int freq = Tone(relPath);
         string meta = string.Join(" ", tags.Select(kv => $"-metadata \"{kv.Key}={kv.Value}\""));
         string input = $"-f lavfi -i \"sine=frequency={freq}:duration={seconds}\"";
         if (coverPng is not null)
