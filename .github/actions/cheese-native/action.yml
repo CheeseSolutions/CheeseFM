@@ -1,0 +1,74 @@
+# CheeseFM's native prerequisites for one RID (CheeseHub ADR 0015): the hub's reusable workflows run this before
+# every build. It restores the audio-only FFmpeg (native/ffmpeg/build.sh) from the cache, or builds it once per RID
+# until the script (or, for Android, the pinned NDK) changes; then builds cheesefm_native against it into
+# native/out/<rid>/, where CheeseFM.Native picks everything up for tests and publishes.
+name: cheese-native
+description: Bundled FFmpeg and cheesefm_native for one RID
+inputs:
+  rid:
+    required: true
+runs:
+  using: composite
+  steps:
+    - if: startsWith(inputs.rid, 'android-')
+      uses: ./.github/actions/ndk
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/ffmpeg-${{ inputs.rid }}.tar.gz
+        # Android builds also depend on the NDK version.
+        key: ffmpeg-${{ inputs.rid }}-${{ hashFiles('native/ffmpeg/build.sh') }}${{ startsWith(inputs.rid, 'android-') && format('-{0}', hashFiles('.github/actions/ndk/action.yml')) || '' }}
+
+    - name: Build FFmpeg (Linux, macOS, Android)
+      if: steps.cache.outputs.cache-hit != 'true' && runner.os != 'Windows'
+      shell: bash
+      env:
+        RID: ${{ inputs.rid }}
+      run: |
+        case "$RID" in
+          android-*) ;; # NDK clang; no x86 assembly for the emulator build
+          *) if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update && sudo apt-get install -y nasm; else brew install nasm; fi ;;
+        esac
+        native/ffmpeg/build.sh "$RID" "$RUNNER_TEMP/ffmpeg-build-$RID"
+        tar -C "$RUNNER_TEMP/ffmpeg-build-$RID" -czf "$RUNNER_TEMP/ffmpeg-$RID.tar.gz" .
+    # MSVC (cl.exe, link.exe) from the developer prompt; configure and make from MSYS2, which inherits PATH.
+    - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: ${{ inputs.rid == 'win-arm64' && 'arm64' || 'x64' }}
+    - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: MSYS
+        path-type: inherit
+        install: make diffutils nasm pkgconf tar xz
+    - name: Build FFmpeg (Windows)
+      if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+      shell: msys2 {0}
+      env:
+        RID: ${{ inputs.rid }}
+      run: |
+        # MSYS2's coreutils link.exe would shadow MSVC's linker.
+        rm -f /usr/bin/link.exe
+        temp=$(cygpath -u "$RUNNER_TEMP")
+        native/ffmpeg/build.sh "$RID" "$temp/ffmpeg-build-$RID"
+        tar -C "$temp/ffmpeg-build-$RID" -czf "$temp/ffmpeg-$RID.tar.gz" .
+
+    - name: Unpack FFmpeg, build cheesefm_native
+      shell: bash
+      env:
+        RID: ${{ inputs.rid }}
+      run: |
+        # Per RID: the Android job builds two RIDs in one runner.
+        prefix="$RUNNER_TEMP/ffmpeg-$RID"
+        local=""
+        # GNU tar reads "D:/…" as a remote host; --force-local keeps it a file.
+        if [ "$RUNNER_OS" = Windows ]; then prefix=$(cygpath -m "$prefix"); local=--force-local; fi
+        mkdir -p "$prefix"
+        tar $local -C "$prefix" -xzf "$(cygpath -m "$RUNNER_TEMP" 2>/dev/null || echo "$RUNNER_TEMP")/ffmpeg-$RID.tar.gz"
+        echo "FFMPEG_PREFIX=$prefix" >> "$GITHUB_ENV"
+        case "$RUNNER_OS" in
+          Linux) sudo apt-get update && sudo apt-get install -y ninja-build ;;
+        esac
+        native/build.sh "$RID" "$prefix"
+        ls -la "native/out/$RID"

@@ -38,7 +38,7 @@ native/build.sh <rid> /tmp/ffmpeg           # cheesefm_native + FFmpeg's librari
 ```
 
 ## Package and release
-`tools/package.sh <version>` (`tools/package.ps1` on Windows) builds every package locally. [release.md](release.md) has the
+`dotnet cheese package -r <rid> --version <version>` builds every package for this OS locally (after `native/out/<rid>/`). [release.md](release.md) has the
 whole flow, CI and how to make a release.
 
 ## Environment variables

@@ -37,8 +37,8 @@ modules:
       - type: archive
         only-arches: [x86_64]
         url: https://github.com/CheeseSolutions/CheeseFM/releases/download/v@VERSION@/cheesefm-@VERSION@-linux-x64.tar.gz
-        sha256: '@SHA256_X64@'
+        sha256: '@SHA256_LINUX_X64@'
       - type: archive
         only-arches: [aarch64]
         url: https://github.com/CheeseSolutions/CheeseFM/releases/download/v@VERSION@/cheesefm-@VERSION@-linux-arm64.tar.gz
-        sha256: '@SHA256_ARM64@'
+        sha256: '@SHA256_LINUX_ARM64@'

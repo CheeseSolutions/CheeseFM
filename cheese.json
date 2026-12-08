@@ -1,4 +1,12 @@
 {
+  "app": {
+    "project": "src/CheeseFM.UI",
+    "id": "io.github.CheeseSolutions.CheeseFM",
+    "packId": "LocalFM",
+    "categories": "AudioVideo"
+  },
+  "sizeBudgetMB": { "linux-x64": 60, "win-x64": 70, "osx-arm64": 60 },
+  "distroProperties": { "CheeseFMUpdater": "false" },
   "exceptions": {
     "sdk-override:InvariantGlobalization": "Culture data (ICU) is needed to sort and compare names and titles in the library."
   }

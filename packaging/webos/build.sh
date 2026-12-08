@@ -14,7 +14,7 @@ trap 'rm -rf "$stage"' EXIT
 cp -r "$repo/src/CheeseFM.Vibe/Web/client/." "$stage/"
 cp "$repo/src/CheeseFM.UI/Assets/icon.svg" "$stage/icon.svg"
 cp "$here/icon.png" "$here/largeIcon.png" "$stage/"
-sed "s/@VERSION@/$version/" "$here/appinfo.json.in" > "$stage/appinfo.json"
+sed "s/@VERSION@/$version/" "$here/appinfo.json.template" > "$stage/appinfo.json"
 
 mkdir -p "$out"
 npx --yes -p @webos-tools/cli@3.2.6 ares-package --no-minify "$stage" -o "$out" > /dev/null

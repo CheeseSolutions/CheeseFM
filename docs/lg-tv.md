@@ -69,4 +69,4 @@ only works on some firmware and is not needed.
 | `src/CheeseFM.Vibe/Library` | `LibraryApi` answers `LibraryRequest`s (the vibe protocol's JSON messages) from the knowledge base; `MediaResolver` maps track and picture ids back to library files. Replies never contain paths |
 | `src/CheeseFM.Vibe/Web` | `WebGateway`: a small HTTP/1.1 server with a web socket (`/ws`: `hello` with a token or `pin:NNNNNN` → `welcome`, then `lib` requests), `/media/<track>` and `/img/<id>` with byte ranges, `/media/<track>.wav` (`WavStreamer`), `/api/info`. `PairedDevices` keeps token hashes in the kv table; `LibraryShareService` turns it on and off |
 | `src/CheeseFM.Vibe/Web/client` | The web app, embedded in the assembly: ES2017 and plain CSS for old TV engines (webOS 5 has Chromium 68), no build step |
-| `packaging/webos` | `appinfo.json.in`, icons and `build.sh` for the IPK |
+| `packaging/webos` | `appinfo.json.template` (not `.in`: `cheese manifests` fills every `packaging/**/*.in`), icons and `build.sh` for the IPK |
