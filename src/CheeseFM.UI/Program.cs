@@ -20,7 +20,10 @@ internal static class Program
     public static int Main(string[] args)
     {
         // Must run first: Velopack's install, update and uninstall hooks start the app with special arguments and exit here.
-        Velopack.VelopackApp.Build().Run();
+        // No apply on startup: the download folder is shared by every copy of the packId, stable and nightly alike, so a
+        // pending package of the other channel would be installed over this copy (seen with CheeseGit, 2026-12-08). The
+        // app applies its updates itself: Restart now, or When I quit.
+        Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
         var folders = new List<string>();
         for (var i = 0; i < args.Length - 1; i++)
             if (args[i] == "--add-folder") folders.Add(Path.GetFullPath(args[++i]));
