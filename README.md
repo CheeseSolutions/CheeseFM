@@ -8,6 +8,7 @@
   <!-- cheese:badges -->
   [![CI](https://img.shields.io/github/actions/workflow/status/CheeseSolutions/CheeseFM/ci.yml?branch=main&label=CI)](https://github.com/CheeseSolutions/CheeseFM/actions/workflows/ci.yml)
   [![Latest release](https://img.shields.io/github/v/release/CheeseSolutions/CheeseFM?label=release)](https://github.com/CheeseSolutions/CheeseFM/releases/latest)
+  [![Nightly](https://img.shields.io/github/v/release/CheeseSolutions/CheeseFM?include_prereleases&label=nightly)](https://github.com/CheeseSolutions/CheeseFM/releases)
   [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
   ![Platforms: Linux | Windows | macOS](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)
   <!-- /cheese:badges -->
@@ -42,11 +43,14 @@ everything on your computer.
 | Windows | Setup.exe (per user, no admin) | Portable zip. winget: not yet |
 | macOS | .dmg | .pkg, zip. Homebrew: not yet |
 | Linux | AppImage | .deb, .rpm, tar.gz. Flathub, AUR and the apt/dnf repo: not yet |
+
+Nightly builds: the pre-releases on the [releases page](https://github.com/CheeseSolutions/CheeseFM/releases); a nightly install updates to newer nightlies.
 <!-- /cheese:install -->
 
 ## Updating
 Setup.exe, portable, AppImage and macOS installs update themselves from inside the app. For .deb, .rpm and tar.gz
-installs, install the new package. Nightly builds: not yet.
+installs, install the new package. A nightly install updates only to newer nightlies; a regular install never gets a
+nightly.
 
 ## Development
 You need the .NET 11 SDK, CMake and a C compiler. On Linux, FFmpeg 8.x shared libraries are also needed.

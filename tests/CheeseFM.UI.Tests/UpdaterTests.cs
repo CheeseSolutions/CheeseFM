@@ -254,6 +254,15 @@ public sealed class UpdaterTests
     public void Compare_versions(string a, string b, int expected) =>
         Assert.Equal(expected, Math.Sign(ReleaseSource.CompareVersions(a, b)));
 
+    [Theory]
+    [InlineData("linux-x64-nightly", true)]
+    [InlineData("win-arm64-nightly", true)]
+    [InlineData("linux-x64", false)]
+    [InlineData("osx-arm64", false)]
+    [InlineData(null, false)]
+    public void Only_a_nightly_channel_looks_at_prereleases(string? channel, bool expected) =>
+        Assert.Equal(expected, ReleaseSource.IsNightlyChannel(channel));
+
     [Fact]
     public void Markdown_blocks()
     {

@@ -81,8 +81,8 @@ dotnet cheese package -r <rid> --version x.y.z [--notes notes.md] [--previous <d
 - **Restart now is hidden in a vibe**: restarting would end it (for everyone, when hosting). "When I quit" stays.
 - Restart now saves the player state and `update.resume=1` in the kv store before Velopack takes over; the next start
   restores the queue and position and, when music was playing, plays on.
-- The updater reads GitHub releases with no token; pre-releases and drafts are not offered. Downgrades are not
-  supported (database migrations only go forward).
+- The updater reads GitHub releases with no token; drafts are not offered, and pre-releases only to a nightly install
+  (below). Downgrades are not supported (database migrations only go forward).
 - The startup check is silent on failure (offline, rate limits) and can be turned off on Sources → Updates, where
   "Check now" reports errors and "up to date".
 - Release notes travel with the update (`vpk pack --releaseNotes`; the GitHub release body for the notice), and the
@@ -98,9 +98,20 @@ dotnet cheese package -r <rid> --version x.y.z [--notes notes.md] [--previous <d
 
   Verified 2026-11-15 on the Linux AppImage for both buttons, with music playing:
   `CHEESEFM_SNAPSHOT_UPDATE=quit|restart` (with a test `CHEESEFM_HOME`) presses them without a click. Velopack keeps
-  downloads in `/var/tmp/velopack/LocalFM/packages` and installs a pending one as soon as any copy starts, so clear
-  that folder between runs (and after testing, before installing a real release).
+  downloads in `/var/tmp/velopack/LocalFM/packages`, shared by every copy; clear that folder between runs. CheeseFM
+  turns off Velopack's apply-on-startup (`Program.cs`), so a pending package is only installed by the copy that
+  downloaded it, never by another copy (a stable one picking up a nightly's download, or the reverse).
 - Snapshots of the banner states: `CHEESEFM_SNAPSHOT_UPDATE=available|downloading|notice|whatsnew` (no network).
+
+## Nightlies
+
+- `.github/workflows/nightly.yml` calls CheeseHub's `app-release.yml` with `nightly: true` at 02:17 UTC (or by hand):
+  when `main` changed since the last nightly, every desktop RID is built and published as the prerelease
+  `vX.Y.Z-nightly.YYYYMMDD`, where X.Y.Z is the next stable version from `changes/unreleased/`. The newest 14 are kept.
+  There is no nightly APK.
+- Nightlies are packed on the Velopack channel `<rid>-nightly`. An installed nightly checks GitHub prereleases too
+  (`ReleaseSource.IsNightlyChannel`), so it updates to newer nightlies; a stable install stays on `<rid>` and never
+  sees them. Users opt in by installing a nightly from the releases page.
 
 ## CI
 

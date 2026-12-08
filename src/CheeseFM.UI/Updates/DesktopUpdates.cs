@@ -24,8 +24,12 @@ public sealed class VelopackUpdateService(string? source = null) : IUpdateServic
 {
     // A path or URL string becomes Velopack's file or web source.
     private readonly Velopack.UpdateManager _manager = source is null
-        ? new(new Velopack.Sources.GithubSource(ReleaseSource.RepositoryUrl, null, false))
+        ? new(new Velopack.Sources.GithubSource(ReleaseSource.RepositoryUrl, null, ReleaseSource.IsNightlyChannel(InstalledChannel)))
         : new(source);
+
+    /// <summary>The channel this copy was packed on; null when it was not installed by Velopack.</summary>
+    private static string? InstalledChannel =>
+        Velopack.Locators.VelopackLocator.IsCurrentSet ? Velopack.Locators.VelopackLocator.Current.Channel : null;
 
     public UpdateMode Mode => _manager.IsInstalled ? UpdateMode.InApp : UpdateMode.None;
 
