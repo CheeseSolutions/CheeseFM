@@ -1,0 +1,89 @@
+# The phone app (docs/android.md): a Release APK for both ABIs, AOT and trimmed, within its size budget. Called by
+# extra.yml for every change (signed with the build's debug key, uploaded as the artifact apk) and by release.yml
+# after a release (signed with the release key and attached to the GitHub release as CheeseFM-<version>.apk).
+# CheeseHub's reusable workflows build the desktop RIDs only.
+name: android
+
+on:
+  workflow_call:
+    inputs:
+      release-tag:
+        description: "Attach the signed APK to this release (vX.Y.Z); empty: an unsigned CI build"
+        type: string
+        default: ""
+
+env:
+  # The APK, both ABIs: measured 39.9 MB (CoreCLR, .NET 11); ~10% headroom.
+  SIZE_BUDGET_MB: 50
+
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.release-tag }}
+      HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: ./.github/actions/cheese-native
+        with:
+          rid: android-arm64
+      - uses: ./.github/actions/cheese-native
+        with:
+          rid: android-x64
+      - name: Android workload and SDK packages
+        run: |
+          dotnet workload install android
+          dotnet build src/CheeseFM.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
+      - name: Code style
+        if: env.TAG == ''
+        run: dotnet format src/CheeseFM.Android/CheeseFM.Android.csproj --verify-no-changes --severity warn
+
+      - name: Release APK (debug key)
+        if: env.TAG == ''
+        run: dotnet publish src/CheeseFM.Android -c Release -o "$RUNNER_TEMP/apk" -p:AndroidSdkDirectory="$ANDROID_HOME" --nologo
+      - if: env.TAG != '' && env.HAS_ANDROID_KEYSTORE != 'true'
+        run: echo "::warning::No ANDROID_KEYSTORE_B64 secret; the release has no APK (docs/android.md)"
+      - name: Release APK (release key)
+        if: env.TAG != '' && env.HAS_ANDROID_KEYSTORE == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          dotnet publish src/CheeseFM.Android -c Release -o "$RUNNER_TEMP/apk" --nologo -p:Version="${TAG#v}" \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/release.keystore" \
+            -p:AndroidSigningKeyAlias=cheesefm -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASS -p:AndroidSigningKeyPass=env:ANDROID_KEYSTORE_PASS
+          rm "$RUNNER_TEMP/release.keystore"
+
+      - name: Size budget
+        if: env.TAG == '' || env.HAS_ANDROID_KEYSTORE == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          apk="$RUNNER_TEMP/out/CheeseFM${TAG:+-${TAG#v}}.apk"
+          cp "$RUNNER_TEMP"/apk/*-Signed.apk "$apk"
+          bytes=$(wc -c < "$apk")
+          mb=$(awk "BEGIN { printf \"%.1f\", $bytes / 1048576 }")
+          echo "APK: $mb MB (budget $SIZE_BUDGET_MB MB)" | tee -a "$GITHUB_STEP_SUMMARY"
+          awk "BEGIN { exit !($bytes > $SIZE_BUDGET_MB * 1048576) }" && { echo "::error::the APK is $mb MB, over its $SIZE_BUDGET_MB MB budget"; exit 1; } || true
+      - if: env.TAG == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+      - name: Attach to the release
+        if: env.TAG != '' && env.HAS_ANDROID_KEYSTORE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$RUNNER_TEMP"/out/*.apk --repo "$GITHUB_REPOSITORY"

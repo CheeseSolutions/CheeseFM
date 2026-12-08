@@ -28,32 +28,44 @@ The flow is CheeseGit's (`~/Development/CheeseGit/docs/release.md`), adapted to 
 | FFmpeg | `native/ffmpeg/build.sh <rid> <prefix>` | shared libraries in `<prefix>` (Windows: MSYS2 with the MSVC environment, `--toolchain=msvc`) |
 | cheesefm_native | `native/build.sh <rid> <prefix>` | `native/out/<rid>/`: the library, FFmpeg's libraries and licence |
 
-`CheeseFM.Native` copies everything in `native/out/<rid>/` beside the app (the RID, or the host's without one). The
-package scripts run both steps (`FFMPEG_PREFIX` reuses an FFmpeg build); CI builds FFmpeg once per RID and caches it
-until `build.sh` changes (`.github/workflows/ffmpeg.yml`, `.github/actions/native`).
+`CheeseFM.Native` copies everything in `native/out/<rid>/` beside the app (the RID, or the host's without one). In CI,
+`.github/actions/cheese-native` runs both steps for a RID before every build (CheeseHub ADR 0015): FFmpeg comes from
+the cache, or is built once per RID until `native/ffmpeg/build.sh` (or, for Android, the NDK in `.github/actions/ndk`)
+changes.
 
 ## Packages
 
-| OS | Script | Output |
-|---|---|---|
-| Windows | `tools/package.ps1 -Version x.y.z [-Rid win-arm64] [-FfmpegPrefix dir]` | `LocalFM-<rid>-Setup.exe` (per user, no admin), `-Portable.zip`, `.nupkg` (+ delta) |
-| macOS | `tools/package.sh x.y.z` | Velopack `.pkg`, portable zip, `.nupkg`, and a `.dmg` with an Applications link |
-| Linux | `tools/package.sh x.y.z` | AppImage + `.nupkg` (in-app updates); distro tarball, `.deb`, `.rpm` (nfpm, or its container through podman/docker) |
-| Android | `release.yml`'s `android` job (docs/android.md) | `CheeseFM-<version>.apk` (arm64 and x64), signed with the release keystore |
+Packages come from CheeseHub's `cheese` tool (CheeseHub `docs/guides/cheese-tool.md`), configured in `cheese.json`
+(app project, app id, Velopack packId `LocalFM`, categories, size budgets, the distro build's `CheeseFMUpdater=false`).
+Build `native/out/<rid>/` first (above), then:
+
+```sh
+dotnet tool restore
+dotnet cheese package -r <rid> --version x.y.z [--notes notes.md] [--previous <dir>]   # on the RID's OS
+```
+
+| OS | Output (`artifacts/package/<rid>/releases/`) |
+|---|---|
+| Windows | `LocalFM-<rid>-Setup.exe` (per user, no admin), `-Portable.zip`, `.nupkg` |
+| macOS | Velopack `.pkg`, portable zip, `.nupkg`, and `LocalFM-<version>-<rid>.dmg` with an Applications link |
+| Linux | AppImage + `.nupkg` (in-app updates); distro tarball `cheesefm-<version>-linux-<arch>.tar.gz`, `.deb`, `.rpm` (nfpm, or its container through podman/docker) |
+| Android | `android.yml`, after a release (docs/android.md): `CheeseFM-<version>.apk` (arm64 and x64), signed with the release keystore |
 
 - Native AOT does not cross-compile between operating systems; Windows needs the MSVC linker ("Desktop development
-  with C++") and CMake. `tools/package.ps1` needs `native\out\<rid>\` built, or `-FfmpegPrefix` to build it in Git Bash.
-- `PREVIOUS=<dir>` / `-Previous <dir>` (the channel's last release, from `vpk download github`) makes vpk build a delta.
+  with C++") and CMake.
+- `--previous <dir>` (the channel's last release, from `vpk download github`) makes vpk build a delta.
 - The distro tarball, `.deb`, `.rpm`, AUR and Flatpak are built with `-p:CheeseFMUpdater=false`, which compiles the
   updater out (`NO_UPDATER`). They install to `/usr/lib/cheesefm` with `/usr/bin/cheesefm` as a symlink.
   `desktop-file-validate` and `appstreamcli validate --pedantic` pass (one pedantic note: the app id has capitals).
-- `packaging/fill.sh` fills the Flatpak manifest, AUR `PKGBUILD` and winget manifests with the version and checksums.
+- `dotnet cheese manifests --version x.y.z <dir>` fills `packaging/**/*.in` (Flatpak, AUR `PKGBUILD`, winget) with the
+  version and the checksums of the files in `<dir>`. The webOS `appinfo.json.template` is not a `.in` on purpose.
 - **Flatpak:** the distro tarball on `org.freedesktop.Platform` 26.08: PulseAudio, network (metadata, lyrics, vibes),
   the home folder and removable media, the MPRIS name and the tray. The system's yt-dlp cannot run inside it; the
   Import page says to locate yt-dlp's single-file `yt-dlp_linux` instead.
-- **Size budget:** `tools/check-size.sh <publish-dir> <rid>` against `tools/size-budget.txt` (measured 2026-11-15 with FFmpeg: linux-x64
-  55.6 MB, osx-arm64 54.9 MB, win-x64 ~63 MB once SkiaSharp's 100 MB of native .pdb files were dropped from the
-  publish; budgets 60/60/70 MB). `check-size.sh` lists the largest files, so a jump points at its cause. The AppImage is 29 MB, the tarball 24 MB.
+- **Size budget:** `dotnet cheese publish -r <rid>` checks the publish folder against `cheese.json` → `sizeBudgetMB`
+  (measured 2026-11-15 with FFmpeg: linux-x64 55.6 MB, osx-arm64 54.9 MB, win-x64 ~63 MB once SkiaSharp's 100 MB of
+  native .pdb files were dropped from the publish; budgets 60/60/70 MB) and lists the largest files, so a jump points
+  at its cause. The APK's budget (50 MB) is in `android.yml`. The AppImage is 29 MB, the tarball 24 MB.
 - **Icons:** `src/CheeseFM.UI/Assets/icon.svg` is the master. `icon.png` (512 px; the Linux packages install it as the
   512×512 icon) and the webOS `packaging/webos/*.png` (80 and 130 px) are rendered from it with resvg. The build renders
   `obj/CheeseFM.ico` and `obj/CheeseFM.icns` from the SVG (`CheeseAppIcon` in `CheeseFM.UI.csproj`, CheeseSolutions.Sdk).
@@ -79,10 +91,9 @@ until `build.sh` changes (`.github/workflows/ffmpeg.yml`, `.github/actions/nativ
 - `CHEESEFM_UPDATE_SOURCE=<folder or URL of vpk output>` replaces the GitHub feed, to try an update before publishing:
 
   ```sh
-  OUT=/tmp/u/v1 tools/package.sh 0.1.0                     # the copy to update (AppImage, or install Setup.exe)
-  mkdir /tmp/u/prev && cp /tmp/u/v1/releases/{releases.*.json,RELEASES-*,assets.*.json,*-full.nupkg} /tmp/u/prev/
-  OUT=/tmp/u/v2 PREVIOUS=/tmp/u/prev NOTES=notes.md tools/package.sh 0.1.1
-  CHEESEFM_UPDATE_SOURCE=/tmp/u/v2/releases /tmp/u/v1/releases/LocalFM-linux-x64.AppImage
+  dotnet cheese package -r linux-x64 --version 0.1.0 && mv artifacts/package/linux-x64 /tmp/u-v1   # the copy to update
+  dotnet cheese package -r linux-x64 --version 0.1.1 --notes notes.md --previous /tmp/u-v1/releases
+  CHEESEFM_UPDATE_SOURCE=$PWD/artifacts/package/linux-x64/releases /tmp/u-v1/releases/LocalFM-linux-x64.AppImage
   ```
 
   Verified 2026-11-15 on the Linux AppImage for both buttons, with music playing:
@@ -93,24 +104,27 @@ until `build.sh` changes (`.github/workflows/ffmpeg.yml`, `.github/actions/nativ
 
 ## CI
 
-- `.github/workflows/ci.yml`: on Ubuntu 22.04, Windows and macOS: the bundled FFmpeg (cached) and cheesefm_native, the
-  tests (fixtures made with the ffmpeg CLI), a real AOT publish with the size check, and a screenshot of the published
-  app playing a generated song (artifact `screenshot-<rid>`), the first look at each OS's UI.
-- `.github/workflows/release.yml` (manual): checks the version, builds FFmpeg (cached) and packages the six RIDs on
-  their own runners, fills the manifests (kept as an artifact), and creates the release with every file at once.
-  Optional secrets, listed in its header, enable macOS signing and notarization, Windows signing and winget updates.
-  Without them, packages are unsigned: macOS Gatekeeper and Windows SmartScreen warn on first launch.
-  The Android APK needs `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASS`; **back up the keystore**: phones only
-  update an app signed with the same key (docs/android.md).
-- `ci.yml` also builds the Release APK (trimmed, AOT) with its size check; FFmpeg for `android-arm64`/`android-x64`
-  is built with the NDK pinned in `.github/actions/ndk`.
+- `.github/workflows/ci.yml` calls CheeseHub's reusable `app-ci.yml`: checks (code style, `cheese doctor --strict`,
+  a changelog fragment for changes under `src/`), the tests on Ubuntu 22.04, Windows and macOS (fixtures made with the
+  ffmpeg CLI) and a real AOT publish per RID against its size budget. Each job that builds runs `cheese-native` first.
+- `.github/workflows/extra.yml`: a screenshot of the published app playing a generated song on each OS (artifact
+  `screenshot-<rid>`, the first look at each OS's UI), and the Release APK (trimmed, AOT, debug key) with its size
+  check (`android.yml`; FFmpeg for `android-arm64`/`android-x64` is built with the NDK pinned in `.github/actions/ndk`).
+- `.github/workflows/release.yml` calls CheeseHub's reusable `app-release.yml` (CheeseHub
+  `docs/guides/release-process.md`): every desktop RID on its own runner, the manifests (kept as an artifact), the
+  GitHub release with the notes from `CHANGELOG.md`, winget. Then `android.yml` attaches the signed APK. Optional
+  secrets, listed in its header, enable macOS signing and notarization, Windows signing and winget updates. Without
+  them, packages are unsigned: macOS Gatekeeper and Windows SmartScreen warn on first launch. The Android APK needs
+  `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASS`; **back up the keystore**: phones only update an app signed with
+  the same key (docs/android.md).
 
 ## Making a release
 
-1. `release.yml` must be on GitHub's default branch (`main`) for the Run workflow button to appear.
-2. Actions → release → Run workflow: a version above the last one, the release notes as base64
-   (`base64 -w0 notes.md`), and "pre-release" for a test that installed copies will not pick up.
-3. Updates only show up from the second release on. Install a release from GitHub and update it on each OS before
+1. Every user-visible change adds a fragment to `changes/unreleased/` (`dotnet cheese changes add`).
+2. Actions → release → Run workflow (empty version: computed from the fragments). It opens a "Release vX.Y.Z" PR with
+   `CHANGELOG.md`; edit the notes there if needed. A dry run builds every RID and releases nothing.
+3. Merging that PR tags it, builds and publishes the release.
+4. Updates only show up from the second release on. Install a release from GitHub and update it on each OS before
    relying on it.
-4. winget: submit the first manifest by hand from the release's `manifests` artifact; with `WINGET_TOKEN`, later
+5. winget: submit the first manifest by hand from the release's `manifests` artifact; with `WINGET_TOKEN`, later
    releases update it.

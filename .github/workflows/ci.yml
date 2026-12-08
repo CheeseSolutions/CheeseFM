@@ -1,14 +1,15 @@
-# Tests on all three OSes against the bundled FFmpeg, the AOT publish with its size budget, and a screenshot of
-# the published app on each OS (docs/release.md). The Android head is built as a Release APK (trimmed, AOT) with
-# its size budget (docs/android.md).
+# CI from CheeseHub's reusable workflow (CheeseHub docs/standards/ci.md, ADR 0014): checks (style, doctor --strict,
+# changelog fragment), tests on all three OSes and the AOT publish against cheese.json's size budgets. Every job that
+# builds first runs .github/actions/cheese-native (FFmpeg and cheesefm_native for its RID, ADR 0015). The screenshot
+# smoke test and the Android APK are in extra.yml. The hub tag moves with the SDK and tool pins.
 name: ci
 
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "**.md"]
   # Every PR runs the full CI, docs-only ones too: branch protection requires these checks (CheeseHub D17).
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 concurrency:
@@ -16,162 +17,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ffmpeg:
-    uses: ./.github/workflows/ffmpeg.yml
+  ci:
+    uses: CheeseSolutions/CheeseHub/.github/workflows/app-ci.yml@v0.5.0-preview.2
     with:
-      targets: '[{"os":"ubuntu-22.04","rid":"linux-x64"},{"os":"windows-latest","rid":"win-x64"},{"os":"macos-latest","rid":"osx-arm64"},{"os":"ubuntu-22.04","rid":"android-arm64"},{"os":"ubuntu-22.04","rid":"android-x64"}]'
-
-  test:
-    needs: ffmpeg
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-22.04, rid: linux-x64 }
-          - { os: windows-latest, rid: win-x64 }
-          - { os: macos-latest, rid: osx-arm64 }
-    runs-on: ${{ matrix.os }}
-    # A hung test otherwise holds the runner for the 6-hour default.
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
-    env:
-      RID: ${{ matrix.rid }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - uses: ./.github/actions/native
-        with:
-          rid: ${{ matrix.rid }}
-      # Code style (.editorconfig, managed by CheeseHub). The build enforces it too, but some rules are only checked by
-      # dotnet format. Once, on Linux: the result is the same on every OS. The Android project is checked in its job.
-      - name: Code style
-        if: runner.os == 'Linux'
-        run: dotnet format CheeseFM.slnx --verify-no-changes --severity warn
-      # The CheeseHub standards (CheeseHub docs/guides/cheese-tool.md); exceptions with reasons in cheese.json.
-      # Strict: a new deviation fails the build (fix it, or record an exception in cheese.json).
-      - name: cheese doctor
-        if: runner.os == 'Linux'
-        run: |
-          dotnet tool restore
-          dotnet cheese doctor --strict
-
-      # The ffmpeg command line makes the test fixtures (the app itself uses the bundled libraries).
-      - name: ffmpeg CLI for fixtures
-        run: |
-          case "$RUNNER_OS" in
-            Linux) sudo apt-get install -y ffmpeg xvfb ;;
-            macOS) brew install ffmpeg ;;
-            Windows) choco install ffmpeg -y --no-progress ;;
-          esac
-
-      # xUnit v3 on Microsoft.Testing.Platform (global.json), one suite at a time: dotnet test ignores
-      # --minimum-expected-tests for a whole solution, and a suite whose tests fail to start still exits 0. Each floor is
-      # a little under the suite's count (some tests skip on some OSes); raise them as the suites grow.
-      # --long-running with --xunit-diagnostics names a test still running after 5 minutes; --timeout stops the suite.
-      # A third column adds options: Desktop's only test (MPRIS) skips off Linux, and MTP exits 8 ("zero tests ran")
-      # when every test skipped.
-      - name: Tests
-        run: |
-          run=""
-          [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
-          status=0
-          while read -r suite minimum extra; do
-            echo "::group::$suite"
-            $run dotnet test --project "tests/$suite" --minimum-expected-tests "$minimum" \
-              --long-running 300 --xunit-diagnostics on --timeout 10m $extra || status=1
-            echo "::endgroup::"
-          done <<'SUITES'
-          CheeseFM.App.Tests 24
-          CheeseFM.Desktop.Tests 1 --ignore-exit-code 8
-          CheeseFM.Ingest.Tests 21
-          CheeseFM.Library.Tests 70
-          CheeseFM.Metadata.Tests 23
-          CheeseFM.Playback.Tests 31
-          CheeseFM.UI.Tests 29
-          CheeseFM.Vibe.Tests 55
-          SUITES
-          exit $status
-
-      # A real publish: AOT and trim warnings only show there.
-      - name: AOT publish
-        run: dotnet publish src/CheeseFM.UI -c Release -r "$RID" -o "$RUNNER_TEMP/publish" --nologo
-      - run: tools/check-size.sh "$RUNNER_TEMP/publish" "$RID"
-
-      # The published app on a one-song library, rendered to a PNG by its snapshot mode (no audio device needed).
-      # The first run adds the folder and scans it; the second plays the song and takes the screenshot.
-      - name: Screenshot
-        timeout-minutes: 5
-        env:
-          CHEESEFM_OUTPUT: "null"
-        run: |
-          music="$RUNNER_TEMP/music"
-          mkdir -p "$music"
-          ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=30" -ac 2 -metadata title="Smoke Test" \
-            -metadata artist="CheeseFM CI" -metadata album="Release Check" "$music/smoke.flac"
-          export CHEESEFM_HOME="$RUNNER_TEMP/home"
-          app() { # <snapshot.png> [args]
-            png=$1
-            shift
-            case "$RUNNER_OS" in
-              Linux) CHEESEFM_SNAPSHOT="$png" xvfb-run -a -s "-screen 0 1600x1000x24" "$RUNNER_TEMP/publish/CheeseFM" "$@" ;;
-              macOS) CHEESEFM_SNAPSHOT="$png" "$RUNNER_TEMP/publish/CheeseFM" "$@" ;;
-              # A GUI-subsystem exe: Start-Process waits for it.
-              Windows) CHEESEFM_SNAPSHOT="$(cygpath -w "$png")" pwsh -NoProfile -Command \
-                "Start-Process -Wait -FilePath '$(cygpath -w "$RUNNER_TEMP/publish/CheeseFM.exe")' $([ $# -gt 0 ] && printf -- "-ArgumentList '%s','%s'" "$1" "$(cygpath -w "$2")")" ;;
-            esac
-          }
-          CHEESEFM_SNAPSHOT_WAIT=5000 app "$RUNNER_TEMP/scan.png" --add-folder "$music"
-          CHEESEFM_SNAPSHOT_PLAY=1 CHEESEFM_SNAPSHOT_WAIT=3000 app "$RUNNER_TEMP/screenshot-$RID.png"
-          ls -la "$RUNNER_TEMP/screenshot-$RID.png"
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: screenshot-${{ matrix.rid }}
-          path: ${{ runner.temp }}/screenshot-${{ matrix.rid }}.png
-          if-no-files-found: warn
-
-  # The phone app: a Release APK (both ABIs), signed with the build's debug key since nothing is published.
-  android:
-    needs: ffmpeg
-    runs-on: ubuntu-22.04
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: ./.github/actions/native
-        with:
-          rid: android-arm64
-      - uses: ./.github/actions/native
-        with:
-          rid: android-x64
-      - name: Android workload and SDK packages
-        run: |
-          dotnet workload install android
-          dotnet build src/CheeseFM.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
-      - name: Code style
-        run: dotnet format src/CheeseFM.Android/CheeseFM.Android.csproj --verify-no-changes --severity warn
-      - name: Release APK
-        run: dotnet publish src/CheeseFM.Android -c Release -o "$RUNNER_TEMP/apk" -p:AndroidSdkDirectory="$ANDROID_HOME" --nologo
-      - name: Size budget
-        run: |
-          mkdir -p "$RUNNER_TEMP/apk-size"
-          cp "$RUNNER_TEMP"/apk/*-Signed.apk "$RUNNER_TEMP/apk-size/"
-          tools/check-size.sh "$RUNNER_TEMP/apk-size" android
-      - uses: actions/upload-artifact@v7
-        with:
-          name: apk
-          path: ${{ runner.temp }}/apk-size/
-          if-no-files-found: error
+      timeout-minutes: 60
+      # The ffmpeg command line makes the test fixtures (the app itself uses the bundled libraries); xvfb for the UI
+      # tests on Linux.
+      setup-command: |
+        case "$RUNNER_OS" in
+          Linux) sudo apt-get update && sudo apt-get install -y ffmpeg xvfb ;;
+          macOS) brew install ffmpeg ;;
+          Windows) choco install ffmpeg -y --no-progress ;;
+        esac
+      # xUnit v3 on Microsoft.Testing.Platform, one suite at a time: dotnet test ignores --minimum-expected-tests for
+      # a whole solution, and a suite whose tests fail to start still exits 0. Each floor is a little under the
+      # suite's count (some tests skip on some OSes); raise them as the suites grow. --long-running with
+      # --xunit-diagnostics names a test still running after 5 minutes; --timeout stops the suite. A third column adds
+      # options: Desktop's only test (MPRIS) skips off Linux, and MTP exits 8 ("zero tests ran") when every test
+      # skipped.
+      test-command: |
+        run=""
+        [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
+        status=0
+        while read -r suite minimum extra; do
+          echo "::group::$suite"
+          $run dotnet test --project "tests/$suite" --minimum-expected-tests "$minimum" \
+            --long-running 300 --xunit-diagnostics on --timeout 10m $extra || status=1
+          echo "::endgroup::"
+        done <<'SUITES'
+        CheeseFM.App.Tests 24
+        CheeseFM.Desktop.Tests 1 --ignore-exit-code 8
+        CheeseFM.Ingest.Tests 21
+        CheeseFM.Library.Tests 70
+        CheeseFM.Metadata.Tests 23
+        CheeseFM.Playback.Tests 31
+        CheeseFM.UI.Tests 29
+        CheeseFM.Vibe.Tests 55
+        SUITES
+        exit $status

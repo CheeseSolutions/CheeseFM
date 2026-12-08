@@ -1,8 +1,0 @@
-# Size budgets for the Native AOT publish folder, in MB (CI: tools/check-size.sh), bundled FFmpeg included.
-# Budgets leave ~10% headroom over the measured size. A RID without a line is measured and reported, not
-# checked: add its line once it has been measured.
-# rid          publish-folder-MB
-linux-x64      60
-win-x64        70
-osx-arm64      60
-android        50   # the APK (both ABIs), measured 39.9 MB (CoreCLR, .NET 11; 42.5 MB on Mono, .NET 10)

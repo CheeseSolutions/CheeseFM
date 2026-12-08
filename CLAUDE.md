@@ -14,7 +14,7 @@ dotnet build                                  # Linux: also builds the native li
 dotnet test                                   # needs the ffmpeg CLI (fixture tests skip without it)
 dotnet run --project src/CheeseFM.UI          # the desktop app
 dotnet publish src/CheeseFM.UI -r linux-x64 -c Release    # Native AOT
-tools/package.sh <version>                    # every package for this OS (tools/package.ps1 on Windows)
+dotnet cheese package -r linux-x64 --version <v>   # every package for this OS (needs native/out/<rid>/, docs/release.md)
 CHEESEFM_HOME=/tmp/cfm CHEESEFM_OUTPUT=null CHEESEFM_SNAPSHOT=out.png dotnet run --project src/CheeseFM.UI   # screenshot and exit
 ```
 For UI changes, use the `ui-review` skill: a synthetic test library plus headless snapshots of every screen.
