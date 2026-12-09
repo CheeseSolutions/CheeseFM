@@ -53,7 +53,7 @@ public interface IAppPlatform
     /// <summary>Builds the services and the UI for this lifetime.</summary>
     void Launch(App app, IApplicationLifetime? lifetime);
 
-    IUpdateService CreateUpdateService();
+    IUpdateService CreateUpdateService(bool? nightlyBuilds);
 
     /// <summary>A path the app can read for a picked file or folder (null when there is none). The desktop's
     /// pickers return local files; Android's return content URIs, which the head turns into paths or copies.</summary>

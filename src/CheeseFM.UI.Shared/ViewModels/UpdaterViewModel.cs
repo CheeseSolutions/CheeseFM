@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using CheeseFM.UI.Updates;
+using CheeseSolutions.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -28,10 +29,14 @@ public interface IUpdaterHost
 /// </summary>
 public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService service, string currentVersion) : ObservableObject
 {
-    public const string CheckKey = "update.check";
-    public const string SkippedKey = "update.skipped";
-    public const string NotesKey = "update.notes";
-    public const string NotesVersionKey = "update.notesVersion";
+    public const string CheckKey = HostUpdateState.CheckKey;
+    public const string SkippedKey = HostUpdateState.SkippedKey;
+    public const string NotesKey = HostUpdateState.NotesKey;
+    public const string NotesVersionKey = HostUpdateState.NotesVersionKey;
+    public const string NightlyKey = HostUpdateState.NightlyKey;
+
+    /// <summary>The banner's logic, shared by the suite (CheeseSolutions.Updater).</summary>
+    private readonly UpdateFlow _flow = new(service, new HostUpdateState(host), currentVersion);
     /// <summary>Set by "Restart now": the next start resumes playback (AppHost.Start).</summary>
     public const string ResumeKey = "update.resume";
 
@@ -85,15 +90,7 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     /// <summary>On start: silent when offline, and a skipped version stays skipped.</summary>
     public async Task CheckOnStartAsync()
     {
-        if (service.Mode == UpdateMode.None || !CheckOnStart) return;
-        try
-        {
-            if (await service.CheckAsync() is { } update && update.Version != host.GetSetting(SkippedKey)) Offer(update);
-        }
-        catch (Exception)
-        {
-            // No network, a proxy or GitHub's rate limit: not worth a message on every start.
-        }
+        if (await _flow.CheckOnStartAsync() is { } update) Offer(update);
     }
 
     [RelayCommand(CanExecute = nameof(CanCheckNow))]
@@ -102,7 +99,7 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
         IsChecking = true;
         try
         {
-            if (await service.CheckAsync() is { } update)
+            if (await _flow.CheckNowAsync() is { } update)
             {
                 Offer(update);
                 LastCheck = $"CheeseFM {update.Version} is available.";
@@ -179,11 +176,9 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
         try
         {
             // Velopack reports progress from its own threads.
-            await service.DownloadAsync(update, p => Dispatcher.UIThread.Post(() => Progress = Math.Clamp(p, 0, 100)));
+            // The flow keeps the notes, which the new version shows once (What's new).
+            await _flow.DownloadAsync(update, p => Dispatcher.UIThread.Post(() => Progress = p));
             Progress = 100;
-            // The new version shows these once it runs (What's new).
-            host.SetSetting(NotesKey, update.NotesMarkdown ?? "");
-            host.SetSetting(NotesVersionKey, update.Version);
             return true;
         }
         catch (Exception e)
@@ -201,7 +196,7 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     private void Skip()
     {
         if (Available is not { } update) return;
-        host.SetSetting(SkippedKey, update.Version);
+        _flow.Skip(update);
         Available = null;
     }
 
@@ -211,7 +206,7 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
 
     [RelayCommand]
     private Task OpenReleasePage() =>
-        host.OpenUrlAsync(Available?.ReleaseUrl ?? ReleaseSource.RepositoryUrl + "/releases/latest");
+        host.OpenUrlAsync(Available?.ReleaseUrl ?? AppUpdates.Options.RepositoryUrl + "/releases/latest");
 
     // ------------------------------------------------------------------ What's new
 
@@ -223,25 +218,17 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     /// <summary>The first start of a new version shows its notes once; notes of an update that never got installed are dropped.</summary>
     public void ShowWhatsNewIfUpdated()
     {
-        if (host.GetSetting(NotesVersionKey) is not { Length: > 0 } version) return;
-        var order = ReleaseSource.CompareVersions(version, currentVersion);
-        if (order > 0) return; // still waiting to be installed when CheeseFM quits
-        var notes = host.GetSetting(NotesKey);
-        host.SetSetting(NotesKey, "");
-        host.SetSetting(NotesVersionKey, "");
-        if (order == 0 && !string.IsNullOrWhiteSpace(notes))
-        {
-            WhatsNew = notes;
-            WhatsNewOpen = true;
-        }
+        if (_flow.TakeWhatsNew() is not var (_, notes)) return;
+        WhatsNew = notes;
+        WhatsNewOpen = true;
     }
 
     [RelayCommand] private void CloseWhatsNew() => WhatsNewOpen = false;
 
     // ------------------------------------------------------------------ AppImage menu entry
 
-    internal string? AppImagePath { get; set; } = DesktopEntry.AppImagePath;
-    internal string DataHome { get; set; } = DesktopEntry.DataHome;
+    internal string? AppImagePath { get; set; } = CheeseSolutions.Platform.DesktopEntry.AppImagePath;
+    internal string DataHome { get; set; } = CheeseSolutions.Platform.DesktopEntry.DataHome;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAddToMenu), nameof(MenuText))]
@@ -255,7 +242,20 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
     /// <summary>An AppImage without a menu entry says so once; the Updates section keeps the button.</summary>
     public void CheckMenuEntry()
     {
-        MenuStatus = DesktopEntry.Check(AppImagePath, DataHome);
+        MenuStatus = CheeseSolutions.Platform.DesktopEntry.Check(AppUpdates.DesktopEntry, AppImagePath, DataHome);
+        // An entry an older CheeseFM wrote for this same file is brought up to date without asking.
+        if (MenuStatus == DesktopEntryStatus.Outdated && AppImagePath is { } appImage)
+        {
+            try
+            {
+                CheeseSolutions.Platform.DesktopEntry.Register(AppUpdates.DesktopEntry, appImage, DataHome, IconPng());
+                MenuStatus = CheeseSolutions.Platform.DesktopEntry.Check(AppUpdates.DesktopEntry, appImage, DataHome);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // It still starts this file; the next start tries again.
+            }
+        }
         if (CanAddToMenu && host.GetSetting("appimage.menuHint") != "1")
         {
             host.SetSetting("appimage.menuHint", "1");
@@ -269,16 +269,37 @@ public sealed partial class UpdaterViewModel(IUpdaterHost host, IUpdateService s
         if (AppImagePath is not { } appImage) return;
         try
         {
-            using var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://CheeseFM/Assets/icon.png"));
-            using var bytes = new MemoryStream();
-            icon.CopyTo(bytes);
-            DesktopEntry.Register(appImage, DataHome, bytes.ToArray());
-            MenuStatus = DesktopEntry.Check(appImage, DataHome);
+            CheeseSolutions.Platform.DesktopEntry.Register(AppUpdates.DesktopEntry, appImage, DataHome, IconPng());
+            MenuStatus = CheeseSolutions.Platform.DesktopEntry.Check(AppUpdates.DesktopEntry, appImage, DataHome);
             host.Notify("CheeseFM is in your applications menu.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             host.Notify($"Could not add CheeseFM to the menu: {e.Message}");
+        }
+    }
+
+    private static byte[] IconPng()
+    {
+        using var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://CheeseFM/Assets/icon.png"));
+        using var bytes = new MemoryStream();
+        icon.CopyTo(bytes);
+        return bytes.ToArray();
+    }
+
+    // ------------------------------------------------------------------ Nightly builds
+
+    /// <summary>Installed copies (Velopack) can follow the nightly builds; the setting takes effect at the next start.</summary>
+    public bool CanChooseNightlies => IsInApp;
+
+    /// <summary>The "Nightly builds" setting; untouched, it follows the install (a nightly stays on nightlies).</summary>
+    public bool NightlyBuilds
+    {
+        get => HostUpdateState.ParseNightly(host.GetSetting(NightlyKey)) ?? Versions.IsNightlyVersion(currentVersion);
+        set
+        {
+            host.SetSetting(NightlyKey, value ? "1" : "0");
+            OnPropertyChanged();
         }
     }
 }

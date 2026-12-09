@@ -1,2 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- The suite's folders and log (CheeseHub ADR 0016). -->
+    <PackageReference Include="CheeseSolutions.Platform" />
+  </ItemGroup>
 </Project>

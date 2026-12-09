@@ -53,7 +53,7 @@ public sealed partial class MainViewModel : ObservableObject
         Lyrics = new LyricsViewModel(host);
         Vibe = new VibeViewModel(this);
         Share = new ShareViewModel(this);
-        Updater = new UpdaterViewModel(new UpdaterHost(this), CreateUpdateService(), AppInfo.Version);
+        Updater = new UpdaterViewModel(new UpdaterHost(this), CreateUpdateService(HostUpdateState.ParseNightly(host.History.Get(HostUpdateState.NightlyKey))), AppInfo.Version);
         // One side panel at a time: lyrics, the vibe, or What's new.
         Lyrics.PropertyChanged += (_, e) =>
         {
@@ -412,11 +412,11 @@ public sealed partial class MainViewModel : ObservableObject
         Application.Current!.TryGetResource(key, null, out var g) ? g as Geometry : null;
 
     /// <summary>The platform's updater (Velopack or a release notice); snapshot runs get a canned update and no network.</summary>
-    private static IUpdateService CreateUpdateService() =>
+    private static IUpdateService CreateUpdateService(bool? nightlyBuilds) =>
         // quit/restart press the real buttons (against CHEESEFM_UPDATE_SOURCE): the local update round trip.
         Environment.GetEnvironmentVariable("CHEESEFM_SNAPSHOT_UPDATE") is { Length: > 0 } shot and not ("quit" or "restart")
             ? new SnapshotUpdateService(shot == "notice" ? UpdateMode.NoticeOnly : UpdateMode.InApp)
-            : App.Platform?.CreateUpdateService() ?? new NoUpdateService();
+            : App.Platform?.CreateUpdateService(nightlyBuilds) ?? new NoUpdateService();
 
     /// <summary>The app as the updater sees it.</summary>
     private sealed class UpdaterHost(MainViewModel main) : IUpdaterHost

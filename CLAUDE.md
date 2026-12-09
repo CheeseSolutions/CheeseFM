@@ -46,7 +46,7 @@ For UI changes, use the `ui-review` skill: a synthetic test library plus headles
 - **Database migrations are append-only.** They are numbered `Migrations/NNNN_*.sql` and tracked by
   `PRAGMA user_version`; never edit one that has shipped.
 - **Data lives under `AppPaths`** (`CheeseHub/CheeseFM`); never build user paths by hand. `CHEESEFM_HOME` overrides
-  it for tests and reviews; never point tests or reviews at the real library.
+  it for tests and reviews (data then lives in `$CHEESEFM_HOME/data`); never point tests or reviews at the real library.
 - **Names from before the LocalFM → CheeseFM rename are kept on purpose**: the Velopack `packId` (`LocalFM`, the
   update identity of released builds), `AppInfo.Legacy`, `KnowledgeBundle.LegacyFormat`, and the packages'
   `replaces`. Don't rename them.

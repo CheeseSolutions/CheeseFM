@@ -145,6 +145,8 @@
     <StackPanel Spacing="10" DataContext="{Binding Updater}" x:DataType="vm:UpdaterViewModel">
       <TextBlock Classes="muted" TextWrapping="Wrap"><Run Text="{Binding CurrentVersion, StringFormat='CheeseFM {0}. '}" /><Run Text="{Binding ModeText}" /></TextBlock>
       <CheckBox IsChecked="{Binding CheckOnStart}" IsVisible="{Binding CanCheck}">Check for updates when CheeseFM starts</CheckBox>
+      <CheckBox IsChecked="{Binding NightlyBuilds}" IsVisible="{Binding CanChooseNightlies}"
+                ToolTip.Tip="Daily builds of what is new, before it is released. Takes effect the next time CheeseFM starts.">Nightly builds</CheckBox>
       <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding CanCheck}">
         <Button Classes="ghost" Command="{Binding CheckNowCommand}">Check now</Button>
         <TextBlock Text="{Binding StatusText}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />

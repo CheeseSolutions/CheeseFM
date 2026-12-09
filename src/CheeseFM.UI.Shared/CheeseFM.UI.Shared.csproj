@@ -11,6 +11,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- The suite updater's core: no Velopack here, the Android head uses it too (ADR 0016). -->
+    <PackageReference Include="CheeseSolutions.Updater" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CheeseFM" />
@@ -20,5 +22,8 @@
     <ProjectReference Include="..\CheeseFM.App\CheeseFM.App.csproj" />
     <ProjectReference Include="..\CheeseFM.Ingest\CheeseFM.Ingest.csproj" />
     <ProjectReference Include="..\CheeseFM.Vibe\CheeseFM.Vibe.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="CheeseSolutions.Updater" />
   </ItemGroup>
 </Project>

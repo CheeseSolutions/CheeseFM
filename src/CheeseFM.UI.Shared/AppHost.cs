@@ -21,7 +21,7 @@ public sealed class AppHost : IDisposable
     {
         Capabilities = capabilities ?? PlatformCapabilities.Desktop;
         Paths = paths ?? AppPaths.Default();
-        LogFile = StartLog(Paths);
+        Logs = StartLog(Paths);
         Db = new Database(Paths.Database);
         Images = new ImageStore(Paths.ImagesDir);
         Queries = new LibraryQueries(Db, Images);
@@ -64,34 +64,40 @@ public sealed class AppHost : IDisposable
     /// <summary>The library share for TVs and browsers (desktop only).</summary>
     public LibraryShareService Share { get; }
 
-    /// <summary>This run's log file, or null when it could not be created (then logs go to stderr only).</summary>
-    public LogFile? LogFile { get; }
+    /// <summary>
+    /// This run's log (CheeseSolutions.Platform <c>AppLog</c>: rolling files in <see cref="AppPaths.LogsDir"/>), or null
+    /// when it could not be started (then logs go to stderr only). <see cref="Log"/> writes into it.
+    /// </summary>
+    public Microsoft.Extensions.Logging.ILoggerFactory? Logs { get; }
 
-    private static LogFile? StartLog(AppPaths paths)
+    /// <summary>The <see cref="Log.Sink"/> that writes into <see cref="Logs"/>; platforms add their own output to it (logcat).</summary>
+    public Action<LogLevel, string, string, Exception?>? FileSink { get; private set; }
+
+    private Microsoft.Extensions.Logging.ILoggerFactory? StartLog(AppPaths paths)
     {
-        if (Environment.GetEnvironmentVariable("CHEESEFM_LOG") is { } level && Enum.TryParse<LogLevel>(level, ignoreCase: true, out var min))
-            Log.MinimumLevel = min;
-        LogFile? file = null;
+        var level = Environment.GetEnvironmentVariable("CHEESEFM_LOG") is { } name && Enum.TryParse<LogLevel>(name, ignoreCase: true, out var min)
+            ? min : LogLevel.Info;
+        Log.MinimumLevel = level;
+        Microsoft.Extensions.Logging.ILoggerFactory? factory = null;
         try
         {
-            file = LogFile.Open(paths.LogsDir);
-            Log.Sink = file.Write;
+            factory = CheeseSolutions.Platform.AppLog.Create("CheeseFM", paths.LogsDir,
+                new CheeseSolutions.Platform.AppLogOptions { MinimumLevel = LogSink.ToExtensions(level) });
+            var sink = new LogSink(factory);
+            FileSink = sink.Write;
+            // Terminal runs keep seeing the log as before.
+            Log.Sink = (lvl, area, msg, ex) => { sink.Write(lvl, area, msg, ex); LogSink.Echo(lvl, area, msg, ex); };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Warn("Session", $"No log file in {paths.LogsDir}", ex);
         }
-        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-        {
-            Log.Error("Session", "Crashed", e.ExceptionObject as Exception);
-            file?.Flush(TimeSpan.FromSeconds(2)); // the process is going down: get the reason on disk
-        };
-        TaskScheduler.UnobservedTaskException += (_, e) => Log.Warn("Session", "Unobserved task error", e.Exception);
+        // AppLog records crashes and unobserved task errors (and flushes on a crash).
         Log.Info("Session", $"CheeseFM {AppInfo.Version} started (pid {Environment.ProcessId}), " +
                             $"{System.Runtime.InteropServices.RuntimeInformation.OSDescription} " +
                             $"{System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}, .NET {Environment.Version}, data {paths.Root}");
         if (paths.MigrationNote is { } note) Log.Info("Session", note);
-        return file;
+        return factory;
     }
 
     public PlatformCapabilities Capabilities { get; }
@@ -192,10 +198,11 @@ public sealed class AppHost : IDisposable
         Engine.Dispose();
         Db.Dispose();
         Log.Info("Session", "Closed");
-        if (LogFile is { } log)
+        if (Logs is { } logs)
         {
-            Log.Sink = (level, area, msg, ex) => Console.Error.WriteLine(LogFile.Format(DateTime.Now, level, area, msg, ex));
-            log.Dispose();
+            Log.Sink = LogSink.Echo;
+            FileSink = null;
+            logs.Dispose();
         }
     }
 }

@@ -36,7 +36,7 @@ changes.
 ## Packages
 
 Packages come from CheeseHub's `cheese` tool (CheeseHub `docs/guides/cheese-tool.md`), configured in `cheese.json`
-(app project, app id, Velopack packId `LocalFM`, categories, size budgets, the distro build's `CheeseFMUpdater=false`).
+(app project, app id, Velopack packId `LocalFM`, categories, size budgets, the distro build's `CheeseUpdater=false`).
 Build `native/out/<rid>/` first (above), then:
 
 ```sh
@@ -54,7 +54,7 @@ dotnet cheese package -r <rid> --version x.y.z [--notes notes.md] [--previous <d
 - Native AOT does not cross-compile between operating systems; Windows needs the MSVC linker ("Desktop development
   with C++") and CMake.
 - `--previous <dir>` (the channel's last release, from `vpk download github`) makes vpk build a delta.
-- The distro tarball, `.deb`, `.rpm`, AUR and Flatpak are built with `-p:CheeseFMUpdater=false`, which compiles the
+- The distro tarball, `.deb`, `.rpm`, AUR and Flatpak are built with `-p:CheeseUpdater=false`, which compiles the
   updater out (`NO_UPDATER`). They install to `/usr/lib/cheesefm` with `/usr/bin/cheesefm` as a symlink.
   `desktop-file-validate` and `appstreamcli validate --pedantic` pass (one pedantic note: the app id has capitals).
 - `dotnet cheese manifests --version x.y.z <dir>` fills `packaging/**/*.in` (Flatpak, AUR `PKGBUILD`, winget) with the
@@ -88,6 +88,9 @@ dotnet cheese package -r <rid> --version x.y.z [--notes notes.md] [--previous <d
 - Release notes travel with the update (`vpk pack --releaseNotes`; the GitHub release body for the notice), and the
   new version shows them once as **What's new**. Notes for a version that never got installed are dropped.
 - The AppImage asks once to add itself to the applications menu (Sources → Updates keeps the button).
+- The updater is CheeseHub's (`CheeseSolutions.Updater`, `.Updater.Velopack`; ADR 0016): `Updates/AppUpdates.cs` holds
+  CheeseFM's names, `UpdaterViewModel` keeps the banner and the vibe and resume rules, and the state stays in the kv
+  store (`update.check`, `update.skipped`, `update.notes`, `update.notesVersion`, `update.nightly`).
 - `CHEESEFM_UPDATE_SOURCE=<folder or URL of vpk output>` replaces the GitHub feed, to try an update before publishing:
 
   ```sh
@@ -99,7 +102,7 @@ dotnet cheese package -r <rid> --version x.y.z [--notes notes.md] [--previous <d
   Verified 2026-11-15 on the Linux AppImage for both buttons, with music playing:
   `CHEESEFM_SNAPSHOT_UPDATE=quit|restart` (with a test `CHEESEFM_HOME`) presses them without a click. Velopack keeps
   downloads in `/var/tmp/velopack/LocalFM/packages`, shared by every copy; clear that folder between runs. CheeseFM
-  turns off Velopack's apply-on-startup (`Program.cs`), so a pending package is only installed by the copy that
+  turns off Velopack's apply-on-startup (`CheeseUpdates.RunStartupHooks` in `Program.cs`), so a pending package is only installed by the copy that
   downloaded it, never by another copy (a stable one picking up a nightly's download, or the reverse).
 - Snapshots of the banner states: `CHEESEFM_SNAPSHOT_UPDATE=available|downloading|notice|whatsnew` (no network).
 
@@ -109,9 +112,10 @@ dotnet cheese package -r <rid> --version x.y.z [--notes notes.md] [--previous <d
   when `main` changed since the last nightly, every desktop RID is built and published as the prerelease
   `vX.Y.Z-nightly.YYYYMMDD`, where X.Y.Z is the next stable version from `changes/unreleased/`. The newest 14 are kept.
   There is no nightly APK.
-- Nightlies are packed on the Velopack channel `<rid>-nightly`. An installed nightly checks GitHub prereleases too
-  (`ReleaseSource.IsNightlyChannel`), so it updates to newer nightlies; a stable install stays on `<rid>` and never
-  sees them. Users opt in by installing a nightly from the releases page.
+- Nightlies are packed on the Velopack channel `<rid>-nightly`. An installed nightly checks GitHub prereleases too, so it
+  updates to newer nightlies; a stable install stays on `<rid>` and never sees them. **Nightly builds** on Sources →
+  Updates switches an installed copy either way from the next start (`update.nightly`; untouched, it follows the
+  install). A switch back to stable waits for a stable release newer than the nightly: no downgrades.
 
 ## CI
 
