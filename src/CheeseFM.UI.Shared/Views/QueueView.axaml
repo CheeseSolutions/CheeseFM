@@ -29,15 +29,15 @@
         <DataTemplate x:DataType="vm:QueueRow">
           <Grid ColumnDefinitions="44,2*,1.4*,64,Auto" Opacity="{Binding Opacity}">
             <Panel>
-              <Border Width="36" Height="36" CornerRadius="4" ClipToBounds="True" Background="{StaticResource Surface3}" HorizontalAlignment="Left">
+              <Border Width="36" Height="36" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource Hover}" HorizontalAlignment="Left">
                 <Panel>
                   <!-- No cover: the same faint note as the player bar -->
-                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{StaticResource Faint}" StrokeThickness="1.4" />
+                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.4" />
                   <c:CoverImage Path="{Binding Track.CoverPath}" DecodeWidth="72" />
                 </Panel>
               </Border>
-              <Border Width="36" Height="36" CornerRadius="4" Background="#A0000000" HorizontalAlignment="Left" IsVisible="{Binding IsCurrent}">
-                <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="14" Height="14" Fill="{StaticResource Accent}" />
+              <Border Width="36" Height="36" CornerRadius="4" Background="{DynamicResource Scrim}" HorizontalAlignment="Left" IsVisible="{Binding IsCurrent}">
+                <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="14" Height="14" Fill="{DynamicResource Accent}" />
               </Border>
             </Panel>
             <StackPanel Grid.Column="1" Classes="titlecol" VerticalAlignment="Center" Margin="4,0,12,0">
@@ -92,12 +92,12 @@
     <Style Selector="ListBox.dragging ListBoxItem"><Setter Property="Cursor" Value="SizeNorthSouth" /></Style>
     <!-- The row being dragged sits a step above the others -->
     <Style Selector="ListBoxItem.lifted /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource Surface3}" />
+      <Setter Property="Background" Value="{DynamicResource Hover}" />
       <Setter Property="BoxShadow" Value="0 6 18 0 #60000000" />
     </Style>
     <Style Selector="ListBox.dragging ListBoxItem:pointerover StackPanel.actions"><Setter Property="Opacity" Value="0" /></Style>
     <!-- Touch has no hover: the row buttons are always there -->
     <Style Selector="v|MainView.touch ListBoxItem StackPanel.actions"><Setter Property="Opacity" Value="1" /></Style>
-    <Style Selector="TextBlock.current"><Setter Property="Foreground" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="TextBlock.current"><Setter Property="Foreground" Value="{DynamicResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
   </UserControl.Styles>
 </UserControl>

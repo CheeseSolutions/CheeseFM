@@ -11,9 +11,9 @@
   <DockPanel>
     <!-- Cover beside the title; on a phone above it -->
     <Grid x:Name="Header" DockPanel.Dock="Top" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-      <Border x:Name="HeaderCover" Width="200" Height="200" CornerRadius="10" ClipToBounds="True" Background="{StaticResource Surface3}" BoxShadow="0 8 30 0 #60000000">
+      <Border x:Name="HeaderCover" Width="200" Height="200" CornerRadius="10" ClipToBounds="True" Background="{DynamicResource Hover}" BoxShadow="0 8 30 0 #60000000">
         <Panel>
-          <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="64" Height="64" Stroke="{StaticResource Faint}" StrokeThickness="1.2" />
+          <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="64" Height="64" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
           <c:CoverImage Path="{Binding Album.CoverPath}" DecodeWidth="400" />
           <Button Classes="ghost" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12" FontSize="12"
                   Command="{Binding FetchCoverCommand}" IsVisible="{Binding Album.CoverPath, Converter={x:Static ObjectConverters.IsNull}}">Fetch cover</Button>
@@ -24,7 +24,7 @@
         <TextBlock x:Name="HeaderTitle" FontWeight="Bold" Text="{Binding Album.Title}" TextWrapping="Wrap" />
         <TextBlock>
           <!-- One line: a line break between runs would add a space before the dot -->
-          <Run Text="{Binding Album.Artist}" FontWeight="SemiBold" /><Run Text="  ·  " Foreground="{StaticResource Faint}" /><Run Text="{Binding Summary}" Foreground="{StaticResource Muted}" />
+          <Run Text="{Binding Album.Artist}" FontWeight="SemiBold" /><Run Text="  ·  " Foreground="{DynamicResource TextFaint}" /><Run Text="{Binding Summary}" Foreground="{DynamicResource TextMuted}" />
         </TextBlock>
         <WrapPanel Margin="0,10,0,0" ItemSpacing="8" LineSpacing="8">
           <Button Classes="primary" Command="{Binding PlayAllCommand}">Play</Button>
@@ -47,7 +47,7 @@
         <TextBlock Text="{Binding CoverStatus}" Classes="muted small" IsVisible="{Binding CoverStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
     </Grid>
-    <Border DockPanel.Dock="Top" Margin="24,0,24,12" Padding="14,10" CornerRadius="10" Background="{StaticResource Surface}">
+    <Border DockPanel.Dock="Top" Margin="24,0,24,12" Padding="14,10" CornerRadius="10" Background="{DynamicResource Surface}">
       <Border.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding Path="CanEdit" />
@@ -62,7 +62,7 @@
               <Grid ColumnDefinitions="*,Auto" Margin="0,2">
                 <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                   <Run Text="{Binding Title}" FontWeight="Medium" /><Run Text="    " />
-                  <Run Text="{Binding Converter={x:Static ui:Converters.AlbumFacts}, Mode=OneWay}" Foreground="{StaticResource Muted}" />
+                  <Run Text="{Binding Converter={x:Static ui:Converters.AlbumFacts}, Mode=OneWay}" Foreground="{DynamicResource TextMuted}" />
                 </TextBlock>
                 <Button Grid.Column="1" Classes="ghost" FontSize="12" Margin="12,0,0,0"
                         Command="{Binding $parent[ItemsControl].((vm:AlbumDetailViewModel)DataContext).MergeCopyCommand}" CommandParameter="{Binding}">Merge into this album</Button>
@@ -72,7 +72,7 @@
         </ItemsControl>
       </StackPanel>
     </Border>
-    <Border DockPanel.Dock="Top" Margin="24,0,24,12" Padding="14" CornerRadius="10" Background="{StaticResource Surface}"
+    <Border DockPanel.Dock="Top" Margin="24,0,24,12" Padding="14" CornerRadius="10" Background="{DynamicResource Surface}"
             IsVisible="{Binding Move, Converter={x:Static ObjectConverters.IsNotNull}}">
       <StackPanel DataContext="{Binding Move}" x:DataType="vm:MoveViewModel" Spacing="10">
         <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -89,7 +89,7 @@
                   <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                   <TextBlock Classes="muted small" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-                <TextBlock Grid.Column="1" Classes="small" Text="in your library" Foreground="{StaticResource Accent}" Margin="10,0"
+                <TextBlock Grid.Column="1" Classes="small" Text="in your library" Foreground="{DynamicResource Accent}" Margin="10,0"
                            VerticalAlignment="Center" IsVisible="{Binding InLibrary}" />
                 <TextBlock Grid.Column="2" Classes="muted small" VerticalAlignment="Center" Text="{Binding Facts}" />
                 <TextBlock Grid.Column="3" Classes="small" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Coverage}" Margin="10,0,0,0" />
@@ -107,9 +107,9 @@
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="lib:AlbumSummary">
               <Grid ColumnDefinitions="36,*,Auto">
-                <Border Width="32" Height="32" CornerRadius="4" ClipToBounds="True" Background="{StaticResource Surface3}" VerticalAlignment="Center">
+                <Border Width="32" Height="32" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource Hover}" VerticalAlignment="Center">
                   <Panel>
-                    <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="16" Height="16" Stroke="{StaticResource Faint}" />
+                    <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" />
                     <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="64" />
                   </Panel>
                 </Border>
@@ -133,7 +133,7 @@
         </Grid>
       </StackPanel>
     </Border>
-    <Border DockPanel.Dock="Top" Margin="24,0,24,12" Padding="14" CornerRadius="10" Background="{StaticResource Surface}"
+    <Border DockPanel.Dock="Top" Margin="24,0,24,12" Padding="14" CornerRadius="10" Background="{DynamicResource Surface}"
             IsVisible="{Binding MatchOpen}">
       <StackPanel DataContext="{Binding Match}" x:DataType="vm:MatchViewModel" Spacing="10">
         <Grid ColumnDefinitions="Auto,*,Auto">
@@ -171,7 +171,7 @@
               </TextBox>
             </UniformGrid>
           </DockPanel>
-          <Border CornerRadius="8" Background="{StaticResource Surface2}" Padding="12,8" IsVisible="{Binding CanSort}">
+          <Border CornerRadius="8" Background="{DynamicResource Fill}" Padding="12,8" IsVisible="{Binding CanSort}">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="{Binding SortSummary}" TextWrapping="Wrap" VerticalAlignment="Center" />
               <Button Grid.Column="1" Classes="primary" Margin="12,0,0,0" Command="{Binding SortAllCommand}" IsEnabled="{Binding !Busy}">Sort them</Button>
@@ -186,7 +186,7 @@
                     <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="muted small" Text="{Binding Artist}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
-                  <TextBlock Grid.Column="1" Classes="small" Text="in your library" Foreground="{StaticResource Accent}" Margin="10,0"
+                  <TextBlock Grid.Column="1" Classes="small" Text="in your library" Foreground="{DynamicResource Accent}" Margin="10,0"
                              VerticalAlignment="Center" IsVisible="{Binding InLibrary}" />
                   <TextBlock Grid.Column="2" Classes="muted small" VerticalAlignment="Center" Text="{Binding Facts}" Margin="10,0" />
                   <TextBlock Grid.Column="3" Classes="small" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Coverage}" />
@@ -207,9 +207,9 @@
                 <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                   <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                   <TextBlock Classes="muted small" TextTrimming="CharacterEllipsis">
-                    <Run Text="{Binding Artist}" /><Run Text="  " /><Run Text="{Binding Disambiguation}" Foreground="{StaticResource Faint}" />
+                    <Run Text="{Binding Artist}" /><Run Text="  " /><Run Text="{Binding Disambiguation}" Foreground="{DynamicResource TextFaint}" />
                   </TextBlock>
-                  <TextBlock Classes="small" Text="in your library" Foreground="{StaticResource Accent}" IsVisible="{Binding InLibrary}"
+                  <TextBlock Classes="small" Text="in your library" Foreground="{DynamicResource Accent}" IsVisible="{Binding InLibrary}"
                              ToolTip.Tip="Another album in your library is this release; applying it moves these songs there" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="muted small" VerticalAlignment="Center">
@@ -221,7 +221,7 @@
                 <TextBlock Grid.Column="3" Classes="faint small" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                   <Run Text="{Binding Label}" /><Run Text="  " /><Run Text="{Binding CatalogNumber}" />
                 </TextBlock>
-                <Border Grid.Column="4" CornerRadius="6" Background="{StaticResource Surface3}" Padding="4,2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border Grid.Column="4" CornerRadius="6" Background="{DynamicResource Hover}" Padding="4,2" HorizontalAlignment="Right" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Score}" Classes="small" FontWeight="SemiBold" />
                 </Border>
               </Grid>

@@ -120,10 +120,10 @@ public sealed partial class ImportViewModel : PageViewModel
     [SuppressMessage("Performance", "CA1822", Justification = "Bound from XAML, which binds instance members.")]
     public string ImportHint => "Import only music you have the rights to keep.";
 
-    /// <summary>Failed jobs say why in the accent colour; others stay muted.</summary>
+    /// <summary>Failed jobs say why in the danger colour; others stay muted.</summary>
     public static readonly Avalonia.Data.Converters.IValueConverter FailedBrush =
         new Avalonia.Data.Converters.FuncValueConverter<bool, Avalonia.Media.IBrush?>(failed =>
-            Avalonia.Application.Current!.TryGetResource(failed ? "Accent" : "Muted", null, out var b) ? b as Avalonia.Media.IBrush : null);
+            AppTheme.Brush(failed ? CheeseSolutions.Avalonia.ThemeKeys.Danger : CheeseSolutions.Avalonia.ThemeKeys.TextMuted));
 
     /// <summary>The page refreshes on every library commit; detection runs a process, so only the first time (or on request).</summary>
     public override async Task RefreshAsync()

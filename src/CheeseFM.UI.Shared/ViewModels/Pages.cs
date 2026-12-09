@@ -396,6 +396,9 @@ public sealed partial class SourcesViewModel(MainViewModel main) : PageViewModel
     public UpdaterViewModel Updater => Main.Updater;
     public ShareViewModel Share => Main.Share;
 
+    /// <summary>The Appearance section: the theme and the album tint live on the main view model.</summary>
+    public MainViewModel Appearance => Main;
+
     public override string Title => "Sources";
     public ObservableCollection<Source> Sources { get; } = new();
 

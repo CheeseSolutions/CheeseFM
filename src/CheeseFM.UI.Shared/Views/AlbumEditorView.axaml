@@ -23,7 +23,7 @@
         <Button Classes="primary" Command="{Binding SaveCommand}" IsEnabled="{Binding !Busy}">Save</Button>
       </StackPanel>
     </Grid>
-    <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Classes="small" Foreground="{StaticResource Accent}" Margin="0,8,0,0"
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Classes="small" Foreground="{DynamicResource Accent}" Margin="0,8,0,0"
                IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" />
 
     <ScrollViewer Margin="0,14,0,0">
@@ -37,7 +37,7 @@
               <StackPanel Spacing="4" Margin="0,0,14,10">
                 <TextBlock Classes="small">
                   <Run Text="{Binding Label}" FontWeight="SemiBold" />
-                  <Run Text="  " /><Run Text="{Binding Source}" Foreground="{StaticResource Faint}" />
+                  <Run Text="  " /><Run Text="{Binding Source}" Foreground="{DynamicResource TextFaint}" />
                 </TextBlock>
                 <v:FieldBox />
               </StackPanel>

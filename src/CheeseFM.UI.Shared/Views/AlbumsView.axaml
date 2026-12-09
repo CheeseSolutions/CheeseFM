@@ -20,9 +20,9 @@
         <!-- Artist profile (artist pages only) -->
         <Grid ColumnDefinitions="Auto,*" Margin="24,4,24,18" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
               DataContext="{Binding Profile}" x:DataType="vm:ArtistProfileViewModel">
-          <Border Width="150" Height="150" CornerRadius="75" ClipToBounds="True" Background="{StaticResource Surface3}" VerticalAlignment="Top">
+          <Border Width="150" Height="150" CornerRadius="75" ClipToBounds="True" Background="{DynamicResource Hover}" VerticalAlignment="Top">
             <Panel>
-              <c:Icon Classes="icon" Data="{StaticResource IcoArtist}" Width="52" Height="52" Stroke="{StaticResource Faint}" StrokeThickness="1.2" />
+              <c:Icon Classes="icon" Data="{StaticResource IcoArtist}" Width="52" Height="52" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
               <c:CoverImage Path="{Binding PhotoPath}" DecodeWidth="300" />
             </Panel>
           </Border>
@@ -35,16 +35,16 @@
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
-                  <Border Background="{StaticResource Surface2}" CornerRadius="10" Padding="9,3" Margin="0,0,6,6">
+                  <Border Background="{DynamicResource Fill}" CornerRadius="10" Padding="9,3" Margin="0,0,6,6">
                     <TextBlock Text="{Binding}" Classes="small muted" />
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <StackPanel Spacing="4" IsVisible="{Binding HasBio}">
-              <TextBlock Text="{Binding Bio}" TextWrapping="Wrap" LineHeight="21" Foreground="{StaticResource Text}"
+              <TextBlock Text="{Binding Bio}" TextWrapping="Wrap" LineHeight="21" Foreground="{DynamicResource Text}"
                          MaxLines="4" TextTrimming="WordEllipsis" IsVisible="{Binding !BioExpanded}" />
-              <TextBlock Text="{Binding Bio}" TextWrapping="Wrap" LineHeight="21" Foreground="{StaticResource Text}" IsVisible="{Binding BioExpanded}" />
+              <TextBlock Text="{Binding Bio}" TextWrapping="Wrap" LineHeight="21" Foreground="{DynamicResource Text}" IsVisible="{Binding BioExpanded}" />
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <Button Classes="link" Command="{Binding ToggleBioCommand}">
                   <Panel>
@@ -117,7 +117,7 @@
                   <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6"
                           Command="{Binding $parent[ItemsControl].((vm:ArtistProfileViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}">
                     <StackPanel>
-                      <TextBlock Text="{Binding Name}" FontWeight="Medium" Foreground="{StaticResource Text}" />
+                      <TextBlock Text="{Binding Name}" FontWeight="Medium" Foreground="{DynamicResource Text}" />
                       <TextBlock Text="{Binding Detail}" Classes="small muted" />
                     </StackPanel>
                   </Button>
@@ -134,16 +134,16 @@
                 <StackPanel Spacing="8">
                   <!-- 168 px on the desktop; on a phone the cover scales to the card (two to a row) -->
                   <Viewbox Stretch="Uniform">
-                  <Border Width="168" Height="168" CornerRadius="8" ClipToBounds="True" Background="{StaticResource Surface3}">
+                  <Border Width="168" Height="168" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Hover}">
                     <Panel>
-                      <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="48" Height="48" Stroke="{StaticResource Faint}" StrokeThickness="1.2" />
+                      <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="48" Height="48" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
                       <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="336" />
                       <!-- Tracks you have files for: "12", or "5/12" for an incomplete album -->
                       <Border Classes="owned" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" ToolTip.Tip="{Binding OwnedTip}">
                         <TextBlock Text="{Binding OwnedText}" />
                       </Border>
                       <Button Classes="play" Width="40" Height="40" CornerRadius="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
-                              Background="{StaticResource Accent}" Foreground="White" ToolTip.Tip="Play album"
+                              Background="{DynamicResource Accent}" Foreground="{DynamicResource AccentForeground}" ToolTip.Tip="Play album"
                               Command="{Binding $parent[ItemsControl].((vm:AlbumsViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}">
                         <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="16" Height="16" Margin="2,0,0,0" />
                       </Button>
@@ -151,9 +151,9 @@
                   </Border>
                   </Viewbox>
                   <StackPanel Spacing="1">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="muted small" TextTrimming="CharacterEllipsis">
-                      <Run Text="{Binding Artist}" /><Run Text="  " /><Run Text="{Binding Date, Converter={x:Static ui:Converters.Year}, Mode=OneWay}" Foreground="{StaticResource Faint}" />
+                      <Run Text="{Binding Artist}" /><Run Text="  " /><Run Text="{Binding Date, Converter={x:Static ui:Converters.Year}, Mode=OneWay}" Foreground="{DynamicResource TextFaint}" />
                     </TextBlock>
                   </StackPanel>
                 </StackPanel>
@@ -193,25 +193,25 @@
     <Style Selector="v|MainView.touch Button.albumcard Button.play"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Border.owned">
       <Setter Property="MinWidth" Value="24" /><Setter Property="Height" Value="24" /><Setter Property="CornerRadius" Value="12" />
-      <Setter Property="Padding" Value="7,0" /><Setter Property="Background" Value="#B8141418" />
+      <Setter Property="Padding" Value="7,0" /><Setter Property="Background" Value="{DynamicResource CoverBadge}" />
     </Style>
     <Style Selector="Border.owned TextBlock">
-      <Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#F0FFFFFF" />
+      <Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource OnCover}" />
       <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.link">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="0,2,10,2" />
-      <Setter Property="Foreground" Value="{StaticResource Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
       <Setter Property="FontSize" Value="13" />
     </Style>
     <Style Selector="Button.link:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
     </Style>
     <Style Selector="Button.chip">
-      <Setter Property="Background" Value="{StaticResource Surface2}" />
+      <Setter Property="Background" Value="{DynamicResource Fill}" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="10,5" />
@@ -221,7 +221,7 @@
     <Style Selector="Button.chip.former"><Setter Property="Opacity" Value="0.7" /></Style>
     <Style Selector="Button.chip:not(.local)"><Setter Property="Cursor" Value="Arrow" /></Style>
     <Style Selector="Button.chip:not(.local):pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource Surface2}" />
+      <Setter Property="Background" Value="{DynamicResource Fill}" />
     </Style>
     <Style Selector="Button.chip.local"><Setter Property="Cursor" Value="Hand" /></Style>
   </UserControl.Styles>

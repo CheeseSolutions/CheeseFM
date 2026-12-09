@@ -7,7 +7,7 @@
   <DockPanel Margin="16,0,16,12">
     <TextBlock DockPanel.Dock="Top" Classes="h1" Text="More" Margin="8,0,0,12" />
     <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="8,12,8,0">
-      <TextBlock Text="{Binding MainVm.ScanStatus}" Classes="small" Foreground="{StaticResource Accent}"
+      <TextBlock Text="{Binding MainVm.ScanStatus}" Classes="small" Foreground="{DynamicResource Accent}"
                  IsVisible="{Binding MainVm.ScanStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
       <TextBlock Text="{Binding MainVm.Counts}" Classes="small faint" TextWrapping="Wrap" />
     </StackPanel>

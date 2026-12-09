@@ -38,7 +38,7 @@
     </DockPanel>
     <StackPanel Classes="detail" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" MaxWidth="360"
                 IsVisible="{Binding Playlists.Count, Converter={x:Static ui:Converters.IsZero}}">
-      <c:Icon Classes="icon" Data="{StaticResource IcoPlaylist}" Width="40" Height="40" Stroke="{StaticResource Faint}" HorizontalAlignment="Center" />
+      <c:Icon Classes="icon" Data="{StaticResource IcoPlaylist}" Width="40" Height="40" Stroke="{DynamicResource TextFaint}" HorizontalAlignment="Center" />
       <TextBlock Classes="h2" Text="No playlists yet" HorizontalAlignment="Center" />
       <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
                  Text="Name a new one, save the queue from the Queue page, or open any track's menu and add it to a playlist." />
@@ -53,10 +53,10 @@
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="lib:TrackInfo">
           <Grid ColumnDefinitions="44,2*,1.4*,64">
-            <Border Width="36" Height="36" CornerRadius="4" ClipToBounds="True" Background="{StaticResource Surface3}" HorizontalAlignment="Left">
+            <Border Width="36" Height="36" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource Hover}" HorizontalAlignment="Left">
               <Panel>
                   <!-- No cover: the same faint note as the player bar -->
-                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{StaticResource Faint}" StrokeThickness="1.4" />
+                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.4" />
                   <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="72" />
                 </Panel>
             </Border>

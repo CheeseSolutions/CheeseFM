@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using CheeseSolutions.Avalonia;
 
 namespace CheeseFM.UI.Controls;
 
@@ -19,6 +20,9 @@ public sealed class BarChart : Control
     private int _hover = -1;
 
     static BarChart() => AffectsRender<BarChart>(DataProperty, BarBrushProperty, LabelBrushProperty);
+
+    /// <summary>The theme's brushes change colour in place during a switch: redraw with them.</summary>
+    public BarChart() => AppTheme.Follow(this);
 
     public ChartData? Data { get => GetValue(DataProperty); set => SetValue(DataProperty, value); }
     public IBrush? BarBrush { get => GetValue(BarBrushProperty); set => SetValue(BarBrushProperty, value); }
@@ -51,8 +55,8 @@ public sealed class BarChart : Control
         base.Render(context);
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // hit-testable everywhere
         if (Data is not { Values.Count: > 0 } d) return;
-        var bar = BarBrush ?? Brushes.HotPink;
-        var label = LabelBrush ?? Brushes.Gray;
+        var bar = BarBrush ?? AppTheme.Brush(ThemeKeys.Accent);
+        var label = LabelBrush ?? AppTheme.Brush(ThemeKeys.TextFaint);
         double w = Bounds.Width, h = Bounds.Height - LabelHeight, top = TipHeight;
         var max = Math.Max(d.Values.Max(), 1e-9);
         var slot = w / d.Values.Count;
@@ -68,7 +72,7 @@ public sealed class BarChart : Control
             var rect = new Rect(x, h - bh, barW, bh);
             if (bh > 0)
                 context.DrawRectangle(bar, null, new RoundedRect(rect, Math.Min(3, barW / 2), Math.Min(3, barW / 2), 0, 0));
-            if (i == _hover) context.DrawRectangle(new SolidColorBrush(Colors.White, 0.06), null, new Rect(i * slot, top, slot, h - top));
+            if (i == _hover) context.DrawRectangle(new SolidColorBrush(AppTheme.Color(ThemeKeys.Text), 0.06), null, new Rect(i * slot, top, slot, h - top));
             if (i < d.Labels.Count && d.Labels[i] is { Length: > 0 } text)
             {
                 var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 11, label);
@@ -84,10 +88,10 @@ public sealed class BarChart : Control
 
         if (_hover >= 0 && _hover < d.Tips.Count && d.Tips[_hover] is { Length: > 0 } tip)
         {
-            var ft = new FormattedText(tip, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, Brushes.White);
+            var ft = new FormattedText(tip, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, AppTheme.Brush(ThemeKeys.Text));
             var cx = _hover * slot + slot / 2;
             var tx = Math.Clamp(cx - ft.Width / 2 - 8, 0, Math.Max(0, w - ft.Width - 16));
-            context.DrawRectangle(new SolidColorBrush(Color.Parse("#2C2C34")), null, new RoundedRect(new Rect(tx, 0, ft.Width + 16, TipHeight - 3), 5));
+            context.DrawRectangle(AppTheme.Brush(ThemeKeys.Raised), new Pen(AppTheme.Brush(ThemeKeys.Border), 1), new RoundedRect(new Rect(tx, 0, ft.Width + 16, TipHeight - 3), 5));
             context.DrawText(ft, new Point(tx + 8, (TipHeight - 3 - ft.Height) / 2));
         }
     }

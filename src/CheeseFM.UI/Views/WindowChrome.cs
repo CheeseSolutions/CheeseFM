@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using CheeseSolutions.Avalonia;
 
 namespace CheeseFM.UI.Views;
 
@@ -58,7 +59,7 @@ public static class WindowChrome
     public static void Outline(Window w, Border frame)
     {
         if (!OperatingSystem.IsLinux()) return;
-        frame.BorderBrush = (IBrush?)Application.Current?.FindResource("Line");
+        frame.BorderBrush = AppTheme.Brush(ThemeKeys.Border);
         void Update() => frame.BorderThickness = new Thickness(w.WindowState == WindowState.Normal ? 1 : 0);
         w.PropertyChanged += (_, e) => { if (e.Property == Window.WindowStateProperty) Update(); };
         Update();

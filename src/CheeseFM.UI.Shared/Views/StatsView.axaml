@@ -12,9 +12,9 @@
         <Grid ColumnDefinitions="22,Auto,*,Auto" RowDefinitions="Auto,Auto">
           <TextBlock Grid.RowSpan="2" Text="{Binding Rank}" Classes="faint small" VerticalAlignment="Center" />
           <Border Grid.Column="1" Grid.RowSpan="2" Width="38" Height="38" CornerRadius="5" ClipToBounds="True"
-                  Background="{StaticResource Surface3}" Margin="0,0,10,0">
+                  Background="{DynamicResource Hover}" Margin="0,0,10,0">
             <Panel>
-              <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{StaticResource Faint}" />
+              <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" />
               <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="80" />
             </Panel>
           </Border>
@@ -28,7 +28,7 @@
             <TextBlock Text="{Binding Detail}" Classes="faint small" HorizontalAlignment="Right" />
           </StackPanel>
           <ProgressBar Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Minimum="0" Maximum="1" Value="{Binding Share}"
-                       Height="2" MinHeight="2" Margin="0,5,0,0" Foreground="{StaticResource Accent}" Background="Transparent" />
+                       Height="2" MinHeight="2" Margin="0,5,0,0" Foreground="{DynamicResource Accent}" Background="Transparent" />
         </Grid>
       </Button>
     </DataTemplate>
@@ -36,7 +36,7 @@
 
   <UserControl.Styles>
     <Style Selector="Border.card">
-      <Setter Property="Background" Value="{StaticResource Surface}" />
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="18" />
     </Style>
@@ -49,7 +49,7 @@
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
     <Style Selector="Button.row:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource Surface2}" />
+      <Setter Property="Background" Value="{DynamicResource Hover}" />
     </Style>
     <!-- Cards side by side; on a phone one under another (the n1/n2 classes say which column or row) -->
     <Style Selector="StackPanel#StatsBody"><Setter Property="Margin" Value="24,0,24,24" /></Style>
@@ -120,7 +120,7 @@
         <Border Classes="card">
           <StackPanel Spacing="10">
             <TextBlock Classes="h2" Text="{Binding TimelineTitle}" />
-            <c:BarChart Data="{Binding Timeline}" Height="170" BarBrush="{StaticResource Accent}" LabelBrush="{StaticResource Faint}" />
+            <c:BarChart Data="{Binding Timeline}" Height="170" BarBrush="{DynamicResource Accent}" LabelBrush="{DynamicResource TextFaint}" />
           </StackPanel>
         </Border>
 
@@ -128,14 +128,14 @@
           <Border Classes="card">
             <StackPanel Spacing="10">
               <TextBlock Classes="h2" Text="Time of day" />
-              <c:BarChart Data="{Binding Hours}" Height="120" BarBrush="{StaticResource Accent}" LabelBrush="{StaticResource Faint}" />
+              <c:BarChart Data="{Binding Hours}" Height="120" BarBrush="{DynamicResource Accent}" LabelBrush="{DynamicResource TextFaint}" />
               <TextBlock Text="{Binding Habit}" Classes="muted small" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
           <Border Classes="card n1">
             <StackPanel Spacing="10">
               <TextBlock Classes="h2" Text="Day of week" />
-              <c:BarChart Data="{Binding Weekdays}" Height="120" BarBrush="{StaticResource Accent}" LabelBrush="{StaticResource Faint}" />
+              <c:BarChart Data="{Binding Weekdays}" Height="120" BarBrush="{DynamicResource Accent}" LabelBrush="{DynamicResource TextFaint}" />
             </StackPanel>
           </Border>
         </Grid>
@@ -172,7 +172,7 @@
               <TextBlock Classes="h2" Text="Your library" />
               <TextBlock Text="{Binding Coverage}" Classes="muted" TextWrapping="Wrap" />
               <ProgressBar Minimum="0" Maximum="1" Value="{Binding CoverageShare}" Height="6" MinHeight="6" CornerRadius="3"
-                           Foreground="{StaticResource Accent}" Background="{StaticResource Surface3}" />
+                           Foreground="{DynamicResource Accent}" Background="{DynamicResource Hover}" />
             </StackPanel>
           </Border>
           <Border Classes="card" IsVisible="{Binding HasForgotten}">
@@ -197,9 +197,9 @@
                 <DataTemplate x:DataType="vm:RecentRow">
                   <Button Classes="row" Command="{Binding $parent[UserControl].((vm:StatsViewModel)DataContext).PlayRecentCommand}" CommandParameter="{Binding}">
                     <Grid ColumnDefinitions="Auto,*,Auto">
-                      <Border Width="32" Height="32" CornerRadius="4" ClipToBounds="True" Background="{StaticResource Surface3}" Margin="0,0,10,0">
+                      <Border Width="32" Height="32" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource Hover}" Margin="0,0,10,0">
                         <Panel>
-                          <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="14" Height="14" Stroke="{StaticResource Faint}" />
+                          <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="14" Height="14" Stroke="{DynamicResource TextFaint}" />
                           <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="64" />
                         </Panel>
                       </Border>

@@ -136,7 +136,7 @@ public sealed class MarkdownView : StackPanel
             case BlockKind.Code:
                 var code = new SelectableTextBlock { Text = block.Text, FontFamily = Mono, FontSize = 12, TextWrapping = TextWrapping.Wrap };
                 var border = new Border { Child = code, Padding = new Thickness(8, 6), CornerRadius = new CornerRadius(4) };
-                border.Bind(Border.BackgroundProperty, border.GetResourceObservable("Surface2"));
+                border.Bind(Border.BackgroundProperty, border.GetResourceObservable(CheeseSolutions.Avalonia.ThemeKeys.Raised));
                 return border;
             default:
                 return Text(block.Text);

@@ -27,13 +27,13 @@
 
   <!-- Rows: title, pages, update banner, player bar, (phone) bottom bar. On a phone a full-screen sheet (now
        playing, lyrics, the vibe) collapses the other rows, so the page row fills the screen. -->
-  <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" Background="{StaticResource Surface}">
+  <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" Background="{DynamicResource Surface}">
     <!-- Our own title bar: drag to move, double-click to maximize; the page sheet below tucks into it -->
-    <Grid x:Name="TitleBar" Height="48" ColumnDefinitions="Auto,Auto,*,*,Auto" Background="{StaticResource Surface}"
+    <Grid x:Name="TitleBar" Height="48" ColumnDefinitions="Auto,Auto,*,*,Auto" Background="{DynamicResource Surface}"
           IsVisible="{Binding !SheetOpen}">
       <StackPanel x:Name="Brand" Orientation="Horizontal" Spacing="8" Margin="20,0,0,0" VerticalAlignment="Center">
-        <Border Width="26" Height="26" CornerRadius="7" Background="{StaticResource Accent}">
-          <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="15" Height="15" Stroke="White" />
+        <Border Width="26" Height="26" CornerRadius="7" Background="{DynamicResource Accent}">
+          <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="15" Height="15" Stroke="{DynamicResource AccentForeground}" />
         </Border>
         <TextBlock Classes="wideonly" Text="CheeseFM" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
       </StackPanel>
@@ -43,17 +43,17 @@
       <!-- The search box takes up to 280 px and gives way when the window is narrow -->
       <TextBox Grid.Column="3" x:Name="Search" PlaceholderText="Search" MaxWidth="280" VerticalAlignment="Center" Margin="12,0,12,0"
                Text="{Binding SearchText}" IsVisible="{Binding CurrentPage.Searchable}"
-               CornerRadius="18" Padding="14,7" Background="{StaticResource Surface2}" BorderThickness="0" />
+               CornerRadius="18" Padding="14,7" Background="{DynamicResource Fill}" BorderThickness="0" />
       <!-- The window's caption buttons (desktop) -->
       <ContentControl Grid.Column="4" x:Name="CaptionSlot" />
     </Grid>
 
     <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
       <!-- Sidebar -->
-      <Border x:Name="Sidebar" Width="216" Background="{StaticResource Surface}">
+      <Border x:Name="Sidebar" Width="216" Background="{DynamicResource Surface}">
         <DockPanel Margin="12,6,12,12">
           <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="8,0">
-            <TextBlock Text="{Binding ScanStatus}" Classes="small" Foreground="{StaticResource Accent}"
+            <TextBlock Text="{Binding ScanStatus}" Classes="small" Foreground="{DynamicResource Accent}"
                        IsVisible="{Binding ScanStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <TextBlock Text="{Binding Counts}" Classes="small faint" TextWrapping="Wrap" />
           </StackPanel>
@@ -74,22 +74,23 @@
       </Border>
 
       <!-- The page sheet: pages, the now-playing view and the lyrics panel -->
-      <Border Grid.Column="1" x:Name="Sheet" Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" ClipToBounds="True">
+      <Border Grid.Column="1" x:Name="Sheet" Background="{DynamicResource Background}" BorderBrush="{DynamicResource Border}" ClipToBounds="True">
       <Grid ColumnDefinitions="*,Auto">
       <ContentControl Content="{Binding CurrentPage}" Margin="0,20,0,0" />
 
       <!-- Now playing view: big cover, the visualizer, colours from the cover -->
-      <Panel IsVisible="{Binding NowPlayingOpen}" Background="{StaticResource Bg}" ClipToBounds="True">
+      <Panel IsVisible="{Binding NowPlayingOpen}" Background="{DynamicResource Background}" ClipToBounds="True">
         <c:CoverImage Path="{Binding NowPlaying.CoverPath}" DecodeWidth="256" Opacity="0.28" Margin="-80">
           <c:CoverImage.Effect><BlurEffect Radius="70" /></c:CoverImage.Effect>
         </c:CoverImage>
-        <Border>
-          <Border.Background>
+        <!-- The background over the blurred cover: 40% at the top to 95% at the bottom (the mask sets only opacity) -->
+        <Border Background="{DynamicResource Background}">
+          <Border.OpacityMask>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-              <GradientStop Offset="0" Color="#66111114" />
-              <GradientStop Offset="1" Color="#F2111114" />
+              <GradientStop Offset="0" Color="#66000000" />
+              <GradientStop Offset="1" Color="#F2000000" />
             </LinearGradientBrush>
-          </Border.Background>
+          </Border.OpacityMask>
         </Border>
         <Grid Classes="wideonly" RowDefinitions="Auto,*,Auto" Margin="32,18,32,24">
           <!-- Closed with the same player-bar button that opened it (or V / Esc) -->
@@ -111,21 +112,21 @@
             <!-- Up to 420 px, shrinking with the window -->
             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Center" MaxWidth="420">
               <Border Width="420" Height="420" CornerRadius="12" ClipToBounds="True" Margin="0,0,0,20"
-                      Background="{StaticResource Surface3}" BoxShadow="0 18 50 0 #A0000000">
+                      Background="{DynamicResource Hover}" BoxShadow="0 18 50 0 #A0000000">
                 <Panel>
-                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="80" Height="80" Stroke="{StaticResource Faint}" />
+                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="80" Height="80" Stroke="{DynamicResource TextFaint}" />
                   <c:CoverImage Path="{Binding NowPlaying.CoverPath}" DecodeWidth="840" />
                 </Panel>
               </Border>
             </Viewbox>
             <StackPanel Grid.Column="1" Margin="36,0,0,0" VerticalAlignment="Center" Spacing="6">
               <TextBlock Text="{Binding NowPlaying.Title}" FontSize="34" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{Binding NowPlaying.Artist}" FontSize="20" Foreground="{StaticResource Accent}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding NowPlaying.Artist}" FontSize="20" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <TextBlock Text="{Binding NowPlaying.Album}" FontSize="15" Classes="muted" TextTrimming="CharacterEllipsis" />
             </StackPanel>
           </Grid>
           <c:Visualizer Grid.Row="2" Height="200" Source="{Binding Host.Player}" Mode="{Binding VisualizerMode}"
-                        Active="{Binding WideVisualizerActive}" BarBrush="{StaticResource Accent}" />
+                        Active="{Binding WideVisualizerActive}" BarBrush="{DynamicResource Accent}" />
         </Grid>
 
         <!-- Phone: the whole screen, top to bottom; the player controls live here instead of the bar -->
@@ -140,18 +141,18 @@
           </Grid>
           <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" Margin="8,16,8,8" VerticalAlignment="Center">
             <Border Width="420" Height="420" CornerRadius="12" ClipToBounds="True"
-                    Background="{StaticResource Surface3}" BoxShadow="0 18 50 0 #A0000000">
+                    Background="{DynamicResource Hover}" BoxShadow="0 18 50 0 #A0000000">
               <Panel>
-                <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="80" Height="80" Stroke="{StaticResource Faint}" />
+                <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="80" Height="80" Stroke="{DynamicResource TextFaint}" />
                 <c:CoverImage Path="{Binding NowPlaying.CoverPath}" DecodeWidth="840" />
               </Panel>
             </Border>
           </Viewbox>
           <c:Visualizer Grid.Row="2" Height="72" Margin="0,4,0,8" Source="{Binding Host.Player}" Mode="{Binding VisualizerMode}"
-                        Active="{Binding CompactVisualizerActive}" BarBrush="{StaticResource Accent}" />
+                        Active="{Binding CompactVisualizerActive}" BarBrush="{DynamicResource Accent}" />
           <StackPanel Grid.Row="3" Spacing="3" DataContext="{Binding NowPlaying}" x:DataType="vm:NowPlayingViewModel">
             <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding Artist}" FontSize="16" Foreground="{StaticResource Accent}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Artist}" FontSize="16" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding Album}" Classes="muted" TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <Grid Grid.Row="4" RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" Margin="0,10,0,0"
@@ -227,7 +228,7 @@
                     <c:KaraokeText Classes="lyric" Classes.current="{Binding IsCurrent}" Classes.past="{Binding IsPast}"
                                      Text="{Binding Text}" TextWrapping="Wrap" Tag="{Binding}"
                                      Words="{Binding Words}" Clock="{Binding Clock}" Live="{Binding IsCurrent}"
-                                     UnsungBrush="{StaticResource Muted}" />
+                                     UnsungBrush="{DynamicResource TextMuted}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -362,7 +363,7 @@
               </StackPanel>
 
               <ProgressBar IsIndeterminate="True" Width="120" HorizontalAlignment="Left" IsVisible="{Binding Busy}" />
-              <TextBlock Classes="muted" TextWrapping="Wrap" Foreground="{StaticResource Accent}" Text="{Binding Error}"
+              <TextBlock Classes="muted" TextWrapping="Wrap" Foreground="{DynamicResource Accent}" Text="{Binding Error}"
                          IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </StackPanel>
           </ScrollViewer>
@@ -373,7 +374,7 @@
     </Grid>
 
     <!-- Update banner (Updater) -->
-    <Border Grid.Row="2" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,7">
+    <Border Grid.Row="2" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="16,7">
       <Border.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding Path="Updater.ShowBanner" />
@@ -381,7 +382,7 @@
         </MultiBinding>
       </Border.IsVisible>
       <Grid ColumnDefinitions="Auto,*,Auto" DataContext="{Binding Updater}" x:DataType="vm:UpdaterViewModel">
-        <c:Icon Classes="icon" Data="{StaticResource IcoImport}" Width="16" Height="16" Stroke="{StaticResource Accent}" Margin="0,0,10,0" VerticalAlignment="Center" />
+        <c:Icon Classes="icon" Data="{StaticResource IcoImport}" Width="16" Height="16" Stroke="{DynamicResource Accent}" Margin="0,0,10,0" VerticalAlignment="Center" />
         <TextBlock Grid.Column="1" Text="{Binding BannerText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0">
           <Button Classes="primary" Content="When I quit" Command="{Binding UpdateOnQuitCommand}" IsVisible="{Binding IsInApp}" IsEnabled="{Binding CanAct}"
@@ -399,15 +400,15 @@
     </Border>
 
     <!-- Player bar -->
-    <Border Grid.Row="3" Classes="wideonly" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="14,10">
+    <Border Grid.Row="3" Classes="wideonly" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="14,10">
       <!-- The right-hand buttons keep their size; title and transport share what is left -->
       <Grid ColumnDefinitions="*,2*,Auto" DataContext="{Binding NowPlaying}" x:DataType="vm:NowPlayingViewModel">
         <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
           <Button Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
                   Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).ShowNowPlayingAlbumCommand}">
-            <Border Width="58" Height="58" CornerRadius="6" ClipToBounds="True" Background="{StaticResource Surface3}">
+            <Border Width="58" Height="58" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource Hover}">
               <Panel>
-                <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="24" Height="24" Stroke="{StaticResource Faint}" />
+                <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="24" Height="24" Stroke="{DynamicResource TextFaint}" />
                 <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="128" />
               </Panel>
             </Border>
@@ -494,7 +495,7 @@
     <!-- Phone: the mini player; tap it for the full now-playing screen -->
     <Border Grid.Row="3" Classes="compactonly">
       <!-- Only once something is loaded, as phone players do -->
-      <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0">
         <Border.IsVisible>
           <MultiBinding Converter="{x:Static BoolConverters.And}">
             <Binding Path="NowPlaying.HasTrack" />
@@ -506,9 +507,9 @@
           <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="8,6,6,6">
             <Button Classes="row" Padding="4" Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).ToggleNowPlayingCommand}">
               <Grid ColumnDefinitions="Auto,*">
-                <Border Width="44" Height="44" CornerRadius="6" ClipToBounds="True" Background="{StaticResource Surface3}">
+                <Border Width="44" Height="44" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource Hover}">
                   <Panel>
-                    <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="20" Height="20" Stroke="{StaticResource Faint}" />
+                    <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="20" Height="20" Stroke="{DynamicResource TextFaint}" />
                     <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="96" />
                   </Panel>
                 </Border>
@@ -534,7 +535,7 @@
 
     <!-- Phone: the bottom bar -->
     <Border Grid.Row="4" Classes="compactonly">
-      <Border IsVisible="{Binding !SheetOpen}" Background="{StaticResource Surface}">
+      <Border IsVisible="{Binding !SheetOpen}" Background="{DynamicResource Surface}">
         <Grid ColumnDefinitions="4*,*">
           <ItemsControl ItemsSource="{Binding PrimaryNav}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -566,7 +567,7 @@
 
     <!-- Toast -->
     <Border Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,100"
-            Background="{StaticResource Surface3}" CornerRadius="10" Padding="16,10" MaxWidth="560"
+            Background="{DynamicResource Hover}" CornerRadius="10" Padding="16,10" MaxWidth="560"
             IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" BoxShadow="0 6 24 0 #80000000">
       <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
     </Border>
@@ -582,8 +583,8 @@
     <Style Selector="Border.sidepanel">
       <Setter Property="Grid.Column" Value="1" />
       <Setter Property="Width" Value="380" />
-      <Setter Property="Background" Value="{StaticResource Surface}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
       <Setter Property="BorderThickness" Value="1,0,0,0" />
     </Style>
     <Style Selector="Slider#VolumeSlider"><Setter Property="Width" Value="120" /></Style>
@@ -620,20 +621,20 @@
       <Setter Property="Height" Value="2" />
       <Setter Property="MinHeight" Value="2" />
       <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Foreground" Value="{StaticResource Accent}" />
-      <Setter Property="Background" Value="{StaticResource Surface3}" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="Background" Value="{DynamicResource Hover}" />
     </Style>
     <Style Selector="TextBlock.lyric">
       <Setter Property="FontSize" Value="20" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Margin" Value="0,7" />
-      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Transitions">
         <Transitions><BrushTransition Property="Foreground" Duration="0:0:0.25" /></Transitions>
       </Setter>
     </Style>
-    <Style Selector="TextBlock.lyric.past"><Setter Property="Foreground" Value="{StaticResource Faint}" /></Style>
-    <Style Selector="TextBlock.lyric.current"><Setter Property="Foreground" Value="{StaticResource Text}" /></Style>
+    <Style Selector="TextBlock.lyric.past"><Setter Property="Foreground" Value="{DynamicResource TextFaint}" /></Style>
+    <Style Selector="TextBlock.lyric.current"><Setter Property="Foreground" Value="{DynamicResource Text}" /></Style>
   </UserControl.Styles>
 </UserControl>

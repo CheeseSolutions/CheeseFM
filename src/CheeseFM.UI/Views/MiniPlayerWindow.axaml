@@ -5,7 +5,7 @@
         x:Class="CheeseFM.UI.Views.MiniPlayerWindow"
         x:DataType="vm:NowPlayingViewModel"
         Title="CheeseFM" Width="460" Height="124" CanResize="False" Topmost="True"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}">
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Background}">
   <Window.Styles>
     <!-- Thicker on hover (a render transform, so the layout doesn't move); only when there is something to seek -->
     <Style Selector="Panel.miniseek.live:pointerover > ProgressBar">
@@ -13,15 +13,15 @@
     </Style>
   </Window.Styles>
   <!-- No system title bar: drag anywhere to move, double-click (or the expand button) for the full window -->
-  <Border x:Name="Root" Background="{StaticResource Bg}" Padding="12">
+  <Border x:Name="Root" Background="{DynamicResource Background}" Padding="12">
   <Panel>
   <!-- The chosen visualizer, faded behind everything (out to the window edges, under the padding) -->
-  <c:Visualizer x:Name="Backdrop" Margin="-12" Opacity="0.25" IsHitTestVisible="False" BarBrush="{StaticResource Accent}" Bands="48" />
+  <c:Visualizer x:Name="Backdrop" Margin="-12" Opacity="0.25" IsHitTestVisible="False" BarBrush="{DynamicResource Accent}" Bands="48" />
   <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
-    <Border Grid.RowSpan="2" Width="88" Height="88" CornerRadius="8" ClipToBounds="True" Background="{StaticResource Surface3}"
+    <Border Grid.RowSpan="2" Width="88" Height="88" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Hover}"
             VerticalAlignment="Top">
       <Panel>
-        <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="28" Height="28" Stroke="{StaticResource Faint}" />
+        <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="28" Height="28" Stroke="{DynamicResource TextFaint}" />
         <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="176" />
       </Panel>
     </Border>
@@ -37,9 +37,9 @@
                        IsVisible="{Binding MiniLineShown}" Live="{Binding MiniVisible}"
                        Start="{Binding CurrentLine.Line.Time, FallbackValue={x:Null}}" End="{Binding CurrentLine.End, FallbackValue={x:Null}}">
           <c:KaraokeText DataContext="{Binding CurrentLine}" x:DataType="vm:LyricLineViewModel"
-                         Text="{Binding Text, FallbackValue=''}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Text}"
+                         Text="{Binding Text, FallbackValue=''}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Text}"
                          Words="{Binding Words}" Clock="{Binding Clock}" Live="{Binding #LyricLine.Live}"
-                         UnsungBrush="{StaticResource Muted}" />
+                         UnsungBrush="{DynamicResource TextMuted}" />
         </c:LyricTicker>
       </Grid>
       <Button Grid.Column="1" Classes="flat" x:Name="LyricsButton" x:DataType="vm:LyricsViewModel" DataContext="{x:Null}"
@@ -85,8 +85,8 @@
          Press or drag to scrub; the seek happens on release. -->
     <Panel Grid.Row="1" Grid.Column="1" Classes="miniseek" Classes.live="{Binding HasOwnTrack}" Margin="12,6,0,0">
       <ProgressBar Height="3" MinHeight="3" Minimum="0" RenderTransformOrigin="50%,50%"
-                   Maximum="{Binding Duration}" Value="{Binding Position}" Foreground="{StaticResource Accent}"
-                   Background="{StaticResource Surface3}" />
+                   Maximum="{Binding Duration}" Value="{Binding Position}" Foreground="{DynamicResource Accent}"
+                   Background="{DynamicResource Hover}" />
       <Border x:Name="SeekArea" Background="Transparent" Margin="0,-6,0,-7" Cursor="Hand" IsEnabled="{Binding HasOwnTrack}" />
     </Panel>
   </Grid>

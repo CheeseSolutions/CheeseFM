@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
@@ -7,6 +8,7 @@ using CheeseFM.Core;
 using CheeseFM.Library;
 using CheeseFM.UI.Controls;
 using CheeseFM.UI.Updates;
+using CheeseSolutions.Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -42,13 +44,15 @@ public sealed partial class MainViewModel : ObservableObject
         Host = host;
         Actions = new TrackActions(this);
         NowPlaying = new NowPlayingViewModel(host.Player);
-        Theme = new AccentTheme();
+        // The theme exists before any view: the views' DynamicResources resolve to its brushes.
+        Theme = AppTheme.Start(Avalonia.Application.Current!, Environment.GetEnvironmentVariable("CHEESEFM_SNAPSHOT_THEME") is { Length: > 0 } shot ? shot : host.History.Get(AppTheme.ChoiceKey));
+        Tint = new CoverTint(Theme);
         _visualizerMode = Enum.TryParse<VisualizerMode>(host.History.Get(VisualizerKey), out var mode) ? mode : VisualizerMode.Spectrum;
         _coverColours = host.History.Get(CoverColoursKey) != "0";
-        if (!_coverColours) Theme.SetEnabled(false);
+        if (!_coverColours) Tint.SetEnabled(false);
         NowPlaying.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(NowPlayingViewModel.CoverPath)) _ = Theme.CoverChangedAsync(NowPlaying.CoverPath);
+            if (e.PropertyName == nameof(NowPlayingViewModel.CoverPath)) _ = Tint.CoverChangedAsync(NowPlaying.CoverPath);
         };
         Lyrics = new LyricsViewModel(host);
         Vibe = new VibeViewModel(this);
@@ -145,7 +149,27 @@ public sealed partial class MainViewModel : ObservableObject
     public TidyViewModel Tidy { get; }
     public TrackActions Actions { get; }
     public NowPlayingViewModel NowPlaying { get; }
-    public AccentTheme Theme { get; }
+    /// <summary>The suite theme (System, Light, Dark, High contrast).</summary>
+    public CheeseTheme Theme { get; }
+
+    /// <summary>The album tint over the theme's accent.</summary>
+    public CoverTint Tint { get; }
+
+    [SuppressMessage("Performance", "CA1822", Justification = "Bound from XAML, which binds instance members.")]
+    public IReadOnlyList<string> ThemeChoices => CheeseTheme.Choices;
+
+    /// <summary>The theme the user picked; saved at once.</summary>
+    public string ThemeChoice
+    {
+        get => Theme.Choice;
+        set
+        {
+            if (value is null || value == Theme.Choice) return;
+            Theme.Select(value);
+            OnPropertyChanged();
+            _ = Host.History.SetAsync(AppTheme.ChoiceKey, Theme.Choice);
+        }
+    }
 
     private const string VisualizerKey = "ui.visualizer";
     private const string CoverColoursKey = "ui.coverTheme";
@@ -204,7 +228,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnCoverColoursChanged(bool value)
     {
-        Theme.SetEnabled(value);
+        Tint.SetEnabled(value);
         _ = Host.History.SetAsync(CoverColoursKey, value ? "1" : "0");
     }
     public LyricsViewModel Lyrics { get; }
