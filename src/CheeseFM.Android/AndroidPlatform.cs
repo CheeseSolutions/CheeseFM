@@ -8,13 +8,13 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CheeseFM.Core;
-using CheeseSolutions.Updater;
 using CheeseFM.Library;
 using CheeseFM.UI;
 using CheeseFM.UI.Updates;
 using CheeseFM.UI.ViewModels;
 using CheeseFM.UI.Views;
 using CheeseFM.Vibe;
+using CheeseSolutions.Updater;
 using AndroidLog = Android.Util.Log;
 using AndroidUri = Android.Net.Uri;
 

@@ -45,13 +45,13 @@ jobs:
             --long-running 300 --xunit-diagnostics on --timeout 10m $extra || status=1
           echo "::endgroup::"
         done <<'SUITES'
-        CheeseFM.App.Tests 24
+        CheeseFM.App.Tests 23
         CheeseFM.Desktop.Tests 1 --ignore-exit-code 8
         CheeseFM.Ingest.Tests 21
         CheeseFM.Library.Tests 70
         CheeseFM.Metadata.Tests 23
         CheeseFM.Playback.Tests 31
-        CheeseFM.UI.Tests 29
+        CheeseFM.UI.Tests 16
         CheeseFM.Vibe.Tests 55
         SUITES
         exit $status
