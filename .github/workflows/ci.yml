@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: CheeseSolutions/CheeseHub/.github/workflows/app-ci.yml@v0.5.0
+    uses: CheeseSolutions/CheeseHub/.github/workflows/app-ci.yml@v0.7.0-preview.1
     with:
       timeout-minutes: 60
       # The ffmpeg command line makes the test fixtures (the app itself uses the bundled libraries); xvfb for the UI

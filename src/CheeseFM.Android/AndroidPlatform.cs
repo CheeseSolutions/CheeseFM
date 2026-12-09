@@ -8,6 +8,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CheeseFM.Core;
+using CheeseSolutions.Updater;
 using CheeseFM.Library;
 using CheeseFM.UI;
 using CheeseFM.UI.Updates;
@@ -59,8 +60,10 @@ public sealed class AndroidPlatform : IAppPlatform
 
     private static Context Context => global::Android.App.Application.Context;
 
-    public IUpdateService CreateUpdateService() => new ReleaseNoticeService(AppInfo.Version,
-        "New versions are on GitHub as an APK; you are told when there is one, and installing it keeps your library.");
+    public IUpdateService CreateUpdateService(bool? nightlyBuilds) => new ReleaseNoticeService(AppUpdates.Options with
+    {
+        HowToUpdate = "New versions are on GitHub as an APK; you are told when there is one, and installing it keeps your library.",
+    });
 
     public void Launch(CheeseFM.UI.App app, IApplicationLifetime? lifetime)
     {
@@ -69,9 +72,9 @@ public sealed class AndroidPlatform : IAppPlatform
         {
             VibeService.DefaultName = DeviceName();
             _host = new AppHost(Capabilities, new AppPaths(Path.Combine(Context.FilesDir!.AbsolutePath, "CheeseFM")));
-            // The host points the log at its session file; logcat keeps getting it too (adb logcat -s CheeseFM).
-            if (_host.LogFile is { } file)
-                Log.Sink = (level, area, msg, ex) => { file.Write(level, area, msg, ex); Logcat(level, area, msg, ex); };
+            // The host points the log at its files; logcat keeps getting it too (adb logcat -s CheeseFM).
+            if (_host.FileSink is { } file)
+                Log.Sink = (level, area, msg, ex) => { file(level, area, msg, ex); Logcat(level, area, msg, ex); };
             _vm = new MainViewModel(_host);
             _view = new MainView { DataContext = _vm };
             if (HasMusicPermission()) AddDefaultSourceIfNone();

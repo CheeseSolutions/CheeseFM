@@ -43,8 +43,12 @@ whole flow, CI and how to make a release.
 
 ## Environment variables
 
-- `CHEESEFM_HOME` — data folder (default: `~/.local/share/CheeseHub/CheeseFM`; data from LocalFM is moved there on first start): `library.db`, `images/`, `logs/`
-- `CHEESEFM_LOG=debug|info|warning|error` — how much goes into the session log (default `info`)
+- `CHEESEFM_HOME` — moves CheeseFM's folders for tests and reviews: data in `$CHEESEFM_HOME/data` (`library.db`, `images/`,
+  `logs/`), also `config/` and `cache/` (CheeseHub's config-paths standard). Default data folder: `~/.local/share/CheeseHub/CheeseFM`,
+  `%LOCALAPPDATA%\CheeseHub\CheeseFM`, `~/Library/Application Support/CheeseHub/CheeseFM/Data` (logs: `~/Library/Logs/CheeseHub/CheeseFM`);
+  data from LocalFM is moved there on first start
+- `CHEESEFM_LOG=debug|info|warning|error` — how much goes into the log (default `info`). The log is CheeseSolutions.Platform's
+  `AppLog` (Serilog): daily files `cheesefm-YYYYMMDD.log`, 8 MB each at most, the newest 10 kept
 - `CHEESEFM_OUTPUT=null` — silent real-time output (headless runs)
 - `CHEESEFM_UPDATE_SOURCE=<folder or URL>` — read updates from vpk output instead of GitHub (docs/release.md)
 - `CHEESEFM_SNAPSHOT=out.png` (+ `CHEESEFM_SNAPSHOT_PAGE=albums|album|artists|tracks|playlists|queue|sources`, `CHEESEFM_SNAPSHOT_PLAY=1`) — render the window to PNG and exit

@@ -1,6 +1,7 @@
 using CheeseFM.UI.Controls;
 using CheeseFM.UI.Updates;
 using CheeseFM.UI.ViewModels;
+using CheeseSolutions.Updater;
 
 namespace CheeseFM.UI.Tests;
 
@@ -239,29 +240,6 @@ public sealed class UpdaterTests
         Assert.False(later.WhatsNewOpen);
         Assert.Equal("", host.Store[UpdaterViewModel.NotesVersionKey]);
     }
-
-    [Theory]
-    [InlineData("1.2.0", "1.1.9", 1)]
-    [InlineData("v1.2.0", "1.2.0", 0)]
-    [InlineData("1.10.0", "1.9.0", 1)]
-    [InlineData("1.2.0-beta.1", "1.2.0", -1)]
-    [InlineData("1.2.0-beta.2", "1.2.0-beta.1", 1)]
-    [InlineData("1.2", "1.2.0", 0)]
-    [InlineData("2", "1.9.9", 1)]
-    [InlineData("1.2.0+abc", "1.2.0", 0)]
-    [InlineData("nightly", "1.0.0", -1)]
-    [InlineData("1.0.0", "dev build", 1)]
-    public void Compare_versions(string a, string b, int expected) =>
-        Assert.Equal(expected, Math.Sign(ReleaseSource.CompareVersions(a, b)));
-
-    [Theory]
-    [InlineData("linux-x64-nightly", true)]
-    [InlineData("win-arm64-nightly", true)]
-    [InlineData("linux-x64", false)]
-    [InlineData("osx-arm64", false)]
-    [InlineData(null, false)]
-    public void Only_a_nightly_channel_looks_at_prereleases(string? channel, bool expected) =>
-        Assert.Equal(expected, ReleaseSource.IsNightlyChannel(channel));
 
     [Fact]
     public void Markdown_blocks()

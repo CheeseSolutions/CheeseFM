@@ -17,7 +17,7 @@ public sealed class DesktopPlatform : IAppPlatform
 
     public PlatformCapabilities Capabilities => PlatformCapabilities.Desktop;
 
-    public IUpdateService CreateUpdateService() => DesktopUpdates.Create(AppInfo.Version);
+    public IUpdateService CreateUpdateService(bool? nightlyBuilds) => DesktopUpdates.Create(nightlyBuilds);
 
     public Task<string?> LocalPathAsync(IStorageItem item) => Task.FromResult(item.TryGetLocalPath());
 

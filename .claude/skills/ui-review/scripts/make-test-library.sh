@@ -69,7 +69,7 @@ if [ ! -f "music/copies/c1.mp3" ]; then
     -metadata album="Copy Test" -metadata track=12 -metadata date=1998 music/copies/c2.mp3
 fi
 
-if [ ! -f home/library.db ]; then
+if [ ! -f home/data/library.db ]; then
   CHEESEFM_OUTPUT=null CHEESEFM_HOME="$dir/home" CHEESEFM_SNAPSHOT="$dir/scan.png" CHEESEFM_SNAPSHOT_WAIT=4000 \
     timeout 90 "$bin" --add-folder "$dir/music" >/dev/null 2>&1 || true
 fi
