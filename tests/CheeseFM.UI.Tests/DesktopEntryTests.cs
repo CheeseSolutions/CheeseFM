@@ -20,10 +20,24 @@ public sealed class DesktopEntryTests : IDisposable
 
         var text = File.ReadAllText(Path.Combine(_dataHome, "applications", FileName));
         Assert.Contains("Name=CheeseFM\n", text, StringComparison.Ordinal);
-        Assert.Contains("Exec=/opt/apps/CheeseFM.AppImage", text, StringComparison.Ordinal);
+        Assert.Contains("Exec=/opt/apps/CheeseFM.AppImage\n", text, StringComparison.Ordinal);
         Assert.Contains("StartupWMClass=io.github.CheeseSolutions.CheeseFM\n", text, StringComparison.Ordinal);
         Assert.Contains("Categories=AudioVideo;Audio;Player;\n", text, StringComparison.Ordinal);
         Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(_dataHome, "icons", "hicolor", "512x512", "apps", "io.github.CheeseSolutions.CheeseFM.png")));
+    }
+
+    [Fact]
+    public void Register_removes_LocalFMs_entry_and_icon()
+    {
+        var apps = Directory.CreateDirectory(Path.Combine(_dataHome, "applications")).FullName;
+        var icons = Directory.CreateDirectory(Path.Combine(_dataHome, "icons", "hicolor", "512x512", "apps")).FullName;
+        File.WriteAllText(Path.Combine(apps, "io.github.LPeter1997.LocalFM.desktop"), "old");
+        File.WriteAllText(Path.Combine(icons, "io.github.LPeter1997.LocalFM.png"), "old");
+
+        DesktopEntry.Register(AppUpdates.DesktopEntry, "/opt/apps/CheeseFM.AppImage", _dataHome, [1]);
+
+        Assert.False(File.Exists(Path.Combine(apps, "io.github.LPeter1997.LocalFM.desktop")));
+        Assert.False(File.Exists(Path.Combine(icons, "io.github.LPeter1997.LocalFM.png")));
     }
 
     public void Dispose() => Directory.Delete(_dataHome, recursive: true);

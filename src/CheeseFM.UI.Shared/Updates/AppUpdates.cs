@@ -22,6 +22,7 @@ public static class AppUpdates
         "music;player;library;lyrics;")
     {
         FormerAppIds = [AppInfo.Legacy.AppId],
+        ExecArguments = "", // CheeseFM opens no files from the menu
     };
 }
 
