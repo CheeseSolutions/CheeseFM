@@ -42,7 +42,7 @@
           <DataTemplate x:DataType="vm:SuggestionViewModel">
             <Grid ColumnDefinitions="Auto,64,*,28,*,1.1*">
               <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" MinWidth="0" Margin="0,0,6,0" />
-              <Border Grid.Column="1" CornerRadius="5" Background="{StaticResource Surface3}" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+              <Border Grid.Column="1" CornerRadius="5" Background="{DynamicResource Hover}" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Suggestion.Kind}" Classes="small" />
               </Border>
               <TextBlock Grid.Column="2" Text="{Binding Suggestion.Current}" Classes="muted" TextDecorations="Strikethrough"
@@ -63,7 +63,7 @@
             <Border Classes="albumrow" Background="Transparent">
               <Grid ColumnDefinitions="Auto,96,*,Auto">
                 <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" MinWidth="0" Margin="0,0,6,0" IsEnabled="{Binding !Busy}" />
-                <Border Grid.Column="1" CornerRadius="5" Background="{StaticResource Surface3}" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Border Grid.Column="1" CornerRadius="5" Background="{DynamicResource Hover}" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Suggestion.KindLabel}" Classes="small" />
                 </Border>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">

@@ -6,6 +6,7 @@ using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Utilities;
 using CheeseFM.Metadata;
+using CheeseSolutions.Avalonia;
 
 namespace CheeseFM.UI.Controls;
 
@@ -92,7 +93,7 @@ public sealed class KaraokeText : TextBlock
             if (level != _levels[i]) { _levels[i] = level; _dirty = true; }
         }
         // The line's own colour fades in when it becomes current: follow it.
-        var bright = (Foreground as ISolidColorBrush)?.Color ?? Colors.White;
+        var bright = (Foreground as ISolidColorBrush)?.Color ?? AppTheme.Color(ThemeKeys.Text);
         var dim = (UnsungBrush as ISolidColorBrush)?.Color ?? bright;
         if (bright != _bright || dim != _dim) { _bright = bright; _dim = dim; _dirty = true; }
         if (_dirty) InvalidateVisual();

@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using CheeseFM.App;
 using CheeseFM.App.Visuals;
+using CheeseSolutions.Avalonia;
 
 namespace CheeseFM.UI.Controls;
 
@@ -110,8 +111,9 @@ public sealed class Visualizer : Control
         base.Render(context);
         double w = Bounds.Width, h = Bounds.Height;
         if (w <= 0 || h <= 0 || !_running) return;
-        var accent = (BarBrush as ISolidColorBrush)?.Color ?? Color.Parse("#E0567A");
-        var light = Lighten(accent, 0.35);
+        var accent = (BarBrush as ISolidColorBrush)?.Color ?? AppTheme.Color(ThemeKeys.Accent);
+        // The highlight leans toward the text colour: lighter on dark grounds, darker on light ones.
+        var light = Toward(accent, AppTheme.Color(ThemeKeys.Text), 0.35);
 
         switch (Mode)
         {
@@ -243,6 +245,6 @@ public sealed class Visualizer : Control
 
     private static Color WithAlpha(Color c, double a) => Color.FromArgb((byte)Math.Round(255 * a), c.R, c.G, c.B);
 
-    private static Color Lighten(Color c, double t) => Color.FromRgb(
-        (byte)Math.Round(c.R + (255 - c.R) * t), (byte)Math.Round(c.G + (255 - c.G) * t), (byte)Math.Round(c.B + (255 - c.B) * t));
+    private static Color Toward(Color c, Color to, double t) => Color.FromRgb(
+        (byte)Math.Round(c.R + (to.R - c.R) * t), (byte)Math.Round(c.G + (to.G - c.G) * t), (byte)Math.Round(c.B + (to.B - c.B) * t));
 }

@@ -12,6 +12,7 @@
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <!-- The suite updater's core: no Velopack here, the Android head uses it too (ADR 0016). -->
+    <PackageReference Include="CheeseSolutions.Avalonia" />
     <PackageReference Include="CheeseSolutions.Updater" />
   </ItemGroup>
   <ItemGroup>

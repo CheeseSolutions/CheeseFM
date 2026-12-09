@@ -9,7 +9,7 @@
       <TextBlock Classes="h1" Text="Sound" />
 
       <!-- Equalizer -->
-      <Border Background="{StaticResource Surface}" CornerRadius="12" Padding="18">
+      <Border Background="{DynamicResource Surface}" CornerRadius="12" Padding="18">
         <StackPanel Spacing="14">
           <Grid ColumnDefinitions="*,Auto,Auto">
             <StackPanel Orientation="Horizontal" Spacing="12">
@@ -25,12 +25,12 @@
             <Button Grid.Column="2" Classes="ghost" Command="{Binding ResetEqCommand}">Reset</Button>
           </Grid>
 
-          <Border Height="120" CornerRadius="8" Background="{StaticResource Surface2}" ClipToBounds="True"
+          <Border Height="120" CornerRadius="8" Background="{DynamicResource Fill}" ClipToBounds="True"
                   Opacity="{Binding EqEnabled, Converter={x:Static vm:SoundConverters.EnabledOpacity}}">
             <Viewbox Stretch="Fill">
               <Canvas Width="1000" Height="240">
-                <Line StartPoint="0,120" EndPoint="1000,120" Stroke="{StaticResource Line}" StrokeThickness="2" />
-                <Polyline Points="{Binding Curve}" Stroke="{StaticResource Accent}" StrokeThickness="4" StrokeJoin="Round" />
+                <Line StartPoint="0,120" EndPoint="1000,120" Stroke="{DynamicResource Border}" StrokeThickness="2" />
+                <Polyline Points="{Binding Curve}" Stroke="{DynamicResource Accent}" StrokeThickness="4" StrokeJoin="Round" />
               </Canvas>
             </Viewbox>
           </Border>
@@ -73,7 +73,7 @@
       </Border>
 
       <!-- Crossfade -->
-      <Border Background="{StaticResource Surface}" CornerRadius="12" Padding="18">
+      <Border Background="{DynamicResource Surface}" CornerRadius="12" Padding="18">
         <StackPanel Spacing="10">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="h2" Text="Crossfade" />
@@ -87,7 +87,7 @@
       </Border>
 
       <!-- Loudness -->
-      <Border Background="{StaticResource Surface}" CornerRadius="12" Padding="18">
+      <Border Background="{DynamicResource Surface}" CornerRadius="12" Padding="18">
         <StackPanel Spacing="10">
           <TextBlock Classes="h2" Text="Volume levelling (ReplayGain)" />
           <TextBlock Classes="muted small" TextWrapping="Wrap"

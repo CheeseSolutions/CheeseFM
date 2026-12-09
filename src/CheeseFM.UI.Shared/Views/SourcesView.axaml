@@ -10,7 +10,7 @@
   <StackPanel Margin="24,0,24,12" Spacing="14" MaxWidth="860" HorizontalAlignment="Left">
     <TextBlock Classes="h1" Text="Sources" />
     <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Intro}" />
-    <Border Background="{StaticResource Surface}" CornerRadius="10" Padding="16,14" IsVisible="{Binding MusicAccessMissing}">
+    <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="16,14" IsVisible="{Binding MusicAccessMissing}">
       <StackPanel Spacing="10">
         <TextBlock Text="CheeseFM needs your permission to read the music on this phone" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Classes="muted small" TextWrapping="Wrap"
@@ -27,9 +27,9 @@
     <ItemsControl ItemsSource="{Binding Sources}">
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="lib:Source">
-          <Border Background="{StaticResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
+          <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
             <Grid ColumnDefinitions="Auto,*,Auto">
-              <c:Icon Classes="icon" Data="{StaticResource IcoFolder}" Stroke="{StaticResource Muted}" />
+              <c:Icon Classes="icon" Data="{StaticResource IcoFolder}" Stroke="{DynamicResource TextMuted}" />
               <TextBlock Grid.Column="1" Text="{Binding Path}" VerticalAlignment="Center" Margin="12,0" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
               <Button Grid.Column="2" Classes="flat" ToolTip.Tip="Remove source (its tracks are kept as missing)"
                       Command="{Binding $parent[UserControl].((vm:SourcesViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
@@ -45,9 +45,9 @@
       <ItemsControl ItemsSource="{Binding Excluded}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="x:String">
-            <Border Background="{StaticResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
+            <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
               <Grid ColumnDefinitions="Auto,*,Auto">
-                <c:Icon Classes="icon" Data="{StaticResource IcoFolder}" Stroke="{StaticResource Faint}" />
+                <c:Icon Classes="icon" Data="{StaticResource IcoFolder}" Stroke="{DynamicResource TextFaint}" />
                 <TextBlock Grid.Column="1" Classes="muted" Text="{Binding}" VerticalAlignment="Center" Margin="12,0" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding}" />
                 <Button Grid.Column="2" Classes="flat" ToolTip.Tip="Stop excluding (its music is scanned again)"
                         Command="{Binding $parent[UserControl].((vm:SourcesViewModel)DataContext).UnexcludeCommand}" CommandParameter="{Binding}">
@@ -75,10 +75,10 @@
         from this computer while CheeseFM runs. Only devices on your home network that you paired can connect.
       </TextBlock>
       <CheckBox IsChecked="{Binding Enabled}">Share my library on this network</CheckBox>
-      <TextBlock Classes="small" Foreground="{StaticResource Accent}" Text="{Binding Error}" TextWrapping="Wrap"
+      <TextBlock Classes="small" Foreground="{DynamicResource Accent}" Text="{Binding Error}" TextWrapping="Wrap"
                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <StackPanel Spacing="10" IsVisible="{Binding Enabled}">
-        <Border Background="{StaticResource Surface}" CornerRadius="10" Padding="16,14">
+        <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="16,14">
           <StackPanel Spacing="8">
             <TextBlock Classes="muted small" Text="Open this address in the TV's web browser or the CheeseFM TV app" />
             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -93,7 +93,7 @@
         <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding !Pairing}">
           <Button Classes="ghost" Command="{Binding PairCommand}">Pair a device…</Button>
         </StackPanel>
-        <Border Background="{StaticResource Surface}" CornerRadius="10" Padding="16,14" IsVisible="{Binding Pairing}">
+        <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="16,14" IsVisible="{Binding Pairing}">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="4">
               <TextBlock Classes="muted small" Text="Enter this PIN on the device (valid for 10 minutes, once)" />
@@ -108,9 +108,9 @@
         <ItemsControl ItemsSource="{Binding Devices}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:ShareDeviceRow">
-              <Border Background="{StaticResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
+              <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                  <c:Icon Classes="icon" Data="{StaticResource IcoTv}" Stroke="{StaticResource Muted}" />
+                  <c:Icon Classes="icon" Data="{StaticResource IcoTv}" Stroke="{DynamicResource TextMuted}" />
                   <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="faint small" Text="{Binding Detail}" />
@@ -141,6 +141,15 @@
     <TextBlock Text="{Binding BundleStatus}" Classes="muted small" TextWrapping="Wrap"
                IsVisible="{Binding BundleStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <TextBlock Classes="faint small" TextWrapping="Wrap"><Run Text="Library data: " /><Run Text="{Binding DataFolder}" /></TextBlock>
+    <TextBlock Classes="h2" Text="Appearance" Margin="0,14,0,0" />
+    <StackPanel Spacing="10" DataContext="{Binding Appearance}" x:DataType="vm:MainViewModel">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBlock Text="Theme" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding ThemeChoice}" MinWidth="170"
+                  ToolTip.Tip="System follows your computer's light, dark and high-contrast setting" />
+      </StackPanel>
+      <CheckBox IsChecked="{Binding CoverColours}">Tint the app with colours from the playing album's cover</CheckBox>
+    </StackPanel>
     <TextBlock Classes="h2" Text="Updates" Margin="0,14,0,0" />
     <StackPanel Spacing="10" DataContext="{Binding Updater}" x:DataType="vm:UpdaterViewModel">
       <TextBlock Classes="muted" TextWrapping="Wrap"><Run Text="{Binding CurrentVersion, StringFormat='CheeseFM {0}. '}" /><Run Text="{Binding ModeText}" /></TextBlock>

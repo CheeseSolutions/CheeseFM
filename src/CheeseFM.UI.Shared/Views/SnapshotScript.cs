@@ -81,7 +81,8 @@ public static class SnapshotScript
             }
         }
         // Not when playback already carries on (resumed after "Restart now").
-        // "1" plays the first album; "all" every track (a queue long enough for background playback checks).
+        // "1" plays the album page's album, else the first album; "all" every track (a queue long enough for
+        // background playback checks).
         if (setting("CHEESEFM_SNAPSHOT_PLAY") is "1" or "all" && vm.Host.Player.State != CheeseFM.Playback.PlaybackState.Playing)
         {
             await Task.Delay(500);
@@ -89,6 +90,10 @@ public static class SnapshotScript
             {
                 vm.Host.Player.Repeat = CheeseFM.App.RepeatMode.All;
                 vm.Host.Player.PlayTracks(vm.Host.Queries.Tracks(""));
+            }
+            else if (vm.CurrentPage is AlbumDetailViewModel albumPage)
+            {
+                vm.Albums.PlayCommand.Execute(albumPage.Album);
             }
             else if (vm.Albums.Albums.FirstOrDefault() is { } first)
             {
