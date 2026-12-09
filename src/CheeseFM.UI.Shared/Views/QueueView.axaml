@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:lib="using:CheeseFM.Library"
              xmlns:c="using:CheeseFM.UI.Controls"
@@ -32,12 +33,12 @@
               <Border Width="36" Height="36" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource Hover}" HorizontalAlignment="Left">
                 <Panel>
                   <!-- No cover: the same faint note as the player bar -->
-                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.4" />
+                  <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.4" />
                   <c:CoverImage Path="{Binding Track.CoverPath}" DecodeWidth="72" />
                 </Panel>
               </Border>
               <Border Width="36" Height="36" CornerRadius="4" Background="{DynamicResource Scrim}" HorizontalAlignment="Left" IsVisible="{Binding IsCurrent}">
-                <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="14" Height="14" Fill="{DynamicResource Accent}" />
+                <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Play}" Width="14" Height="14" Stroke="{DynamicResource Accent}" />
               </Border>
             </Panel>
             <StackPanel Grid.Column="1" Classes="titlecol" VerticalAlignment="Center" Margin="4,0,12,0">
@@ -48,13 +49,13 @@
             <TextBlock Grid.Column="3" Text="{Binding Track.DurationMs, Converter={x:Static ui:Converters.Duration}}" Classes="muted" VerticalAlignment="Center" HorizontalAlignment="Right" />
             <StackPanel Grid.Column="4" Classes="actions" Orientation="Horizontal" Spacing="2" Margin="14,0,0,0">
               <Button Classes="flat" Padding="4" ToolTip.Tip="Move up" Command="{Binding $parent[UserControl].((vm:QueueViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding}">
-                <c:Icon Classes="icon" Data="{StaticResource IcoUp}" Width="14" Height="14" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.ChevronUp}" Width="14" Height="14" />
               </Button>
               <Button Classes="flat" Padding="4" ToolTip.Tip="Move down" Command="{Binding $parent[UserControl].((vm:QueueViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding}">
-                <c:Icon Classes="icon" Data="{StaticResource IcoDown}" Width="14" Height="14" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.ChevronDown}" Width="14" Height="14" />
               </Button>
               <Button Classes="flat" Padding="4" ToolTip.Tip="Remove" Command="{Binding $parent[UserControl].((vm:QueueViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
-                <c:Icon Classes="icon" Data="{StaticResource IcoTrash}" Width="14" Height="14" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Trash2}" Width="14" Height="14" />
               </Button>
             </StackPanel>
           </Grid>

@@ -127,9 +127,9 @@ public sealed class AppHost : IDisposable
     {
         Player.RestoreState();
         // "Restart now" for an update: carry on where the music was.
-        if (History.Get(ViewModels.UpdaterViewModel.ResumeKey) == "1")
+        if (History.Get(Updates.AppUpdates.ResumeKey) == "1")
         {
-            _ = History.SetAsync(ViewModels.UpdaterViewModel.ResumeKey, "");
+            _ = History.SetAsync(Updates.AppUpdates.ResumeKey, "");
             Log.Info("Host", "Updated: playing on where the music was");
             Player.Play("update restart");
         }

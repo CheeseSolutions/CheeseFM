@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:c="using:CheeseFM.UI.Controls"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:v="using:CheeseFM.UI.Views"
@@ -15,7 +16,7 @@
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
         <Button Classes="ghost" Command="{Binding SuggestFixesCommand}" ToolTip.Tip="Remove '(Official Video)', '- Topic', remaster notes and similar">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <c:Icon Classes="icon" Data="{StaticResource IcoMagic}" Width="15" Height="15" />
+            <cs:Icon Classes="icon" Data="{x:Static cs:Icons.WandSparkles}" Width="15" Height="15" />
             <TextBlock Text="Suggest fixes" />
           </StackPanel>
         </Button>

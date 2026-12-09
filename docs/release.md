@@ -89,7 +89,8 @@ dotnet cheese package -r <rid> --version x.y.z [--notes notes.md] [--previous <d
   new version shows them once as **What's new**. Notes for a version that never got installed are dropped.
 - The AppImage asks once to add itself to the applications menu (Sources → Updates keeps the button).
 - The updater is CheeseHub's (`CheeseSolutions.Updater`, `.Updater.Velopack`; ADR 0016): `Updates/AppUpdates.cs` holds
-  CheeseFM's names, `UpdaterViewModel` keeps the banner and the vibe and resume rules, and the state stays in the kv
+  CheeseFM's names. The banner, Sources → Updates and What's new are the suite's (`CheeseSolutions.Avalonia`,
+  `UpdateBannerViewModel`, ADR 0018); `MainViewModel`'s `IUpdaterHost` adds the vibe and resume rules, and the state stays in the kv
   store (`update.check`, `update.skipped`, `update.notes`, `update.notesVersion`, `update.nightly`).
 - `CHEESEFM_UPDATE_SOURCE=<folder or URL of vpk output>` replaces the GitHub feed, to try an update before publishing:
 

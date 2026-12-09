@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:lib="using:CheeseFM.Library"
              xmlns:c="using:CheeseFM.UI.Controls"
@@ -16,7 +17,7 @@
           <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding CreateCommand}" /></TextBox.KeyBindings>
         </TextBox>
         <Button Grid.Column="1" Classes="flat" Command="{Binding CreateCommand}" ToolTip.Tip="Create playlist" Margin="4,0,0,0">
-          <c:Icon Classes="icon" Data="{StaticResource IcoPlus}" />
+          <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Plus}" />
         </Button>
       </Grid>
       <ListBox Classes="nav" ItemsSource="{Binding Playlists}" SelectedItem="{Binding Selected}">
@@ -29,7 +30,7 @@
               </StackPanel>
               <Button Grid.Column="1" Classes="flat" Padding="4" ToolTip.Tip="Delete playlist"
                       Command="{Binding $parent[UserControl].((vm:PlaylistsViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}">
-                <c:Icon Classes="icon" Data="{StaticResource IcoTrash}" Width="14" Height="14" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Trash2}" Width="14" Height="14" />
               </Button>
             </Grid>
           </DataTemplate>
@@ -38,7 +39,7 @@
     </DockPanel>
     <StackPanel Classes="detail" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" MaxWidth="360"
                 IsVisible="{Binding Playlists.Count, Converter={x:Static ui:Converters.IsZero}}">
-      <c:Icon Classes="icon" Data="{StaticResource IcoPlaylist}" Width="40" Height="40" Stroke="{DynamicResource TextFaint}" HorizontalAlignment="Center" />
+      <cs:Icon Classes="icon" Data="{x:Static cs:Icons.ListMusic}" Width="40" Height="40" Stroke="{DynamicResource TextFaint}" HorizontalAlignment="Center" />
       <TextBlock Classes="h2" Text="No playlists yet" HorizontalAlignment="Center" />
       <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
                  Text="Name a new one, save the queue from the Queue page, or open any track's menu and add it to a playlist." />
@@ -56,7 +57,7 @@
             <Border Width="36" Height="36" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource Hover}" HorizontalAlignment="Left">
               <Panel>
                   <!-- No cover: the same faint note as the player bar -->
-                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.4" />
+                  <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.4" />
                   <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="72" />
                 </Panel>
             </Border>

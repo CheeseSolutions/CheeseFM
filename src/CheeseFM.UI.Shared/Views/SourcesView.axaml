@@ -1,5 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:u="using:CheeseSolutions.Avalonia.Updates"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:lib="using:CheeseFM.Library"
              xmlns:c="using:CheeseFM.UI.Controls"
@@ -29,11 +31,11 @@
         <DataTemplate x:DataType="lib:Source">
           <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
             <Grid ColumnDefinitions="Auto,*,Auto">
-              <c:Icon Classes="icon" Data="{StaticResource IcoFolder}" Stroke="{DynamicResource TextMuted}" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Folder}" Stroke="{DynamicResource TextMuted}" />
               <TextBlock Grid.Column="1" Text="{Binding Path}" VerticalAlignment="Center" Margin="12,0" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
               <Button Grid.Column="2" Classes="flat" ToolTip.Tip="Remove source (its tracks are kept as missing)"
                       Command="{Binding $parent[UserControl].((vm:SourcesViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
-                <c:Icon Classes="icon" Data="{StaticResource IcoTrash}" Width="16" Height="16" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Trash2}" Width="16" Height="16" />
               </Button>
             </Grid>
           </Border>
@@ -47,11 +49,11 @@
           <DataTemplate x:DataType="x:String">
             <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
               <Grid ColumnDefinitions="Auto,*,Auto">
-                <c:Icon Classes="icon" Data="{StaticResource IcoFolder}" Stroke="{DynamicResource TextFaint}" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Folder}" Stroke="{DynamicResource TextFaint}" />
                 <TextBlock Grid.Column="1" Classes="muted" Text="{Binding}" VerticalAlignment="Center" Margin="12,0" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding}" />
                 <Button Grid.Column="2" Classes="flat" ToolTip.Tip="Stop excluding (its music is scanned again)"
                         Command="{Binding $parent[UserControl].((vm:SourcesViewModel)DataContext).UnexcludeCommand}" CommandParameter="{Binding}">
-                  <c:Icon Classes="icon" Data="{StaticResource IcoClose}" Width="14" Height="14" />
+                  <cs:Icon Classes="icon" Data="{x:Static cs:Icons.X}" Width="14" Height="14" />
                 </Button>
               </Grid>
             </Border>
@@ -110,14 +112,14 @@
             <DataTemplate x:DataType="vm:ShareDeviceRow">
               <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                  <c:Icon Classes="icon" Data="{StaticResource IcoTv}" Stroke="{DynamicResource TextMuted}" />
+                  <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Tv}" Stroke="{DynamicResource TextMuted}" />
                   <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="faint small" Text="{Binding Detail}" />
                   </StackPanel>
                   <Button Grid.Column="2" Classes="flat" ToolTip.Tip="Remove (it has to pair again to connect)"
                           Command="{Binding $parent[ItemsControl].((vm:ShareViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
-                    <c:Icon Classes="icon" Data="{StaticResource IcoTrash}" Width="16" Height="16" />
+                    <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Trash2}" Width="16" Height="16" />
                   </Button>
                 </Grid>
               </Border>
@@ -151,7 +153,7 @@
       <CheckBox IsChecked="{Binding CoverColours}">Tint the app with colours from the playing album's cover</CheckBox>
     </StackPanel>
     <TextBlock Classes="h2" Text="Updates" Margin="0,14,0,0" />
-    <StackPanel Spacing="10" DataContext="{Binding Updater}" x:DataType="vm:UpdaterViewModel">
+    <StackPanel Spacing="10" DataContext="{Binding Updater}" x:DataType="u:UpdateBannerViewModel">
       <TextBlock Classes="muted" TextWrapping="Wrap"><Run Text="{Binding CurrentVersion, StringFormat='CheeseFM {0}. '}" /><Run Text="{Binding ModeText}" /></TextBlock>
       <CheckBox IsChecked="{Binding CheckOnStart}" IsVisible="{Binding CanCheck}">Check for updates when CheeseFM starts</CheckBox>
       <CheckBox IsChecked="{Binding NightlyBuilds}" IsVisible="{Binding CanChooseNightlies}"
@@ -160,10 +162,11 @@
         <Button Classes="ghost" Command="{Binding CheckNowCommand}">Check now</Button>
         <TextBlock Text="{Binding StatusText}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding CanAddToMenu}">
-        <Button Classes="ghost" Command="{Binding AddToMenuCommand}">Add to applications menu</Button>
-        <TextBlock Text="{Binding MenuText}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
-      </StackPanel>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0" DataContext="{Binding AppMenu}" x:DataType="vm:AppMenuViewModel"
+                IsVisible="{Binding CanAddToMenu}">
+      <Button Classes="ghost" Command="{Binding AddToMenuCommand}">Add to applications menu</Button>
+      <TextBlock Text="{Binding MenuText}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
     </StackPanel>
   </StackPanel>
   </ScrollViewer>

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:c="using:CheeseFM.UI.Controls"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              x:Class="CheeseFM.UI.Views.FieldBox"
@@ -10,8 +11,8 @@
                      FilterMode="ContainsOrdinal" MinimumPrefixLength="1" MaxDropDownHeight="240" />
     <ToggleButton Grid.Column="1" Classes="lock" IsChecked="{Binding Locked, Mode=TwoWay}" ToolTip.Tip="{Binding LockTip}" Margin="2,0,0,0">
       <Panel>
-        <c:Icon Classes="icon" Data="{StaticResource IcoLock}" Width="14" Height="14" IsVisible="{Binding Locked}" />
-        <c:Icon Classes="icon" Data="{StaticResource IcoUnlock}" Width="14" Height="14" IsVisible="{Binding !Locked}" />
+        <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Lock}" Width="14" Height="14" IsVisible="{Binding Locked}" />
+        <cs:Icon Classes="icon" Data="{x:Static cs:Icons.LockOpen}" Width="14" Height="14" IsVisible="{Binding !Locked}" />
       </Panel>
     </ToggleButton>
   </Grid>

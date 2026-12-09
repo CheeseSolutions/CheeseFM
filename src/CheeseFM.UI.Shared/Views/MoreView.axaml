@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:c="using:CheeseFM.UI.Controls"
              x:Class="CheeseFM.UI.Views.MoreView"
@@ -19,7 +20,7 @@
                     Command="{Binding $parent[ItemsControl].((vm:MoreViewModel)DataContext).MainVm.NavigateToCommand}"
                     CommandParameter="{Binding}">
               <Grid ColumnDefinitions="Auto,*,Auto">
-                <c:Icon Classes="icon" Data="{Binding Icon}" />
+                <cs:Icon Classes="icon" Data="{Binding Icon}" />
                 <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="Medium" Margin="16,0,0,0" />
                 <Border Grid.Column="2" Classes="badge" IsVisible="{Binding HasBadge}">
                   <TextBlock Text="{Binding BadgeText}" />

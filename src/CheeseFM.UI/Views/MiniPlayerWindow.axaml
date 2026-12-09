@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
         xmlns:vm="using:CheeseFM.UI.ViewModels"
         xmlns:c="using:CheeseFM.UI.Controls"
         x:Class="CheeseFM.UI.Views.MiniPlayerWindow"
@@ -21,7 +22,7 @@
     <Border Grid.RowSpan="2" Width="88" Height="88" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Hover}"
             VerticalAlignment="Top">
       <Panel>
-        <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="28" Height="28" Stroke="{DynamicResource TextFaint}" />
+        <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="28" Height="28" Stroke="{DynamicResource TextFaint}" />
         <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="176" />
       </Panel>
     </Border>
@@ -45,25 +46,25 @@
       <Button Grid.Column="1" Classes="flat" x:Name="LyricsButton" x:DataType="vm:LyricsViewModel" DataContext="{x:Null}"
               Classes.on="{Binding MiniLyrics}" Command="{Binding ToggleMiniLyricsCommand}"
               ToolTip.Tip="Show the line being sung (L)" VerticalAlignment="Top" Margin="6,-4,0,0">
-        <c:Icon Classes="icon" Data="{StaticResource IcoLyrics}" />
+        <cs:Icon Classes="icon" Data="{StaticResource IcoLyrics}" />
       </Button>
       <Button Grid.Column="2" Classes="flat" x:Name="ExpandButton" ToolTip.Tip="Back to the full window"
               VerticalAlignment="Top" Margin="0,-4,-4,0">
-        <c:Icon Classes="icon" Data="{StaticResource IcoExpand}" />
+        <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Maximize2}" />
       </Button>
       <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" VerticalAlignment="Bottom">
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Classes="flat" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous">
-          <c:Icon Classes="icon fill" Data="{StaticResource IcoPrev}" />
+          <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.SkipBack}" />
         </Button>
         <Button Classes="play" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play/Pause (Space)">
           <Panel>
-            <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="20" Height="20" Margin="3,0,0,0" IsVisible="{Binding !IsPlaying}" />
-            <c:Icon Classes="icon fill" Data="{StaticResource IcoPause}" Width="18" Height="18" IsVisible="{Binding IsPlaying}" />
+            <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Play}" Width="20" Height="20" Margin="3,0,0,0" IsVisible="{Binding !IsPlaying}" />
+            <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Pause}" Width="18" Height="18" IsVisible="{Binding IsPlaying}" />
           </Panel>
         </Button>
         <Button Classes="flat" Command="{Binding NextCommand}" ToolTip.Tip="Next">
-          <c:Icon Classes="icon fill" Data="{StaticResource IcoNext}" />
+          <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.SkipForward}" />
         </Button>
         <TextBlock VerticalAlignment="Center" Classes="faint small" Margin="6,0,0,0">
           <Run Text="{Binding PositionText}" /><Run Text=" / " /><Run Text="{Binding DurationText}" />
@@ -73,8 +74,8 @@
       <Grid Grid.Column="1" ColumnDefinitions="Auto,*" Margin="8,0,0,0" VerticalAlignment="Center">
         <Button Classes="flat" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute (scroll to change volume)">
           <Panel>
-            <c:Icon Classes="icon" Data="{StaticResource IcoVolume}" IsVisible="{Binding !Muted}" />
-            <c:Icon Classes="icon" Data="{StaticResource IcoVolumeMute}" IsVisible="{Binding Muted}" />
+            <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Volume2}" IsVisible="{Binding !Muted}" />
+            <cs:Icon Classes="icon" Data="{x:Static cs:Icons.VolumeX}" IsVisible="{Binding Muted}" />
           </Panel>
         </Button>
         <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" Classes="seek" VerticalAlignment="Center" />

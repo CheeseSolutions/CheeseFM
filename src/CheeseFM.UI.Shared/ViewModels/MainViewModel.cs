@@ -9,6 +9,7 @@ using CheeseFM.Library;
 using CheeseFM.UI.Controls;
 using CheeseFM.UI.Updates;
 using CheeseSolutions.Avalonia;
+using CheeseSolutions.Avalonia.Updates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -57,7 +58,9 @@ public sealed partial class MainViewModel : ObservableObject
         Lyrics = new LyricsViewModel(host);
         Vibe = new VibeViewModel(this);
         Share = new ShareViewModel(this);
-        Updater = new UpdaterViewModel(new UpdaterHost(this), CreateUpdateService(HostUpdateState.ParseNightly(host.History.Get(HostUpdateState.NightlyKey))), AppInfo.Version);
+        var updaterHost = new UpdaterHost(this);
+        Updater = AppUpdates.CreateBanner(updaterHost, CreateUpdateService(HostUpdateState.ParseNightly(host.History.Get(HostUpdateState.NightlyKey))), AppInfo.Version);
+        AppMenu = new AppMenuViewModel(updaterHost);
         // One side panel at a time: lyrics, the vibe, or What's new.
         Lyrics.PropertyChanged += (_, e) =>
         {
@@ -72,11 +75,11 @@ public sealed partial class MainViewModel : ObservableObject
                 if (Vibe.IsOpen) Updater.WhatsNewOpen = false;
                 OnPropertyChanged(nameof(SheetOpen));
             }
-            if (e.PropertyName == nameof(VibeViewModel.InVibe)) Updater.VibeChanged();
+            if (e.PropertyName == nameof(VibeViewModel.InVibe)) Updater.RestartConditionsChanged();
         };
         Updater.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName != nameof(UpdaterViewModel.WhatsNewOpen)) return;
+            if (e.PropertyName != nameof(UpdateBannerViewModel.WhatsNewOpen)) return;
             if (Updater.WhatsNewOpen) { Lyrics.IsOpen = false; Vibe.IsOpen = false; }
             OnPropertyChanged(nameof(SheetOpen));
         };
@@ -89,16 +92,16 @@ public sealed partial class MainViewModel : ObservableObject
         var caps = host.Capabilities;
         Nav =
         [
-            new("Albums", Icon("IcoAlbum"), Albums),
-            new("Artists", Icon("IcoArtist"), new ArtistsViewModel(this)),
-            new("Tracks", Icon("IcoTracks"), new TracksViewModel(this)),
-            new("Playlists", Icon("IcoPlaylist"), new PlaylistsViewModel(this)),
-            new("Queue", Icon("IcoQueue"), Queue),
-            new("Stats", Icon("IcoStats"), new StatsViewModel(this)),
-            .. caps.Editing ? [new NavItem("Tidy up", Icon("IcoMagic"), Tidy)] : Array.Empty<NavItem>(),
-            new("Sound", Icon("IcoSliders"), new SoundViewModel(this)),
-            .. caps.Import ? [new NavItem("Import", Icon("IcoImport"), new ImportViewModel(this))] : Array.Empty<NavItem>(),
-            new("Sources", Icon("IcoFolder"), Sources),
+            new("Albums", Icons.Disc3, Albums),
+            new("Artists", Icons.User, new ArtistsViewModel(this)),
+            new("Tracks", Icons.Music, new TracksViewModel(this)),
+            new("Playlists", Icons.ListMusic, new PlaylistsViewModel(this)),
+            new("Queue", Icons.ListOrdered, Queue),
+            new("Stats", Icons.ChartColumn, new StatsViewModel(this)),
+            .. caps.Editing ? [new NavItem("Tidy up", Icons.WandSparkles, Tidy)] : Array.Empty<NavItem>(),
+            new("Sound", Icons.SlidersVertical, new SoundViewModel(this)),
+            .. caps.Import ? [new NavItem("Import", Icons.Import, new ImportViewModel(this))] : Array.Empty<NavItem>(),
+            new("Sources", Icons.Folder, Sources),
         ];
         _selectedNav = Nav[0];
         Nav[0].IsSelected = true;
@@ -234,7 +237,10 @@ public sealed partial class MainViewModel : ObservableObject
     public LyricsViewModel Lyrics { get; }
     public VibeViewModel Vibe { get; }
     public ShareViewModel Share { get; }
-    public UpdaterViewModel Updater { get; }
+    public UpdateBannerViewModel Updater { get; }
+
+    /// <summary>The AppImage's applications-menu entry (Sources → Updates).</summary>
+    public AppMenuViewModel AppMenu { get; }
     public AlbumsViewModel Albums { get; }
     public QueueViewModel Queue { get; }
     public SourcesViewModel Sources { get; }
@@ -432,14 +438,11 @@ public sealed partial class MainViewModel : ObservableObject
         Dispatcher.UIThread.Post(() => Counts = $"{tracks:N0} tracks · {albums:N0} albums · {artists:N0} artists");
     });
 
-    private static Geometry? Icon(string key) =>
-        Application.Current!.TryGetResource(key, null, out var g) ? g as Geometry : null;
-
     /// <summary>The platform's updater (Velopack or a release notice); snapshot runs get a canned update and no network.</summary>
     private static IUpdateService CreateUpdateService(bool? nightlyBuilds) =>
         // quit/restart press the real buttons (against CHEESEFM_UPDATE_SOURCE): the local update round trip.
         Environment.GetEnvironmentVariable("CHEESEFM_SNAPSHOT_UPDATE") is { Length: > 0 } shot and not ("quit" or "restart")
-            ? new SnapshotUpdateService(shot == "notice" ? UpdateMode.NoticeOnly : UpdateMode.InApp)
+            ? new SnapshotUpdateService(shot == "notice" ? UpdateMode.NoticeOnly : UpdateMode.InApp) { StallDownload = shot == "downloading" }
             : App.Platform?.CreateUpdateService(nightlyBuilds) ?? new NoUpdateService();
 
     /// <summary>The app as the updater sees it.</summary>
@@ -448,18 +451,25 @@ public sealed partial class MainViewModel : ObservableObject
         public string? GetSetting(string key) => main.Host.History.Get(key);
         public void SetSetting(string key, string value) => _ = main.Host.History.SetAsync(key, value);
         public void Notify(string message) => main.Notify(message);
-        public bool IsPlaying => main.Host.Player.State == CheeseFM.Playback.PlaybackState.Playing;
-        public bool InVibe => main.Host.Vibe.Role != CheeseFM.Vibe.VibeRole.None;
+        private bool IsPlaying => main.Host.Player.State == CheeseFM.Playback.PlaybackState.Playing;
 
-        public async Task PrepareRestartAsync()
+        /// <summary>Restarting would end a vibe (for everyone, when hosting): only "When I quit" then.</summary>
+        public bool CanRestartNow => main.Host.Vibe.Role == CheeseFM.Vibe.VibeRole.None;
+
+        /// <summary>Pauses, saves the queue and position, and (when music was playing) asks the next start to resume.
+        /// Completes once that is on disk: the update ends the process right after.</summary>
+        public async Task<bool> PrepareRestartAsync()
         {
             var player = main.Host.Player;
             var playing = IsPlaying;
             player.Pause("update restart");
             player.SaveState(force: true);
             // The writer runs in order: once this is stored, so is the state above.
-            await main.Host.History.SetAsync(UpdaterViewModel.ResumeKey, playing ? "1" : "");
+            await main.Host.History.SetAsync(AppUpdates.ResumeKey, playing ? "1" : "");
+            return true;
         }
+
+        public void RestartFailed() => main.Host.History.SetAsync(AppUpdates.ResumeKey, "");
 
         public Task OpenUrlAsync(string url)
         {

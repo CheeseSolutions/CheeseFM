@@ -72,6 +72,14 @@ public partial class MainView : UserControl
     /// <summary>Where the desktop window puts its caption buttons.</summary>
     public ContentControl CaptionButtonSlot => CaptionSlot;
 
+    /// <summary>Shows the app icon as the title bar's brand mark in place of the note glyph.</summary>
+    public void SetBrandIcon(Avalonia.Media.IImage icon)
+    {
+        BrandIcon.Source = icon;
+        BrandIcon.IsVisible = true;
+        BrandGlyph.IsVisible = false;
+    }
+
     /// <summary>The person asked to switch to the miniplayer.</summary>
     public event Action? MiniPlayerRequested;
 

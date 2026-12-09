@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:c="using:CheeseFM.UI.Controls"
              x:Class="CheeseFM.UI.Views.TidyView"
@@ -76,7 +77,7 @@
                           Command="{Binding $parent[UserControl].((vm:TidyViewModel)DataContext).ApplyAlbumCommand}" CommandParameter="{Binding}">Apply</Button>
                   <Button Classes="flat hover" ToolTip.Tip="Dismiss: keep things as they are" IsEnabled="{Binding !Busy}"
                           Command="{Binding $parent[UserControl].((vm:TidyViewModel)DataContext).DismissAlbumCommand}" CommandParameter="{Binding}">
-                    <c:Icon Classes="icon" Data="{StaticResource IcoClose}" Width="16" Height="16" />
+                    <cs:Icon Classes="icon" Data="{x:Static cs:Icons.X}" Width="16" Height="16" />
                   </Button>
                 </StackPanel>
               </Grid>

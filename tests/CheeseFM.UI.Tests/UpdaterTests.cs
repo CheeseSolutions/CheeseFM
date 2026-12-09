@@ -1,11 +1,14 @@
-using CheeseFM.UI.Controls;
 using CheeseFM.UI.Updates;
 using CheeseFM.UI.ViewModels;
+using CheeseSolutions.Avalonia.Updates;
 using CheeseSolutions.Updater;
 
 namespace CheeseFM.UI.Tests;
 
-/// <summary>The update banner's flow (ported from CheeseGit), against a fake release source and a fake app.</summary>
+/// <summary>
+/// The suite's update banner (CheeseSolutions.Avalonia) on CheeseFM's settings and hooks, against a fake release source
+/// and a fake app: the storage keys, the music around "Restart now", and no restart in a vibe.
+/// </summary>
 public sealed class UpdaterTests
 {
     private sealed class FakeUpdates(UpdateMode mode = UpdateMode.InApp) : IUpdateService
@@ -28,7 +31,13 @@ public sealed class UpdaterTests
             return DownloadFails is { } e ? Task.FromException(e) : Task.CompletedTask;
         }
 
-        public void ApplyAndRestart(AvailableUpdate update) => Calls.Add("restart " + update.Version);
+        public Exception? ApplyFails { get; set; }
+
+        public void ApplyAndRestart(AvailableUpdate update)
+        {
+            if (ApplyFails is { } e) throw e;
+            Calls.Add("restart " + update.Version);
+        }
         public void ApplyOnExit(AvailableUpdate update) => Calls.Add("on-quit " + update.Version);
     }
 
@@ -44,12 +53,16 @@ public sealed class UpdaterTests
         public void SetSetting(string key, string value) => Store[key] = value;
         public void Notify(string message) => Notices.Add(message);
 
-        public Task PrepareRestartAsync()
+        public bool CanRestartNow => !InVibe;
+
+        public Task<bool> PrepareRestartAsync()
         {
             Calls.Add("prepare");
-            Store[UpdaterViewModel.ResumeKey] = IsPlaying ? "1" : "";
-            return Task.CompletedTask;
+            Store[AppUpdates.ResumeKey] = IsPlaying ? "1" : "";
+            return Task.FromResult(true);
         }
+
+        public void RestartFailed() => Store[AppUpdates.ResumeKey] = "";
 
         public Task OpenUrlAsync(string url)
         {
@@ -58,7 +71,8 @@ public sealed class UpdaterTests
         }
     }
 
-    private static UpdaterViewModel Create(FakeHost host, FakeUpdates updates, string version = "1.1.0") => new(host, updates, version);
+    private static UpdateBannerViewModel Create(FakeHost host, FakeUpdates updates, string version = "1.1.0") =>
+        AppUpdates.CreateBanner(host, updates, version);
 
     [Fact]
     public async Task Startup_check_offers_a_newer_version()
@@ -75,17 +89,17 @@ public sealed class UpdaterTests
     {
         var off = new FakeUpdates();
         var host = new FakeHost();
-        host.Store[UpdaterViewModel.CheckKey] = "0";
+        host.Store[HostUpdateState.CheckKey] = "0";
         await Create(host, off).CheckOnStartAsync();
         Assert.Empty(off.Calls);
 
         var skipped = new FakeUpdates();
         var host2 = new FakeHost();
-        host2.Store[UpdaterViewModel.SkippedKey] = "1.2.0";
+        host2.Store[HostUpdateState.SkippedKey] = "1.2.0";
         var vm = Create(host2, skipped);
         await vm.CheckOnStartAsync();
         Assert.False(vm.ShowBanner);
-        await vm.CheckNowCommand.ExecuteAsync(null); // asked for: offered anyway
+        await vm.CheckNowCommand.ExecuteAsync(); // asked for: offered anyway
         Assert.True(vm.ShowBanner);
     }
 
@@ -98,12 +112,12 @@ public sealed class UpdaterTests
         await vm.CheckOnStartAsync();
         Assert.Empty(host.Notices);
         Assert.Null(vm.StatusText);
-        await vm.CheckNowCommand.ExecuteAsync(null);
+        await vm.CheckNowCommand.ExecuteAsync();
         Assert.Equal("Could not check for updates: offline", vm.StatusText);
 
         updates.CheckFails = null;
         updates.Latest = null;
-        await vm.CheckNowCommand.ExecuteAsync(null);
+        await vm.CheckNowCommand.ExecuteAsync();
         Assert.Equal("CheeseFM 1.1.0 is up to date.", vm.StatusText);
     }
 
@@ -114,14 +128,14 @@ public sealed class UpdaterTests
         var host = new FakeHost();
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
-        await vm.UpdateOnQuitCommand.ExecuteAsync(null);
+        await vm.WhenIQuitCommand.ExecuteAsync();
         Assert.Equal(["check", "download 1.2.0", "on-quit 1.2.0"], updates.Calls);
         Assert.False(vm.ShowBanner);
         Assert.True(vm.ReadyOnExit);
-        Assert.Equal("- New things", host.Store[UpdaterViewModel.NotesKey]);
-        Assert.Equal("1.2.0", host.Store[UpdaterViewModel.NotesVersionKey]);
+        Assert.Equal("- New things", host.Store[HostUpdateState.NotesKey]);
+        Assert.Equal("1.2.0", host.Store[HostUpdateState.NotesVersionKey]);
         Assert.Empty(host.Calls); // the music plays on
-        await vm.CheckNowCommand.ExecuteAsync(null);
+        await vm.CheckNowCommand.ExecuteAsync();
         Assert.False(vm.ShowBanner); // not offered twice
     }
 
@@ -132,9 +146,9 @@ public sealed class UpdaterTests
         var host = new FakeHost { IsPlaying = true };
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
-        await vm.RestartNowCommand.ExecuteAsync(null);
+        await vm.RestartNowCommand.ExecuteAsync();
         Assert.Equal(["prepare"], host.Calls);
-        Assert.Equal("1", host.Store[UpdaterViewModel.ResumeKey]);
+        Assert.Equal("1", host.Store[AppUpdates.ResumeKey]);
         Assert.Equal("restart 1.2.0", updates.Calls[^1]);
     }
 
@@ -147,11 +161,11 @@ public sealed class UpdaterTests
         await vm.CheckOnStartAsync();
         Assert.True(vm.ShowBanner);
         Assert.False(vm.CanRestart);
-        await vm.RestartNowCommand.ExecuteAsync(null);
+        await vm.RestartNowCommand.ExecuteAsync();
         Assert.DoesNotContain(updates.Calls, c => c.StartsWith("restart", StringComparison.Ordinal));
 
         host.InVibe = false;
-        vm.VibeChanged();
+        vm.RestartConditionsChanged();
         Assert.True(vm.CanRestart);
     }
 
@@ -162,11 +176,11 @@ public sealed class UpdaterTests
         var host = new FakeHost();
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
-        await vm.UpdateOnQuitCommand.ExecuteAsync(null);
+        await vm.WhenIQuitCommand.ExecuteAsync();
         Assert.True(vm.ShowBanner);
         Assert.False(vm.IsDownloading);
         Assert.Equal("Could not download the update: disk full", Assert.Single(host.Notices));
-        Assert.DoesNotContain(UpdaterViewModel.NotesVersionKey, host.Store.Keys);
+        Assert.DoesNotContain(HostUpdateState.NotesVersionKey, host.Store.Keys);
     }
 
     [Fact]
@@ -177,10 +191,10 @@ public sealed class UpdaterTests
         await vm.CheckOnStartAsync();
         vm.DismissCommand.Execute(null);
         Assert.False(vm.ShowBanner);
-        Assert.DoesNotContain(UpdaterViewModel.SkippedKey, host.Store.Keys);
+        Assert.DoesNotContain(HostUpdateState.SkippedKey, host.Store.Keys);
         await vm.CheckOnStartAsync();
         vm.SkipCommand.Execute(null);
-        Assert.Equal("1.2.0", host.Store[UpdaterViewModel.SkippedKey]);
+        Assert.Equal("1.2.0", host.Store[HostUpdateState.SkippedKey]);
     }
 
     [Fact]
@@ -192,8 +206,8 @@ public sealed class UpdaterTests
         await vm.CheckOnStartAsync();
         Assert.True(vm.IsNoticeOnly);
         Assert.False(vm.CanRestart);
-        await vm.UpdateOnQuitCommand.ExecuteAsync(null);
-        await vm.OpenReleasePageCommand.ExecuteAsync(null);
+        await vm.WhenIQuitCommand.ExecuteAsync();
+        await vm.OpenReleasePageCommand.ExecuteAsync();
         Assert.Equal(["check"], updates.Calls);
         Assert.Equal(["open https://example.invalid/1.2.0"], host.Calls);
     }
@@ -213,8 +227,8 @@ public sealed class UpdaterTests
     public void Whats_new_shows_once_for_the_installed_version()
     {
         var host = new FakeHost();
-        host.Store[UpdaterViewModel.NotesKey] = "- New things";
-        host.Store[UpdaterViewModel.NotesVersionKey] = "1.2.0";
+        host.Store[HostUpdateState.NotesKey] = "- New things";
+        host.Store[HostUpdateState.NotesVersionKey] = "1.2.0";
         var vm = Create(host, new FakeUpdates(), "1.2.0");
         vm.ShowWhatsNewIfUpdated();
         Assert.True(vm.WhatsNewOpen);
@@ -230,64 +244,43 @@ public sealed class UpdaterTests
     public void Whats_new_waits_for_the_install_and_drops_stale_notes()
     {
         var host = new FakeHost();
-        host.Store[UpdaterViewModel.NotesKey] = "- New things";
-        host.Store[UpdaterViewModel.NotesVersionKey] = "1.2.0";
+        host.Store[HostUpdateState.NotesKey] = "- New things";
+        host.Store[HostUpdateState.NotesVersionKey] = "1.2.0";
         Create(host, new FakeUpdates(), "1.1.0").ShowWhatsNewIfUpdated(); // not installed yet (still waiting for the quit)
-        Assert.Equal("1.2.0", host.Store[UpdaterViewModel.NotesVersionKey]);
+        Assert.Equal("1.2.0", host.Store[HostUpdateState.NotesVersionKey]);
 
         var later = Create(host, new FakeUpdates(), "1.3.0"); // 1.2.0 never installed; a later version did
         later.ShowWhatsNewIfUpdated();
         Assert.False(later.WhatsNewOpen);
-        Assert.Equal("", host.Store[UpdaterViewModel.NotesVersionKey]);
+        Assert.Equal("", host.Store[HostUpdateState.NotesVersionKey]);
     }
 
     [Fact]
-    public void Markdown_blocks()
+    public async Task A_failed_restart_does_not_resume_the_music_next_time()
     {
-        var blocks = MarkdownView.Parse("""
-            ## Highlights
-
-            - First item
-              continued here
-            - Second
-              - Nested
-            1. Numbered
-
-            A paragraph
-            on two lines.
-            ```
-            code *not* parsed
-            ```
-            """);
-        Assert.Equal(
-            [
-                new(MarkdownView.BlockKind.Heading, "Highlights", 2),
-                new(MarkdownView.BlockKind.Bullet, "First item continued here", 0),
-                new(MarkdownView.BlockKind.Bullet, "Second", 0),
-                new(MarkdownView.BlockKind.Bullet, "Nested", 1),
-                new(MarkdownView.BlockKind.Numbered, "Numbered", 0, "1."),
-                new(MarkdownView.BlockKind.Paragraph, "A paragraph on two lines."),
-                new MarkdownView.Block(MarkdownView.BlockKind.Code, "code *not* parsed"),
-            ],
-            blocks);
+        var updates = new FakeUpdates { ApplyFails = new IOException("locked") };
+        var host = new FakeHost { IsPlaying = true };
+        var vm = Create(host, updates);
+        await vm.CheckOnStartAsync();
+        await vm.RestartNowCommand.ExecuteAsync();
+        Assert.Equal("", host.Store[AppUpdates.ResumeKey]);
+        Assert.Equal("Could not install the update: locked", Assert.Single(host.Notices));
     }
 
-    [Fact]
-    public void Markdown_inline()
+    [Theory]
+    [InlineData("1280,820,100,60,0", 1280, 820, 100, 60, false)]
+    [InlineData("1024.5,700,,,1", 1024.5, 700, null, null, true)]
+    public void Window_placement_round_trips(string text, double width, double height, int? x, int? y, bool maximized)
     {
-        var spans = MarkdownView.ParseInline("Use **bold**, *it*, `a*b` and [the page](https://x.invalid); snake_case and a * b stay.");
-        Assert.Equal(
-            [
-                new("Use "),
-                new("bold", Bold: true),
-                new(", "),
-                new("it", Italic: true),
-                new(", "),
-                new("a*b", Code: true),
-                new(" and "),
-                new("the page", Link: true),
-                new("; snake_case and a * b stay."),
-            ],
-            spans);
+        var p = DesktopShell.ParsePlacement(text)!;
+        Assert.Equal((width, height, x, y, maximized), (p.Width, p.Height, p.X, p.Y, p.Maximized));
+        Assert.Equal(text, DesktopShell.FormatPlacement(p));
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("1280,820")]
+    [InlineData("wide,820,0,0,0")]
+    public void A_broken_window_placement_is_ignored(string? text) => Assert.Null(DesktopShell.ParsePlacement(text));
 }

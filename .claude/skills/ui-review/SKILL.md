@@ -22,7 +22,8 @@ position and visualizers move as in real use. Other options: `CHEESEFM_SNAPSHOT_
 Snapshots need a live desktop: while the session is locked (`loginctl show-session <id> -p LockedHint`),
 the compositor stops giving new windows frames, so only the first frame is captured and any shot that
 navigates comes out blank or stale. Check the lock before trusting a run where pages look empty.
-Icons are `c:Icon` (centred, uniform-scaled glyphs), not stretched `Path`s, which pin non-square glyphs top-left.
+Icons are `cs:Icon` (CheeseSolutions.Avalonia: the 24-unit grid scaled to the box and centred) with `Icons.<Name>`
+(Lucide) or CheeseFM's own `IcoVibe`/`IcoLyrics`, not stretched `Path`s, which pin non-square glyphs top-left.
 
 Never point a review at the user's real library (`~/.local/share/CheeseHub/CheeseFM`). Use a test library in the
 scratchpad; it is private data and a review must not change it.
