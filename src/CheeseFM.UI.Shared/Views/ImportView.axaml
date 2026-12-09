@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:c="using:CheeseFM.UI.Controls"
              x:Class="CheeseFM.UI.Views.ImportView"
@@ -26,7 +27,7 @@
     <!-- Integrations -->
     <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="14,10">
       <Grid ColumnDefinitions="Auto,*,Auto">
-        <c:Icon Classes="icon" Data="{StaticResource IcoWave}" Stroke="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+        <cs:Icon Classes="icon" Data="{x:Static cs:Icons.AudioWaveform}" Stroke="{DynamicResource TextMuted}" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
           <TextBlock Text="{Binding YtDlpStatus}" FontWeight="SemiBold" />
           <TextBlock Text="{Binding YtDlpNote}" Classes="faint small" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
@@ -36,7 +37,7 @@
           <Button Classes="ghost" Command="{Binding UpdateYtDlpCommand}" IsVisible="{Binding YtDlpAvailable}" IsEnabled="{Binding !Updating}">Update</Button>
           <Button Classes="ghost" Command="{Binding LocateYtDlpCommand}">Locate…</Button>
           <Button Classes="flat" Command="{Binding DetectCommand}" ToolTip.Tip="Look again">
-            <c:Icon Classes="icon" Data="{StaticResource IcoRefresh}" Width="16" Height="16" />
+            <cs:Icon Classes="icon" Data="{x:Static cs:Icons.RefreshCw}" Width="16" Height="16" />
           </Button>
         </StackPanel>
       </Grid>
@@ -127,15 +128,15 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                   <Button Classes="flat hover" ToolTip.Tip="Open album" IsVisible="{Binding CanOpen}"
                           Command="{Binding $parent[UserControl].((vm:ImportViewModel)DataContext).OpenJobCommand}" CommandParameter="{Binding}">
-                    <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="16" Height="16" />
+                    <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Disc3}" Width="16" Height="16" />
                   </Button>
                   <Button Classes="flat hover" ToolTip.Tip="Try again" IsVisible="{Binding CanRetry}"
                           Command="{Binding $parent[UserControl].((vm:ImportViewModel)DataContext).RetryJobCommand}" CommandParameter="{Binding}">
-                    <c:Icon Classes="icon" Data="{StaticResource IcoRefresh}" Width="16" Height="16" />
+                    <cs:Icon Classes="icon" Data="{x:Static cs:Icons.RefreshCw}" Width="16" Height="16" />
                   </Button>
                   <Button Classes="flat hover" ToolTip.Tip="Cancel" IsVisible="{Binding CanCancel}"
                           Command="{Binding $parent[UserControl].((vm:ImportViewModel)DataContext).CancelJobCommand}" CommandParameter="{Binding}">
-                    <c:Icon Classes="icon" Data="{StaticResource IcoClose}" Width="16" Height="16" />
+                    <cs:Icon Classes="icon" Data="{x:Static cs:Icons.X}" Width="16" Height="16" />
                   </Button>
                 </StackPanel>
                 <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" Minimum="0" Maximum="1" Value="{Binding Progress}" Height="3" MinHeight="3"

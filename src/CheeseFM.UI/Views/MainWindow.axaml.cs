@@ -6,6 +6,7 @@ using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CheeseFM.UI.ViewModels;
+using CheeseSolutions.Avalonia;
 
 namespace CheeseFM.UI.Views;
 
@@ -15,12 +16,16 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // The suite's window chrome (CheeseSolutions.Avalonia, ADR 0018); macOS keeps its traffic lights at the left.
         View.CaptionButtonSlot.Content = new CaptionButtons { Margin = new Thickness(0, 0, 9, 0) };
-        WindowChrome.MakeBorderless(this);
-        WindowChrome.TitleBar(this, View.TitleRow);
-        WindowChrome.ResizeGrips(this, RootPanel);
-        WindowChrome.Outline(this, Frame);
+        View.TitleRow.Margin = CheeseWindowChrome.TitleBarInset;
+        CheeseWindowChrome.MakeBorderless(this);
+        CheeseWindowChrome.TitleBar(this, View.TitleRow);
+        CheeseWindowChrome.ResizeGrips(this, RootPanel);
+        CheeseWindowChrome.Outline(this, Frame);
         View.MiniPlayerRequested += () => MiniPlayerRequested?.Invoke();
+        using (var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://CheeseFM/Assets/icon.png")))
+            View.SetBrandIcon(new Bitmap(icon));
     }
 
     private MainViewModel? Vm => DataContext as MainViewModel;
@@ -41,7 +46,7 @@ public partial class MainWindow : Window
         else if (Vm is { } vm)
         {
             vm.Updater.ShowWhatsNewIfUpdated();
-            vm.Updater.CheckMenuEntry();
+            vm.AppMenu.CheckMenuEntry();
             _ = vm.Updater.CheckOnStartAsync();
         }
     }

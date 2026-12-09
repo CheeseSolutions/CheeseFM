@@ -1,4 +1,5 @@
 using CheeseFM.Core;
+using CheeseSolutions.Avalonia.Updates;
 using CheeseSolutions.Platform;
 
 namespace CheeseFM.UI.Updates;
@@ -7,6 +8,17 @@ namespace CheeseFM.UI.Updates;
 public static class AppUpdates
 {
     public static UpdaterOptions Options { get; } = new("CheeseFM", "CheeseSolutions/CheeseFM", AppInfo.Version);
+
+    /// <summary>Set by "Restart now": the next start resumes playback (AppHost.Start).</summary>
+    public const string ResumeKey = "update.resume";
+
+    /// <summary>
+    /// The update banner, Sources → Updates and What's new: the suite's <see cref="UpdateBannerViewModel"/>
+    /// (CheeseSolutions.Avalonia, ADR 0018) on CheeseFM's settings. "Restart now" is withheld while a vibe runs, and
+    /// restarting pauses, saves the queue and resumes after the update (MainViewModel's host).
+    /// </summary>
+    public static UpdateBannerViewModel CreateBanner(ViewModels.IUpdaterHost host, IUpdateService service, string currentVersion) =>
+        new(Options with { CurrentVersion = currentVersion }, new UpdateFlow(service, new HostUpdateState(host), currentVersion), host);
 
     /// <summary>
     /// The AppImage's launcher entry, named after the app id (which MPRIS' DesktopEntry and the window class also use).
@@ -38,7 +50,15 @@ internal sealed class SnapshotUpdateService(UpdateMode mode) : IUpdateService
     public Task<AvailableUpdate?> CheckAsync(CancellationToken ct = default) =>
         Task.FromResult<AvailableUpdate?>(new AvailableUpdate("0.2.0", SnapshotNotes, AppUpdates.Options.ReleasesPage));
 
-    public Task DownloadAsync(AvailableUpdate update, Action<int> progress, CancellationToken ct = default) => Task.CompletedTask;
+    /// <summary>The "downloading" snapshot: the download stops at 42 %.</summary>
+    public bool StallDownload { get; init; }
+
+    public Task DownloadAsync(AvailableUpdate update, Action<int> progress, CancellationToken ct = default)
+    {
+        if (!StallDownload) return Task.CompletedTask;
+        progress(42);
+        return Task.Delay(Timeout.Infinite, ct);
+    }
 
     public void ApplyAndRestart(AvailableUpdate update) { }
 

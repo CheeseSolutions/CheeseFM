@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
+using CheeseFM.UI.Updates;
 using CheeseFM.UI.ViewModels;
 
 namespace CheeseFM.UI.Views;
@@ -107,23 +108,26 @@ public static class SnapshotScript
             {
                 // A real start shows the installed version's notes, then the buttons are pressed.
                 vm.Updater.ShowWhatsNewIfUpdated();
-                await vm.Updater.CheckNowCommand.ExecuteAsync(null);
+                await vm.Updater.CheckNowCommand.ExecuteAsync();
                 Console.WriteLine($"update: {vm.Updater.CurrentVersion}, offered {vm.Updater.Available?.Version ?? "nothing"}, {vm.Host.Player.State}");
                 if (vm.Updater.Available is not null)
                 {
-                    if (update == "quit") await vm.Updater.UpdateOnQuitCommand.ExecuteAsync(null);
-                    else await vm.Updater.RestartNowCommand.ExecuteAsync(null);
+                    if (update == "quit") await vm.Updater.WhenIQuitCommand.ExecuteAsync();
+                    else await vm.Updater.RestartNowCommand.ExecuteAsync();
                 }
             }
             else if (update == "whatsnew")
             {
-                vm.Updater.WhatsNew = CheeseFM.UI.Updates.SnapshotUpdateService.SnapshotNotes;
-                vm.Updater.WhatsNewOpen = true;
+                // As after an update: the notes the download kept, for the running version.
+                await vm.Host.History.SetAsync(HostUpdateState.NotesKey, SnapshotUpdateService.SnapshotNotes);
+                await vm.Host.History.SetAsync(HostUpdateState.NotesVersionKey, vm.Updater.CurrentVersion);
+                vm.Updater.ShowWhatsNewIfUpdated();
             }
             else
             {
-                await vm.Updater.CheckNowCommand.ExecuteAsync(null);
-                if (update == "downloading") { vm.Updater.IsDownloading = true; vm.Updater.Progress = 42; }
+                await vm.Updater.CheckNowCommand.ExecuteAsync();
+                // The snapshot service stops this download at 42 % (and never finishes it).
+                if (update == "downloading") _ = vm.Updater.WhenIQuitCommand.ExecuteAsync();
             }
         }
         if (setting("CHEESEFM_SNAPSHOT_VIBE") is "1" or "leave" or "host")

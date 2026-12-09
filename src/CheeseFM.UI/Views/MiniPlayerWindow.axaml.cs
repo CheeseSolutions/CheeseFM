@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using CheeseFM.App;
 using CheeseFM.UI.ViewModels;
+using CheeseSolutions.Avalonia;
 
 namespace CheeseFM.UI.Views;
 
@@ -14,9 +15,10 @@ public partial class MiniPlayerWindow : Window
         InitializeComponent();
         ExpandButton.Click += (_, _) => Expand?.Invoke();
         // Drag anywhere that is not a button to move the window; double-click goes back to the full window.
-        WindowChrome.MakeBorderless(this);
-        WindowChrome.Outline(this, Root);
-        WindowChrome.TitleBar(this, Root, doubleClick: () => Expand?.Invoke());
+        CheeseWindowChrome.MakeBorderless(this);
+        WindowDecorations = WindowDecorations.BorderOnly; // too small for macOS's traffic lights; it has its own buttons
+        CheeseWindowChrome.Outline(this, Root);
+        CheeseWindowChrome.TitleBar(this, Root, doubleClick: () => Expand?.Invoke());
         // The progress line seeks: press/drag previews the spot, release seeks there.
         // Handling the press also keeps the window-drag from starting.
         SeekArea.PointerPressed += (_, e) =>

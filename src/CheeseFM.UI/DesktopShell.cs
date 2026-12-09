@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -9,6 +10,7 @@ using CheeseFM.Core;
 using CheeseFM.Desktop;
 using CheeseFM.UI.ViewModels;
 using CheeseFM.UI.Views;
+using CheeseSolutions.Avalonia;
 
 namespace CheeseFM.UI;
 
@@ -50,11 +52,35 @@ public sealed class DesktopShell : IDisposable
 
         if (Program.SnapshotPath is null)
         {
+            // The window reopens where it was (CheeseSolutions.Avalonia; snapshots set their own size).
+            WindowPlacement.Track(main, ParsePlacement(host.History.Get(PlacementKey)),
+                p => _ = host.History.SetAsync(PlacementKey, FormatPlacement(p)));
             CreateTray(icon);
             if (OperatingSystem.IsLinux()) _ = StartMprisAsync();
             // While music plays the computer does not fall asleep on its own.
             _sleep = new SleepGuard(host.Player);
         }
+    }
+
+    private const string PlacementKey = "ui.window";
+
+    /// <summary>"width,height,x,y,maximized" (x and y empty when unknown), in the library's settings.</summary>
+    internal static string FormatPlacement(WindowPlacement p) => string.Join(",",
+        p.Width.ToString(CultureInfo.InvariantCulture), p.Height.ToString(CultureInfo.InvariantCulture),
+        p.X?.ToString(CultureInfo.InvariantCulture) ?? "", p.Y?.ToString(CultureInfo.InvariantCulture) ?? "", p.Maximized ? "1" : "0");
+
+    internal static WindowPlacement? ParsePlacement(string? value)
+    {
+        var parts = value?.Split(',');
+        if (parts is not { Length: 5 }
+            || !double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var width)
+            || !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var height))
+        {
+            return null;
+        }
+
+        static int? Int(string s) => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
+        return new WindowPlacement { Width = width, Height = height, X = Int(parts[2]), Y = Int(parts[3]), Maximized = parts[4] == "1" };
     }
 
     /// <summary>Closing the window keeps the music going in the tray (when enabled).</summary>

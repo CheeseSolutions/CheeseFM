@@ -1,5 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:u="using:CheeseSolutions.Avalonia.Updates"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:v="using:CheeseFM.UI.Views"
              xmlns:c="using:CheeseFM.UI.Controls"
@@ -32,13 +34,15 @@
     <Grid x:Name="TitleBar" Height="48" ColumnDefinitions="Auto,Auto,*,*,Auto" Background="{DynamicResource Surface}"
           IsVisible="{Binding !SheetOpen}">
       <StackPanel x:Name="Brand" Orientation="Horizontal" Spacing="8" Margin="20,0,0,0" VerticalAlignment="Center">
-        <Border Width="26" Height="26" CornerRadius="7" Background="{DynamicResource Accent}">
-          <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="15" Height="15" Stroke="{DynamicResource AccentForeground}" />
+        <!-- The app icon (the desktop sets it, ADR 0018); a note glyph until then -->
+        <Image x:Name="BrandIcon" Width="20" Height="20" IsVisible="False" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        <Border x:Name="BrandGlyph" Width="26" Height="26" CornerRadius="7" Background="{DynamicResource Accent}">
+          <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="15" Height="15" Stroke="{DynamicResource AccentForeground}" />
         </Border>
         <TextBlock Classes="wideonly" Text="CheeseFM" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
       </StackPanel>
       <Button Grid.Column="1" Classes="flat" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" Margin="8,0,0,0" ToolTip.Tip="Back (Alt+Left)">
-        <c:Icon Classes="icon" Data="{StaticResource IcoBack}" />
+        <cs:Icon Classes="icon" Data="{x:Static cs:Icons.ChevronLeft}" />
       </Button>
       <!-- The search box takes up to 280 px and gives way when the window is narrow -->
       <TextBox Grid.Column="3" x:Name="Search" PlaceholderText="Search" MaxWidth="280" VerticalAlignment="Center" Margin="12,0,12,0"
@@ -61,7 +65,7 @@
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:NavItem">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                  <c:Icon Classes="icon" Data="{Binding Icon}" />
+                  <cs:Icon Classes="icon" Data="{Binding Icon}" />
                   <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="Medium" Margin="12,0,0,0" />
                   <Border Grid.Column="2" Classes="badge" IsVisible="{Binding HasBadge}" ToolTip.Tip="Fixes ready in Tidy up">
                     <TextBlock Text="{Binding BadgeText}" />
@@ -99,7 +103,7 @@
             <ToggleButton Grid.Column="1" Classes="chip" IsChecked="{Binding CoverColours}" Margin="0,0,10,0"
                           ToolTip.Tip="Tint the app with colours from the album cover">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <c:Icon Classes="icon" Data="{StaticResource IcoPalette}" Width="16" Height="16" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Palette}" Width="16" Height="16" />
                 <TextBlock Text="Cover colours" VerticalAlignment="Center" />
               </StackPanel>
             </ToggleButton>
@@ -114,7 +118,7 @@
               <Border Width="420" Height="420" CornerRadius="12" ClipToBounds="True" Margin="0,0,0,20"
                       Background="{DynamicResource Hover}" BoxShadow="0 18 50 0 #A0000000">
                 <Panel>
-                  <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="80" Height="80" Stroke="{DynamicResource TextFaint}" />
+                  <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="80" Height="80" Stroke="{DynamicResource TextFaint}" />
                   <c:CoverImage Path="{Binding NowPlaying.CoverPath}" DecodeWidth="840" />
                 </Panel>
               </Border>
@@ -133,7 +137,7 @@
         <Grid Classes="compactonly" RowDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="16,4,16,12">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <Button Classes="flat" Command="{Binding ToggleNowPlayingCommand}" ToolTip.Tip="Close">
-              <c:Icon Classes="icon" Data="{StaticResource IcoDown}" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.ChevronDown}" />
             </Button>
             <ListBox Grid.Column="2" Classes="segmented" ItemsSource="{Binding VisualizerModes}" SelectedItem="{Binding VisualizerMode}">
               <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -143,7 +147,7 @@
             <Border Width="420" Height="420" CornerRadius="12" ClipToBounds="True"
                     Background="{DynamicResource Hover}" BoxShadow="0 18 50 0 #A0000000">
               <Panel>
-                <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="80" Height="80" Stroke="{DynamicResource TextFaint}" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="80" Height="80" Stroke="{DynamicResource TextFaint}" />
                 <c:CoverImage Path="{Binding NowPlaying.CoverPath}" DecodeWidth="840" />
               </Panel>
             </Border>
@@ -165,23 +169,23 @@
           <Grid Grid.Row="5" ColumnDefinitions="*,*,Auto,*,*" Margin="0,6,0,8" IsEnabled="{Binding !IsFollowing}"
                 DataContext="{Binding NowPlaying}" x:DataType="vm:NowPlayingViewModel">
             <Button Classes="flat" HorizontalAlignment="Center" Classes.on="{Binding Shuffle}" Command="{Binding ToggleShuffleCommand}">
-              <c:Icon Classes="icon" Data="{StaticResource IcoShuffle}" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Shuffle}" />
             </Button>
             <Button Grid.Column="1" Classes="flat" HorizontalAlignment="Center" Command="{Binding PreviousCommand}">
-              <c:Icon Classes="icon fill" Data="{StaticResource IcoPrev}" Width="26" Height="26" />
+              <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.SkipBack}" Width="26" Height="26" />
             </Button>
             <Button Grid.Column="2" Classes="play big" Command="{Binding PlayPauseCommand}">
               <Panel>
-                <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="26" Height="26" Margin="4,0,0,0" IsVisible="{Binding !IsPlaying}" />
-                <c:Icon Classes="icon fill" Data="{StaticResource IcoPause}" Width="24" Height="24" IsVisible="{Binding IsPlaying}" />
+                <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Play}" Width="26" Height="26" Margin="4,0,0,0" IsVisible="{Binding !IsPlaying}" />
+                <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Pause}" Width="24" Height="24" IsVisible="{Binding IsPlaying}" />
               </Panel>
             </Button>
             <Button Grid.Column="3" Classes="flat" HorizontalAlignment="Center" Command="{Binding NextCommand}">
-              <c:Icon Classes="icon fill" Data="{StaticResource IcoNext}" Width="26" Height="26" />
+              <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.SkipForward}" Width="26" Height="26" />
             </Button>
             <Button Grid.Column="4" Classes="flat" HorizontalAlignment="Center" Classes.on="{Binding RepeatOn}" Command="{Binding CycleRepeatCommand}">
               <Panel>
-                <c:Icon Classes="icon" Data="{StaticResource IcoRepeat}" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Repeat}" />
                 <TextBlock Text="1" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
                            IsVisible="{Binding RepeatOne}" />
               </Panel>
@@ -189,16 +193,16 @@
           </Grid>
           <Grid Grid.Row="6" ColumnDefinitions="*,*,*,*">
             <Button Classes="flat" HorizontalAlignment="Center" Classes.on="{Binding Lyrics.IsOpen}" Command="{Binding ToggleLyricsCommand}">
-              <c:Icon Classes="icon" Data="{StaticResource IcoLyrics}" />
+              <cs:Icon Classes="icon" Data="{StaticResource IcoLyrics}" />
             </Button>
             <Button Grid.Column="1" Classes="flat" HorizontalAlignment="Center" Command="{Binding OpenQueueCommand}">
-              <c:Icon Classes="icon" Data="{StaticResource IcoQueue}" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.ListOrdered}" />
             </Button>
             <Button Grid.Column="2" Classes="flat" HorizontalAlignment="Center" Classes.on="{Binding Vibe.InVibe}" Command="{Binding ToggleVibeCommand}">
-              <c:Icon Classes="icon" Data="{StaticResource IcoVibe}" />
+              <cs:Icon Classes="icon" Data="{StaticResource IcoVibe}" />
             </Button>
             <ToggleButton Grid.Column="3" Classes="chip icononly" HorizontalAlignment="Center" IsChecked="{Binding CoverColours}">
-              <c:Icon Classes="icon" Data="{StaticResource IcoPalette}" Width="18" Height="18" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Palette}" Width="18" Height="18" />
             </ToggleButton>
           </Grid>
         </Grid>
@@ -210,13 +214,13 @@
           <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto" Margin="20,0,12,8">
             <Button Classes="flat compactonly" Margin="-12,0,4,0" ToolTip.Tip="Close"
                     Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).ToggleLyricsCommand}">
-              <c:Icon Classes="icon" Data="{StaticResource IcoBack}" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.ChevronLeft}" />
             </Button>
             <TextBlock Grid.Column="1" Classes="h2" Text="Lyrics" VerticalAlignment="Center" />
             <Button Grid.Column="2" Classes="flat" Content="Timing off?" FontSize="12" IsVisible="{Binding Synced}"
                     Command="{Binding OtherVersionCommand}" ToolTip.Tip="Try another synced version from LRCLIB" />
             <Button Grid.Column="3" Classes="flat" Command="{Binding RefetchCommand}" ToolTip.Tip="Look up again">
-              <c:Icon Classes="icon" Data="{StaticResource IcoRefresh}" Width="16" Height="16" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.RefreshCw}" Width="16" Height="16" />
             </Button>
           </Grid>
           <TextBlock DockPanel.Dock="Bottom" Text="{Binding Source}" Classes="faint small" Margin="20,8,20,12" />
@@ -242,20 +246,9 @@
       </Border>
 
 
-      <!-- What's new (once, after an update) -->
+      <!-- What's new (once, after an update): the suite's view in the side panel -->
       <Border Classes="sidepanel" IsVisible="{Binding Updater.WhatsNewOpen}">
-        <DockPanel DataContext="{Binding Updater}" x:DataType="vm:UpdaterViewModel" Margin="0,14,0,0">
-          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,0,20,8">
-            <Button Classes="flat compactonly" Margin="-12,0,4,0" ToolTip.Tip="Close" Command="{Binding CloseWhatsNewCommand}">
-              <c:Icon Classes="icon" Data="{StaticResource IcoBack}" />
-            </Button>
-            <TextBlock Classes="h2" Text="{Binding WhatsNewTitle}" VerticalAlignment="Center" />
-          </StackPanel>
-          <Button DockPanel.Dock="Bottom" Classes="primary" Content="Got it" Command="{Binding CloseWhatsNewCommand}" HorizontalAlignment="Left" Margin="20,8,20,16" />
-          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <c:MarkdownView Markdown="{Binding WhatsNew}" Margin="20,4,20,12" />
-          </ScrollViewer>
-        </DockPanel>
+        <u:WhatsNewView DataContext="{Binding Updater}" />
       </Border>
       <!-- Vibe together -->
       <Border x:Name="VibePanel" Classes="sidepanel" IsVisible="{Binding Vibe.IsOpen}">
@@ -263,7 +256,7 @@
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,0,20,8">
             <Button Classes="flat compactonly" Margin="-12,0,4,0" ToolTip.Tip="Close"
                     Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).ToggleVibeCommand}">
-              <c:Icon Classes="icon" Data="{StaticResource IcoBack}" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.ChevronLeft}" />
             </Button>
             <TextBlock Classes="h2" Text="Vibe together" VerticalAlignment="Center" />
           </StackPanel>
@@ -330,7 +323,7 @@
                           <Button Grid.Column="1" Classes="flat" ToolTip.Tip="Remove from the vibe"
                                   Command="{Binding $parent[ItemsControl].((vm:VibeViewModel)DataContext).KickCommand}"
                                   CommandParameter="{Binding}">
-                            <c:Icon Classes="icon" Data="{StaticResource IcoClose}" Width="14" Height="14" />
+                            <cs:Icon Classes="icon" Data="{x:Static cs:Icons.X}" Width="14" Height="14" />
                           </Button>
                         </Grid>
                       </DataTemplate>
@@ -373,31 +366,10 @@
       </Border>
     </Grid>
 
-    <!-- Update banner (Updater) -->
-    <Border Grid.Row="2" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="16,7">
-      <Border.IsVisible>
-        <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <Binding Path="Updater.ShowBanner" />
-          <Binding Path="!SheetOpen" />
-        </MultiBinding>
-      </Border.IsVisible>
-      <Grid ColumnDefinitions="Auto,*,Auto" DataContext="{Binding Updater}" x:DataType="vm:UpdaterViewModel">
-        <c:Icon Classes="icon" Data="{StaticResource IcoImport}" Width="16" Height="16" Stroke="{DynamicResource Accent}" Margin="0,0,10,0" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="1" Text="{Binding BannerText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0">
-          <Button Classes="primary" Content="When I quit" Command="{Binding UpdateOnQuitCommand}" IsVisible="{Binding IsInApp}" IsEnabled="{Binding CanAct}"
-                  ToolTip.Tip="Download it now and install it when you quit CheeseFM (closing to the tray is not quitting)" />
-          <Button Classes="ghost" Content="Restart now" Command="{Binding RestartNowCommand}" IsVisible="{Binding CanRestart}" IsEnabled="{Binding CanAct}"
-                  ToolTip.Tip="Install it now and restart; the music picks up where it was" />
-          <Button Classes="primary" Content="Release notes" Command="{Binding OpenReleasePageCommand}" IsVisible="{Binding IsNoticeOnly}"
-                  ToolTip.Tip="Open the release page; your package manager installs the update" />
-          <Button Classes="flat" Content="Skip" Command="{Binding SkipCommand}" IsEnabled="{Binding CanAct}" ToolTip.Tip="Skip this version" />
-          <Button Classes="flat" Command="{Binding DismissCommand}" IsEnabled="{Binding CanAct}" ToolTip.Tip="Remind me next time">
-            <c:Icon Classes="icon" Data="{StaticResource IcoClose}" Width="14" Height="14" />
-          </Button>
-        </StackPanel>
-      </Grid>
-    </Border>
+    <!-- Update banner (the suite's; it shows itself while an update is offered) -->
+    <Panel Grid.Row="2" IsVisible="{Binding !SheetOpen}">
+      <u:UpdateBanner DataContext="{Binding Updater}" RestartNowTip="Install it now and restart; the music picks up where it was" />
+    </Panel>
 
     <!-- Player bar -->
     <Border Grid.Row="3" Classes="wideonly" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="14,10">
@@ -408,7 +380,7 @@
                   Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).ShowNowPlayingAlbumCommand}">
             <Border Width="58" Height="58" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource Hover}">
               <Panel>
-                <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="24" Height="24" Stroke="{DynamicResource TextFaint}" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="24" Height="24" Stroke="{DynamicResource TextFaint}" />
                 <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="128" />
               </Panel>
             </Border>
@@ -425,23 +397,23 @@
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MaxWidth="640">
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" IsEnabled="{Binding !IsFollowing}">
             <Button Classes="flat" Classes.on="{Binding Shuffle}" Command="{Binding ToggleShuffleCommand}" ToolTip.Tip="Shuffle">
-              <c:Icon Classes="icon" Data="{StaticResource IcoShuffle}" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Shuffle}" />
             </Button>
             <Button Classes="flat" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (Ctrl+Left)">
-              <c:Icon Classes="icon fill" Data="{StaticResource IcoPrev}" />
+              <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.SkipBack}" />
             </Button>
             <Button Classes="play" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play/Pause (Space)">
               <Panel>
-                <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="20" Height="20" Margin="3,0,0,0" IsVisible="{Binding !IsPlaying}" />
-                <c:Icon Classes="icon fill" Data="{StaticResource IcoPause}" Width="18" Height="18" IsVisible="{Binding IsPlaying}" />
+                <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Play}" Width="20" Height="20" Margin="3,0,0,0" IsVisible="{Binding !IsPlaying}" />
+                <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Pause}" Width="18" Height="18" IsVisible="{Binding IsPlaying}" />
               </Panel>
             </Button>
             <Button Classes="flat" Command="{Binding NextCommand}" ToolTip.Tip="Next (Ctrl+Right)">
-              <c:Icon Classes="icon fill" Data="{StaticResource IcoNext}" />
+              <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.SkipForward}" />
             </Button>
             <Button Classes="flat" Classes.on="{Binding RepeatOn}" Command="{Binding CycleRepeatCommand}" ToolTip.Tip="Repeat: off / all / one">
               <Panel>
-                <c:Icon Classes="icon" Data="{StaticResource IcoRepeat}" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Repeat}" />
                 <TextBlock Text="1" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
                            IsVisible="{Binding RepeatOne}" />
               </Panel>
@@ -459,31 +431,31 @@
           <Button Classes="flat" ToolTip.Tip="Find metadata for this album" IsEnabled="{Binding HasOwnTrack}"
                   IsVisible="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).Capabilities.Editing}"
                   Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).MatchNowPlayingCommand}">
-            <c:Icon Classes="icon" Data="{StaticResource IcoMagic}" />
+            <cs:Icon Classes="icon" Data="{x:Static cs:Icons.WandSparkles}" />
           </Button>
           <Button Classes="flat" Classes.on="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).Vibe.InVibe}"
                   ToolTip.Tip="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).Vibe.ButtonTip}"
                   Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).ToggleVibeCommand}">
-            <c:Icon Classes="icon" Data="{StaticResource IcoVibe}" />
+            <cs:Icon Classes="icon" Data="{StaticResource IcoVibe}" />
           </Button>
           <Button Classes="flat" Classes.on="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).Lyrics.IsOpen}" ToolTip.Tip="Lyrics (L)"
                   Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).ToggleLyricsCommand}">
-            <c:Icon Classes="icon" Data="{StaticResource IcoLyrics}" />
+            <cs:Icon Classes="icon" Data="{StaticResource IcoLyrics}" />
           </Button>
           <Button Classes="flat" Classes.on="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).NowPlayingOpen}" ToolTip.Tip="Now playing view (V)"
                   Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).ToggleNowPlayingCommand}">
-            <c:Icon Classes="icon" Data="{StaticResource IcoWave}" />
+            <cs:Icon Classes="icon" Data="{x:Static cs:Icons.AudioWaveform}" />
           </Button>
           <Button Classes="flat" x:Name="MiniButton" ToolTip.Tip="Miniplayer (Ctrl+M)"
                   IsVisible="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).Capabilities.Miniplayer}">
-            <c:Icon Classes="icon" Data="{StaticResource IcoMini}" />
+            <cs:Icon Classes="icon" Data="{x:Static cs:Icons.PictureInPicture2}" />
           </Button>
           <!-- Scroll anywhere over the icon or slider to change the volume -->
           <StackPanel x:Name="VolumeArea" Orientation="Horizontal" Background="Transparent" Margin="4,0,0,0">
             <Button Classes="flat" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute (scroll to change volume)">
               <Panel>
-                <c:Icon Classes="icon" Data="{StaticResource IcoVolume}" IsVisible="{Binding !Muted}" />
-                <c:Icon Classes="icon" Data="{StaticResource IcoVolumeMute}" IsVisible="{Binding Muted}" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Volume2}" IsVisible="{Binding !Muted}" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.VolumeX}" IsVisible="{Binding Muted}" />
               </Panel>
             </Button>
             <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="{Binding Volume}" Classes="seek" VerticalAlignment="Center" />
@@ -509,7 +481,7 @@
               <Grid ColumnDefinitions="Auto,*">
                 <Border Width="44" Height="44" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource Hover}">
                   <Panel>
-                    <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="20" Height="20" Stroke="{DynamicResource TextFaint}" />
+                    <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="20" Height="20" Stroke="{DynamicResource TextFaint}" />
                     <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="96" />
                   </Panel>
                 </Border>
@@ -521,12 +493,12 @@
             </Button>
             <Button Grid.Column="1" Classes="flat" Command="{Binding PlayPauseCommand}" IsEnabled="{Binding !IsFollowing}" Margin="4,0,0,0">
               <Panel>
-                <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="24" Height="24" IsVisible="{Binding !IsPlaying}" />
-                <c:Icon Classes="icon fill" Data="{StaticResource IcoPause}" Width="22" Height="22" IsVisible="{Binding IsPlaying}" />
+                <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Play}" Width="24" Height="24" IsVisible="{Binding !IsPlaying}" />
+                <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Pause}" Width="22" Height="22" IsVisible="{Binding IsPlaying}" />
               </Panel>
             </Button>
             <Button Grid.Column="2" Classes="flat" Command="{Binding NextCommand}" IsEnabled="{Binding !IsFollowing}">
-              <c:Icon Classes="icon fill" Data="{StaticResource IcoNext}" Width="22" Height="22" />
+              <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.SkipForward}" Width="22" Height="22" />
             </Button>
           </Grid>
         </Grid>
@@ -545,7 +517,7 @@
                         Command="{Binding $parent[v:MainView].((vm:MainViewModel)DataContext).NavigateToCommand}">
                   <StackPanel Spacing="3">
                     <Border Classes="pill" HorizontalAlignment="Center">
-                      <c:Icon Classes="icon" Data="{Binding Icon}" Width="20" Height="20" />
+                      <cs:Icon Classes="icon" Data="{Binding Icon}" Width="20" Height="20" />
                     </Border>
                     <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="Medium" HorizontalAlignment="Center" />
                   </StackPanel>
@@ -556,7 +528,7 @@
           <Button Grid.Column="1" Classes="tab" Classes.on="{Binding MoreSelected}" Command="{Binding ShowMoreCommand}">
             <StackPanel Spacing="3">
               <Border Classes="pill" HorizontalAlignment="Center">
-                <c:Icon Classes="icon" Data="{StaticResource IcoMore}" Width="20" Height="20" />
+                <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Ellipsis}" Width="20" Height="20" />
               </Border>
               <TextBlock Text="More" FontSize="11" FontWeight="Medium" HorizontalAlignment="Center" />
             </StackPanel>

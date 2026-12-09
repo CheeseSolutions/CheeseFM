@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:lib="using:CheeseFM.Library"
              xmlns:c="using:CheeseFM.UI.Controls"
@@ -13,7 +14,7 @@
     <Grid x:Name="Header" DockPanel.Dock="Top" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
       <Border x:Name="HeaderCover" Width="200" Height="200" CornerRadius="10" ClipToBounds="True" Background="{DynamicResource Hover}" BoxShadow="0 8 30 0 #60000000">
         <Panel>
-          <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="64" Height="64" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
+          <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Disc3}" Width="64" Height="64" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
           <c:CoverImage Path="{Binding Album.CoverPath}" DecodeWidth="400" />
           <Button Classes="ghost" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12" FontSize="12"
                   Command="{Binding FetchCoverCommand}" IsVisible="{Binding Album.CoverPath, Converter={x:Static ObjectConverters.IsNull}}">Fetch cover</Button>
@@ -33,13 +34,13 @@
           <Button Classes="ghost" Command="{Binding EnqueueAlbumCommand}">Add to queue</Button>
           <Button Classes="ghost" Command="{Binding ToggleMatchCommand}" ToolTip.Tip="Match this album with MusicBrainz" IsVisible="{Binding CanEdit}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <c:Icon Classes="icon" Data="{StaticResource IcoMagic}" Width="15" Height="15" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.WandSparkles}" Width="15" Height="15" />
               <TextBlock Text="Find metadata" />
             </StackPanel>
           </Button>
           <Button Classes="ghost" Command="{Binding EditCommand}" ToolTip.Tip="Edit titles, artists and numbers by hand" IsVisible="{Binding CanEdit}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <c:Icon Classes="icon" Data="{StaticResource IcoEdit}" Width="15" Height="15" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Pencil}" Width="15" Height="15" />
               <TextBlock Text="Edit" />
             </StackPanel>
           </Button>
@@ -109,7 +110,7 @@
               <Grid ColumnDefinitions="36,*,Auto">
                 <Border Width="32" Height="32" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource Hover}" VerticalAlignment="Center">
                   <Panel>
-                    <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" />
+                    <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Disc3}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" />
                     <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="64" />
                   </Panel>
                 </Border>

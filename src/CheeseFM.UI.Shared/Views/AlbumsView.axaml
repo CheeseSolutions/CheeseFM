@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:lib="using:CheeseFM.Library"
              xmlns:enrich="using:CheeseFM.Library.Enrich"
@@ -22,7 +23,7 @@
               DataContext="{Binding Profile}" x:DataType="vm:ArtistProfileViewModel">
           <Border Width="150" Height="150" CornerRadius="75" ClipToBounds="True" Background="{DynamicResource Hover}" VerticalAlignment="Top">
             <Panel>
-              <c:Icon Classes="icon" Data="{StaticResource IcoArtist}" Width="52" Height="52" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.User}" Width="52" Height="52" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
               <c:CoverImage Path="{Binding PhotoPath}" DecodeWidth="300" />
             </Panel>
           </Border>
@@ -104,7 +105,7 @@
               </ItemsControl>
               <Button Classes="ghost" Margin="0,0,6,6" Command="{Binding LookUpCommand}" IsEnabled="{Binding !Busy}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <c:Icon Classes="icon" Data="{StaticResource IcoRefresh}" Width="14" Height="14" />
+                  <cs:Icon Classes="icon" Data="{x:Static cs:Icons.RefreshCw}" Width="14" Height="14" />
                   <TextBlock Text="{Binding LookupLabel}" />
                 </StackPanel>
               </Button>
@@ -136,7 +137,7 @@
                   <Viewbox Stretch="Uniform">
                   <Border Width="168" Height="168" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Hover}">
                     <Panel>
-                      <c:Icon Classes="icon" Data="{StaticResource IcoAlbum}" Width="48" Height="48" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
+                      <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Disc3}" Width="48" Height="48" Stroke="{DynamicResource TextFaint}" StrokeThickness="1.2" />
                       <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="336" />
                       <!-- Tracks you have files for: "12", or "5/12" for an incomplete album -->
                       <Border Classes="owned" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" ToolTip.Tip="{Binding OwnedTip}">
@@ -145,7 +146,7 @@
                       <Button Classes="play" Width="40" Height="40" CornerRadius="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8"
                               Background="{DynamicResource Accent}" Foreground="{DynamicResource AccentForeground}" ToolTip.Tip="Play album"
                               Command="{Binding $parent[ItemsControl].((vm:AlbumsViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}">
-                        <c:Icon Classes="icon fill" Data="{StaticResource IcoPlay}" Width="16" Height="16" Margin="2,0,0,0" />
+                        <cs:Icon Classes="icon" Filled="True" Data="{x:Static cs:Icons.Play}" Width="16" Height="16" Margin="2,0,0,0" />
                       </Button>
                     </Panel>
                   </Border>

@@ -393,7 +393,8 @@ public sealed partial class QueueViewModel(MainViewModel main) : PageViewModel(m
 
 public sealed partial class SourcesViewModel(MainViewModel main) : PageViewModel(main)
 {
-    public UpdaterViewModel Updater => Main.Updater;
+    public CheeseSolutions.Avalonia.Updates.UpdateBannerViewModel Updater => Main.Updater;
+    public AppMenuViewModel AppMenu => Main.AppMenu;
     public ShareViewModel Share => Main.Share;
 
     /// <summary>The Appearance section: the theme and the album tint live on the main view model.</summary>

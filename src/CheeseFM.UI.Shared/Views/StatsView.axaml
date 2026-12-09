@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cs="using:CheeseSolutions.Avalonia"
              xmlns:vm="using:CheeseFM.UI.ViewModels"
              xmlns:v="using:CheeseFM.UI.Views"
              xmlns:c="using:CheeseFM.UI.Controls"
@@ -14,7 +15,7 @@
           <Border Grid.Column="1" Grid.RowSpan="2" Width="38" Height="38" CornerRadius="5" ClipToBounds="True"
                   Background="{DynamicResource Hover}" Margin="0,0,10,0">
             <Panel>
-              <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" />
+              <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="16" Height="16" Stroke="{DynamicResource TextFaint}" />
               <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="80" />
             </Panel>
           </Border>
@@ -199,7 +200,7 @@
                     <Grid ColumnDefinitions="Auto,*,Auto">
                       <Border Width="32" Height="32" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource Hover}" Margin="0,0,10,0">
                         <Panel>
-                          <c:Icon Classes="icon" Data="{StaticResource IcoNote}" Width="14" Height="14" Stroke="{DynamicResource TextFaint}" />
+                          <cs:Icon Classes="icon" Data="{x:Static cs:Icons.Music}" Width="14" Height="14" Stroke="{DynamicResource TextFaint}" />
                           <c:CoverImage Path="{Binding CoverPath}" DecodeWidth="64" />
                         </Panel>
                       </Border>
