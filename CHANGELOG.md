@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file. The format is b
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It is generated from `changes/unreleased/` at each
 release (`dotnet cheese changes release`).
 
+## [0.4.0] - 2026-12-10
+
+### Added
+- **Light and High contrast themes**, under Sources → Appearance: System (the default) follows your desktop, including its high-contrast setting. Colours follow the shared CheeseSolutions palette, so the dark theme is a little different. Cover colours now keep the tint readable in every theme: in Light, a bright cover gives a deeper shade of its colour.
+- **Nightly builds** on Sources → Updates: an installed copy can switch to the daily pre-releases, or back to regular releases (from the next start; going back waits for a release newer than the nightly).
+- On Windows 11, hovering the maximize button shows the snap layouts, as it does for other windows.
+- CheeseFM reopens where you left it: the window keeps its size, position and maximized state between starts.
+
+### Changed
+- `CHEESEFM_HOME` now holds CheeseFM's folders rather than being the data folder: the library is in `$CHEESEFM_HOME/data`. Only matters if you set it yourself; move the folder's contents into `data/` to keep that library.
+- New icons and title bar, shared with the other CheeseSolutions apps: the icons come from the Lucide set (a few look a little different), the title bar shows the CheeseFM app icon, and on macOS the system's window buttons stay at the top left.
+- The log is now one file per day (`cheesefm-YYYYMMDD.log`, the newest 10 kept, 8 MB each at most) instead of one per session. On macOS it moved to `~/Library/Logs/CheeseHub/CheeseFM`; older session logs stay where they were.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
