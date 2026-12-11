@@ -6,9 +6,6 @@
     <AssemblyName>CheeseFM</AssemblyName>
     <RootNamespace>CheeseFM.UI</RootNamespace>
     <PublishAot>true</PublishAot>
-    <StripSymbols>true</StripSymbols>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
@@ -22,11 +19,6 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\icon.png" />
-  </ItemGroup>
-  <!-- Licences travel with every build (Velopack, AppImage, macOS bundle, distro tarball): CheeseFM's own and the
-       third-party notices. FFmpeg's licence comes from native/out with its libraries. -->
-  <ItemGroup>
-    <None Include="$(RepoRoot)LICENSE;$(RepoRoot)THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CheeseFM.UI.Shared\CheeseFM.UI.Shared.csproj" />
