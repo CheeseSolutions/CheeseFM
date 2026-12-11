@@ -42,7 +42,7 @@ everything on your computer.
 |---|---|---|
 | Windows | Setup.exe (per user, no admin) | Portable zip. winget: not yet |
 | macOS | .dmg | .pkg, zip. Homebrew: not yet |
-| Linux | AppImage | [apt/dnf repo](https://cheesesolutions.github.io/packages/) (`cheesefm`), .deb, .rpm, tar.gz. Flathub and AUR: not yet |
+| Linux | [Flatpak](https://cheesesolutions.github.io/flatpak/io.github.CheeseSolutions.CheeseFM.flatpakref) (`io.github.CheeseSolutions.CheeseFM`) or AppImage | [apt/dnf repo](https://cheesesolutions.github.io/packages/) (`cheesefm`), .deb, .rpm, tar.gz. AUR: not yet |
 
 Nightly builds: the pre-releases on the [releases page](https://github.com/CheeseSolutions/CheeseFM/releases); a nightly install updates to newer nightlies.
 <!-- /cheese:install -->
@@ -50,7 +50,7 @@ Nightly builds: the pre-releases on the [releases page](https://github.com/Chees
 ## Updating
 Setup.exe, portable, AppImage and macOS installs update themselves from inside the app. For .deb, .rpm and tar.gz
 installs, the app tells you when a new version is out; install the new package. From the apt/dnf repo, your package
-manager updates it (`apt upgrade`, `dnf upgrade`). A nightly install updates only to newer nightlies; a regular
+manager updates it (`apt upgrade`, `dnf upgrade`), and the Flatpak with `flatpak update`. A nightly install updates only to newer nightlies; a regular
 install never gets a nightly.
 
 ## Development
