@@ -9,5 +9,6 @@
   "distroProperties": { "CheeseUpdater": "false" },
   "exceptions": {
     "sdk-override:InvariantGlobalization": "Culture data (ICU) is needed to sort and compare names and titles in the library."
-  }
+  },
+  "channels": { "apt": "cheesefm" }
 }
