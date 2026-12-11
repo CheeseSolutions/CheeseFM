@@ -1,5 +1,6 @@
-# Flatpak manifest template. package.sh writes the filled-in manifest next to the tarballs
-# (@VERSION@ and the sha256 of each architecture's distro tarball). Flathub builds from that.
+# Flatpak manifest template for the CheeseSolutions Flatpak repository (CheeseHub ADR 0021). CheeseSolutions/flatpak
+# fills it for each stable release (@VERSION@ and the sha256 of each architecture's distro tarball) and builds it.
+# Not for Flathub.
 #
 # The app is the release tarball built with -p:CheeseFMUpdater=false: Flatpak updates it, so the app only
 # says when a new version exists. FFmpeg (audio only) comes with the tarball. Importing from links needs the
