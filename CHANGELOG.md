@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file. The format is b
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It is generated from `changes/unreleased/` at each
 release (`dotnet cheese changes release`).
 
+## [0.5.0] - 2026-12-11
+
+### Changed
+- The app icon is larger: it now fills its square like the other CheeseSolutions apps' icons, instead of looking smaller next to them.
+
+### Fixed
+- The .deb package installs on Ubuntu 26.04 and 25.10 (it asked for an older ICU library than they ship).
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
