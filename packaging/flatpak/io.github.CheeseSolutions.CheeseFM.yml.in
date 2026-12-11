@@ -2,7 +2,7 @@
 # fills it for each stable release (@VERSION@ and the sha256 of each architecture's distro tarball) and builds it.
 # Not for Flathub.
 #
-# The app is the release tarball built with -p:CheeseFMUpdater=false: Flatpak updates it, so the app only
+# The app is the release tarball built with -p:CheeseUpdater=false: Flatpak updates it, so the app only
 # says when a new version exists. FFmpeg (audio only) comes with the tarball. Importing from links needs the
 # host's yt-dlp, which a sandboxed app cannot run.
 id: io.github.CheeseSolutions.CheeseFM

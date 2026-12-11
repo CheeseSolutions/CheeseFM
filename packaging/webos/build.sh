@@ -7,7 +7,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 out=${1:-${OUT:-${TMPDIR:-/tmp}/cheesefm-package}/webos}
-version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$repo/Directory.Build.props" | head -1)
+# The version: VERSION, else the newest stable tag (webOS wants x.y.z, so no nightly tags).
+version=${VERSION:-$(git -C "$repo" describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' 2>/dev/null | sed 's/^v//')}
+version=${version:-0.0.0}
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
