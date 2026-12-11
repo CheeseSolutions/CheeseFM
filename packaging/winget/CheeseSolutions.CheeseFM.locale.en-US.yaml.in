@@ -1,9 +1,9 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: CheeseSolutions.CheeseFM
 PackageVersion: @VERSION@
 PackageLocale: en-US
-Publisher: Peter Lenkefi
-PublisherUrl: https://github.com/LPeter1997
+Publisher: CheeseSolutions contributors
+PublisherUrl: https://github.com/CheeseSolutions
 PackageName: CheeseFM
 PackageUrl: https://github.com/CheeseSolutions/CheeseFM
 License: GPL-3.0-or-later
@@ -18,4 +18,4 @@ Tags:
   - lyrics
 ReleaseNotesUrl: https://github.com/CheeseSolutions/CheeseFM/releases/tag/v@VERSION@
 ManifestType: defaultLocale
-ManifestVersion: 1.9.0
+ManifestVersion: 1.28.0
