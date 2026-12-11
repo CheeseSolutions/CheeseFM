@@ -42,15 +42,16 @@ everything on your computer.
 |---|---|---|
 | Windows | Setup.exe (per user, no admin) | Portable zip. winget: not yet |
 | macOS | .dmg | .pkg, zip. Homebrew: not yet |
-| Linux | AppImage | .deb, .rpm, tar.gz. Flathub, AUR and the apt/dnf repo: not yet |
+| Linux | AppImage | [apt/dnf repo](https://cheesesolutions.github.io/packages/) (`cheesefm`), .deb, .rpm, tar.gz. Flathub and AUR: not yet |
 
 Nightly builds: the pre-releases on the [releases page](https://github.com/CheeseSolutions/CheeseFM/releases); a nightly install updates to newer nightlies.
 <!-- /cheese:install -->
 
 ## Updating
 Setup.exe, portable, AppImage and macOS installs update themselves from inside the app. For .deb, .rpm and tar.gz
-installs, install the new package. A nightly install updates only to newer nightlies; a regular install never gets a
-nightly.
+installs, the app tells you when a new version is out; install the new package. From the apt/dnf repo, your package
+manager updates it (`apt upgrade`, `dnf upgrade`). A nightly install updates only to newer nightlies; a regular
+install never gets a nightly.
 
 ## Development
 You need the .NET 11 SDK, CMake and a C compiler. On Linux, FFmpeg 8.x shared libraries are also needed.
