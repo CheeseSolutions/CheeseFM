@@ -10,9 +10,12 @@
     <AssemblyName>CheeseFM.Android</AssemblyName>
     <ApplicationId>io.github.cheesesolutions.cheesefm</ApplicationId>
     <ApplicationTitle>CheeseFM</ApplicationTitle>
-    <!-- versionName is the release version; versionCode must grow with it: 1.2.3 → 10203. -->
-    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
-    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse($(Version)).Major), 10000)), $([MSBuild]::Multiply($([System.Version]::Parse($(Version)).Minor), 100)))), $([System.Version]::Parse($(Version)).Build)))</ApplicationVersion>
+    <!-- versionName is the release version (the release tool's -p:Version; 0.0.1, versionCode 1, in a local build: the .NET
+         default comes later); versionCode must grow with it: 1.2.3 → 10203. -->
+    <CheeseFMVersion>$(Version)</CheeseFMVersion>
+    <CheeseFMVersion Condition="'$(CheeseFMVersion)' == ''">0.0.1</CheeseFMVersion>
+    <ApplicationDisplayVersion>$(CheeseFMVersion)</ApplicationDisplayVersion>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse($(CheeseFMVersion)).Major), 10000)), $([MSBuild]::Multiply($([System.Version]::Parse($(CheeseFMVersion)).Minor), 100)))), $([System.Version]::Parse($(CheeseFMVersion)).Build)))</ApplicationVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- One APK for both ABIs (arm64 phones, x64 emulators). -->
