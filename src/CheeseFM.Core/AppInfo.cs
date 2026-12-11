@@ -15,7 +15,7 @@ public static class AppInfo
         public const string AppId = "io.github.LPeter1997.LocalFM";
     }
 
-    /// <summary>The release version (Directory.Build.props, or package.sh's -p:Version).</summary>
+    /// <summary>The release version (the release tool's -p:Version).</summary>
     public static string Version { get; } = typeof(AppInfo).Assembly
         .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
         .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion is { } v

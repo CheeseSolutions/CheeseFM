@@ -7,3 +7,4 @@ native/out/
 TestResults/
 native/build/
 native/build-*/
+artifacts/

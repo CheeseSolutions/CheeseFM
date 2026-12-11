@@ -31,7 +31,7 @@ everything on your computer.
 ## Screenshots
 | Dark | Light |
 |---|---|
-| ![Albums](docs/screenshots/main-dark.png) | Not yet (CheeseFM has a dark theme only) |
+| ![Albums](docs/screenshots/main-dark.png) | Not yet |
 | ![Now playing](docs/screenshots/nowplaying-dark.png) | |
 
 ## Install
