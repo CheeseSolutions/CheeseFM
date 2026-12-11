@@ -17,7 +17,6 @@
     <ApplicationDisplayVersion>$(CheeseFMVersion)</ApplicationDisplayVersion>
     <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse($(CheeseFMVersion)).Major), 10000)), $([MSBuild]::Multiply($([System.Version]::Parse($(CheeseFMVersion)).Minor), 100)))), $([System.Version]::Parse($(CheeseFMVersion)).Build)))</ApplicationVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- One APK for both ABIs (arm64 phones, x64 emulators). -->
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!-- IL2104 only summarises another assembly's own trim warnings: here Avalonia.DesignerSupport and SQLitePCLRaw's

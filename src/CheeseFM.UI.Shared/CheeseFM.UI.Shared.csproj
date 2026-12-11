@@ -4,7 +4,6 @@
        and Velopack; the Android head (CheeseFM.Android) the activity, media session and permissions. -->
   <PropertyGroup>
     <RootNamespace>CheeseFM.UI</RootNamespace>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
