@@ -118,27 +118,34 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
             // YouTube Music albums are playlists named "Album - X", owned by the artist's channel.
             var isAlbum = title.StartsWith("Album - ", StringComparison.Ordinal) || (root.Str("id") ?? "").StartsWith("OLAK5uy_", StringComparison.Ordinal);
             var album = isAlbum ? (title.StartsWith("Album - ", StringComparison.Ordinal) ? title[8..] : title) : null;
-            var albumArtist = isAlbum ? CleanArtist(root.Str("artist") ?? root.Str("channel") ?? root.Str("uploader")) : null;
+            var entries = root.Arr("entries").Where(e => e.ValueKind == JsonValueKind.Object).ToList();
+            // Flat album playlists often name no owner; their tracks still come from the artist's channel.
+            var albumArtist = isAlbum ? CleanArtist(root.Str("artist") ?? root.Str("channel") ?? root.Str("uploader")
+                ?? entries.Select(e => e.Str("channel") ?? e.Str("uploader")).OfType<string>()
+                    .GroupBy(c => c).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault()) : null;
             var items = new List<ImportCandidate>();
             var index = 0;
             foreach (var e in root.Arr("entries"))
             {
                 index++;
                 if (e.ValueKind != JsonValueKind.Object) continue;
-                var c = ParseEntry(e, null);
+                var c = ParseEntry(e, null, inAlbum: isAlbum);
                 if (c.ExternalId is null) continue;
                 if (isAlbum)
                     c = c with { Album = c.Album ?? album, AlbumArtist = c.AlbumArtist ?? albumArtist, Artist = c.Artist ?? albumArtist, TrackNumber = c.TrackNumber ?? index };
                 items.Add(c);
             }
-            return new ImportPreview(isAlbum ? $"{album} · {albumArtist}" : title, items);
+            return new ImportPreview(isAlbum && albumArtist is not null ? $"{album} · {albumArtist}" : album ?? title, items);
         }
         var single = ParseEntry(root, input);
         return new ImportPreview(single.Title, [single]);
     }
 
-    /// <summary>One video's JSON (full or flat) as a candidate. Prefers YouTube Music's own fields.</summary>
-    internal static ImportCandidate ParseEntry(JsonElement e, string? input)
+    /// <summary>
+    /// One video's JSON (full or flat) as a candidate. Prefers YouTube Music's own fields. Album tracks are songs by the
+    /// album's artist, so their titles are never split on a dash ("Crossfire (2015 - Remaster)").
+    /// </summary>
+    internal static ImportCandidate ParseEntry(JsonElement e, string? input, bool inAlbum = false)
     {
         var id = e.Str("id");
         var url = e.Str("webpage_url") ?? (e.Str("url") is { } u && u.StartsWith("http", StringComparison.Ordinal) ? u
@@ -151,7 +158,7 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
         {
             // A plain video: "Artist - Song (Official Video)".
             title = rawTitle;
-            if (artist is null && DashSplit().Match(rawTitle) is { Success: true } m)
+            if (artist is null && !inAlbum && DashSplit().Match(rawTitle) is { Success: true } m && Balanced(m.Groups[1].Value))
             {
                 artist = m.Groups[1].Value.Trim();
                 title = m.Groups[2].Value.Trim();
@@ -214,9 +221,15 @@ public sealed partial class YtDlpProvider(IProcessRunner runner, Func<string?> c
         r.StdErr.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("ERROR:", StringComparison.Ordinal)) is { } err
             ? err[6..].Trim() : null;
 
-    private static string? FirstWarning(ProcessResult r) =>
-        r.StdErr.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("WARNING:", StringComparison.Ordinal)) is { } w
+    /// <summary>The first warning worth showing. yt-dlp's redirect from music.youtube.com is routine, not news.</summary>
+    internal static string? FirstWarning(ProcessResult r) =>
+        r.StdErr.Split('\n').Select(l => l.Trim())
+            .FirstOrDefault(l => l.StartsWith("WARNING:", StringComparison.Ordinal) && !l.Contains("is not directly supported. Redirecting", StringComparison.Ordinal)) is { } w
             ? w[8..].Trim() : null;
+
+    /// <summary>Whether every bracket opened in <paramref name="s"/> is closed: a dash inside "(2015 - Remaster)" splits nothing.</summary>
+    private static bool Balanced(string s) =>
+        s.Count(c => c == '(') == s.Count(c => c == ')') && s.Count(c => c == '[') == s.Count(c => c == ']');
 
     [GeneratedRegex(@"^(.+?)\s+[-–—]\s+(.+)$")]
     private static partial Regex DashSplit();

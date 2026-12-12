@@ -171,6 +171,40 @@ public class ParsingTests
         Assert.Equal("https://www.youtube.com/watch?v=aaaaaaaaaa2", p.Items[1].Url);
     }
 
+    [Fact]
+    public void Flat_album_titles_with_dashes_are_not_split()
+    {
+        // music.youtube.com album as yt-dlp 2026.10 lists it: no owner, the artist only on each track's channel.
+        const string json = """
+            {"_type":"playlist","id":"OLAK5uy_def","title":"Album - Love At First Sting","channel":null,"uploader":null,
+             "entries":[{"_type":"url","id":"bbbbbbbbbb1","title":"Bad Boys Running Wild (2015 - Remaster)","channel":"Scorpions","uploader":"Scorpions","url":"https://music.youtube.com/watch?v=bbbbbbbbbb1"},
+                        {"_type":"url","id":"bbbbbbbbbb2","title":"Coming Home (Demo Version)","channel":"Scorpions","uploader":"Scorpions","url":"https://music.youtube.com/watch?v=bbbbbbbbbb2"}]}
+            """;
+        var p = YtDlpProvider.ParsePreview(json, "u");
+        Assert.Equal("Love At First Sting · Scorpions", p.Title);
+        Assert.Equal("Scorpions", p.Items[0].Artist);
+        Assert.Equal("Scorpions", p.Items[0].AlbumArtist);
+        Assert.StartsWith("Bad Boys Running Wild", p.Items[0].Title);
+        Assert.Equal("Coming Home (Demo Version)", p.Items[1].Title);
+    }
+
+    [Fact]
+    public void Plain_video_dash_inside_brackets_is_not_a_split()
+    {
+        const string json = """{"id":"ccccccccccc","title":"Crossfire (2015 - Remaster)","channel":"Scorpions"}""";
+        var c = Assert.Single(YtDlpProvider.ParsePreview(json, "u").Items);
+        Assert.Equal("Scorpions", c.Artist);
+        Assert.StartsWith("Crossfire", c.Title);
+    }
+
+    [Fact]
+    public void Music_redirect_warning_is_not_a_note()
+    {
+        Assert.Null(YtDlpProvider.FirstWarning(new ProcessResult(0, "{}",
+            "WARNING: [youtube:tab] YouTube Music is not directly supported. Redirecting to https://www.youtube.com/playlist?list=x\n")));
+        Assert.Equal("x", YtDlpProvider.FirstWarning(new ProcessResult(0, "{}", "WARNING: x\n")));
+    }
+
     [Theory]
     [InlineData("LFM 50 200", 0.25)]
     [InlineData("LFM 200 200", 1.0)]
