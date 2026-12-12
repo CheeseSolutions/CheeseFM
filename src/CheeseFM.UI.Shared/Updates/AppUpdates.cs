@@ -28,10 +28,10 @@ public static class AppUpdates
         CheeseApp.Id,
         CheeseApp.Id + ".desktop",
         CheeseApp.Name,
-        "Music player",
-        "Play your own music, with everything there is to know about it",
-        "AudioVideo;Audio;Player;",
-        "music;player;library;lyrics;")
+        CheeseApp.GenericName,
+        CheeseApp.Summary,
+        CheeseApp.Categories,
+        CheeseApp.Keywords)
     {
         FormerAppIds = [AppInfo.Legacy.AppId],
         ExecArguments = "", // CheeseFM opens no files from the menu

@@ -47,6 +47,14 @@
     <category>Audio</category>
     <category>Player</category>
   </categories>
+  <keywords>
+    <keyword>music</keyword>
+    <keyword>player</keyword>
+    <keyword>music player</keyword>
+    <keyword>library</keyword>
+    <keyword>lyrics</keyword>
+    <keyword>audio</keyword>
+  </keywords>
   <releases>
     <!-- @RELEASES@ -->
   </releases>

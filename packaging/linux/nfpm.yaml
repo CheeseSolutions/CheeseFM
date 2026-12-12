@@ -13,10 +13,10 @@ version: ${VERSION}
 section: sound
 priority: optional
 maintainer: Peter Lenkefi <lenkefi.peti@gmail.com>
-description: |
-  Play your own music, with everything there is to know about it.
-  Gapless playback, crossfade, equalizer, covers, synced lyrics, artist
-  profiles, listening statistics, and listening together with friends.
+# The summary and description come from the metainfo (cheese package fills them).
+description: '@SUMMARY@
+
+  @DESCRIPTION@'
 vendor: Peter Lenkefi
 homepage: https://github.com/CheeseSolutions/CheeseFM
 license: GPL-3.0-or-later
