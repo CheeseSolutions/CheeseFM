@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- CheeseFM.Core.CheeseApp (CheeseSolutions.Sdk): the identity every project reads. -->
+    <CheeseAppInfo>public</CheeseAppInfo>
+  </PropertyGroup>
   <ItemGroup>
     <!-- The suite's folders and log (CheeseHub ADR 0016). -->
     <PackageReference Include="CheeseSolutions.Platform" />

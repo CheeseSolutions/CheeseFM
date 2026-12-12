@@ -40,6 +40,6 @@ internal static class Program
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
-            .With(new X11PlatformOptions { WmClass = CheeseFM.Core.AppInfo.AppId, OverlayPopups = SnapshotPath is not null })
+            .With(new X11PlatformOptions { WmClass = CheeseFM.Core.CheeseApp.Id, OverlayPopups = SnapshotPath is not null })
             .LogToTrace();
 }

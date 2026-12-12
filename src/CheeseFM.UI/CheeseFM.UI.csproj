@@ -18,15 +18,13 @@
     <InternalsVisibleTo Include="CheeseFM.UI.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Assets\icon.png" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\CheeseFM.UI.Shared\CheeseFM.UI.Shared.csproj" />
     <ProjectReference Include="..\CheeseFM.Desktop\CheeseFM.Desktop.csproj" />
   </ItemGroup>
 
   <!-- CheeseSolutions.Sdk renders the master icon into obj/CheeseFM.ico (ApplicationIcon: the exe resource, Setup.exe,
-       shortcuts and Avalonia's default window icon) and obj/CheeseFM.icns (the macOS bundle); package.* use both. -->
+       shortcuts and Avalonia's default window icon) and obj/CheeseFM.icns (the macOS bundle); package.* use both. It
+       embeds the rendered .png as avares://CheeseFM/Assets/icon.png (AppIcon). -->
   <PropertyGroup>
     <CheeseAppIcon>$(MSBuildThisFileDirectory)Assets/icon.svg</CheeseAppIcon>
   </PropertyGroup>

@@ -213,12 +213,12 @@ public sealed class DesktopShell : IDisposable
         _ = _host.History.SetAsync(CloseToTrayKey, on ? "1" : "0");
     }
 
-    /// <summary>The app icon (Assets/icon.png, rendered from icon.svg).</summary>
+    /// <summary>The app icon (CheeseSolutions.Sdk renders it from Assets/icon.svg and embeds it in CheeseFM).</summary>
     private static WindowIcon? MakeIcon()
     {
         try
         {
-            using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://CheeseFM/Assets/icon.png"));
+            using var stream = CheeseSolutions.Avalonia.AppIcon.Open(CheeseFM.Core.CheeseApp.Name);
             return new WindowIcon(stream);
         }
         catch (Exception ex)

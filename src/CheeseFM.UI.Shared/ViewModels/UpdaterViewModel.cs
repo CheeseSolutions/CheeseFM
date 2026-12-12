@@ -73,7 +73,7 @@ public sealed partial class AppMenuViewModel(IUpdaterHost host) : ObservableObje
 
     private static byte[] IconPng()
     {
-        using var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://CheeseFM/Assets/icon.png"));
+        using var icon = CheeseSolutions.Avalonia.AppIcon.Open(CheeseFM.Core.CheeseApp.Name);
         using var bytes = new MemoryStream();
         icon.CopyTo(bytes);
         return bytes.ToArray();

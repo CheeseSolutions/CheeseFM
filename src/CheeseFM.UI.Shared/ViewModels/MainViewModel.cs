@@ -59,7 +59,7 @@ public sealed partial class MainViewModel : ObservableObject
         Vibe = new VibeViewModel(this);
         Share = new ShareViewModel(this);
         var updaterHost = new UpdaterHost(this);
-        Updater = AppUpdates.CreateBanner(updaterHost, CreateUpdateService(HostUpdateState.ParseNightly(host.History.Get(HostUpdateState.NightlyKey))), AppInfo.Version);
+        Updater = AppUpdates.CreateBanner(updaterHost, CreateUpdateService(HostUpdateState.ParseNightly(host.History.Get(HostUpdateState.NightlyKey))), CheeseApp.Version);
         AppMenu = new AppMenuViewModel(updaterHost);
         // One side panel at a time: lyrics, the vibe, or What's new.
         Lyrics.PropertyChanged += (_, e) =>

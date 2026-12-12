@@ -8,8 +8,9 @@
     <IsAotCompatible Condition="'$(IsTestProject)' != 'true'">true</IsAotCompatible>
     <!-- Exception: culture data is needed (sorting and comparing names and titles in the library). -->
     <InvariantGlobalization>false</InvariantGlobalization>
-    <!-- Linux app id: desktop file, metainfo, Flatpak, macOS bundle id, WM_CLASS and the MPRIS DesktopEntry. -->
-    <CheeseFMAppId>io.github.CheeseSolutions.CheeseFM</CheeseFMAppId>
+    <!-- The app's identity (CheeseApp: name, app id, repository, version) is generated once, public, in CheeseFM.Core
+         for every project; not again in the executables. -->
+    <CheeseAppInfo>false</CheeseAppInfo>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
     <NativeOutDir>$(RepoRoot)native/out/</NativeOutDir>
   </PropertyGroup>

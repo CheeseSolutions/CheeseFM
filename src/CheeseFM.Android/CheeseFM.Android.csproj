@@ -41,6 +41,7 @@
     <ProjectReference Include="..\CheeseFM.UI.Shared\CheeseFM.UI.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The launcher icon: a committed render of Assets/icon.svg (the desktop app takes the SDK's at build time). -->
     <AndroidResource Include="..\CheeseFM.UI\Assets\icon.png" Link="Resources\drawable\icon.png" />
   </ItemGroup>
   <!-- cheesefm_native and FFmpeg (native/build.sh android-arm64|android-x64 <ffmpeg-prefix>). -->
