@@ -60,7 +60,9 @@ public sealed partial class MainViewModel : ObservableObject
         Share = new ShareViewModel(this);
         var updaterHost = new UpdaterHost(this);
         Updater = AppUpdates.CreateBanner(updaterHost, CreateUpdateService(KeyValueUpdateState.ParseNightly(host.History.Get(KeyValueUpdateState.NightlyKey))), CheeseApp.Version);
-        AppMenu = new AppMenuViewModel(updaterHost);
+        _updaterHost = updaterHost;
+        // The exe's assembly (CheeseFM) holds the icon; this library is shared with Android and cannot name its type.
+        AppMenu = new DesktopEntryViewModel(AppUpdates.DesktopEntry, CheeseApp.Name, updaterHost.Notify);
         // One side panel at a time: lyrics, the vibe, or What's new.
         Lyrics.PropertyChanged += (_, e) =>
         {
@@ -239,8 +241,18 @@ public sealed partial class MainViewModel : ObservableObject
     public ShareViewModel Share { get; }
     public UpdateBannerViewModel Updater { get; }
 
-    /// <summary>The AppImage's applications-menu entry (Sources → Updates).</summary>
-    public AppMenuViewModel AppMenu { get; }
+    private readonly UpdaterHost _updaterHost;
+
+    /// <summary>The AppImage's applications-menu entry (CheeseSolutions.Avalonia; Sources → Updates).</summary>
+    public DesktopEntryViewModel AppMenu { get; }
+
+    /// <summary>On start: an AppImage without a menu entry says so once; the Updates section keeps the button.</summary>
+    public void CheckMenuEntry()
+    {
+        if (!AppMenu.Check() || _updaterHost.GetSetting("appimage.menuHint") == "1") return;
+        _updaterHost.SetSetting("appimage.menuHint", "1");
+        _updaterHost.Notify("Add CheeseFM to your applications menu from Sources → Updates.");
+    }
     public AlbumsViewModel Albums { get; }
     public QueueViewModel Queue { get; }
     public SourcesViewModel Sources { get; }

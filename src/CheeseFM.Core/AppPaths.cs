@@ -32,14 +32,15 @@ public sealed class AppPaths
     /// The suite's folders (CheeseSolutions.Platform): data in <c>$XDG_DATA_HOME/CheeseHub/CheeseFM</c>,
     /// <c>%LOCALAPPDATA%\CheeseHub\CheeseFM</c>, <c>~/Library/Application Support/CheeseHub/CheeseFM/Data</c>;
     /// <c>CHEESEFM_HOME</c> (or <c>CHEESEHUB_HOME</c>) moves them (data in <c>$CHEESEFM_HOME/data</c>).
-    /// Data left by LocalFM (before the rename) is moved there once, if the new folder does not exist yet.
+    /// Data left by LocalFM (before the rename) is moved there once, if the new folder does not exist yet; never while
+    /// <c>CHEESEFM_HOME</c> or <c>CHEESEHUB_HOME</c> points elsewhere (a test run must not take the user's real data).
     /// </summary>
     public static AppPaths Default()
     {
         var suite = SuitePaths.For("CheeseFM");
         var root = suite.Data;
         string? note = null;
-        if (!Directory.Exists(root) && Environment.GetEnvironmentVariable(SuitePaths.HomeVariable("CheeseFM")) is not { Length: > 0 })
+        if (!Directory.Exists(root) && !SuitePaths.IsRedirected("CheeseFM"))
         {
             var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
             root = MoveLegacyData(Path.Combine(baseDir, AppInfo.Legacy.Name), root, out note);

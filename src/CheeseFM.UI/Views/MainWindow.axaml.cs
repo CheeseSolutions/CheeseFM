@@ -46,7 +46,7 @@ public partial class MainWindow : Window
         else if (Vm is { } vm)
         {
             vm.Updater.ShowWhatsNewIfUpdated();
-            vm.AppMenu.CheckMenuEntry();
+            vm.CheckMenuEntry();
             _ = vm.Updater.CheckOnStartAsync();
         }
     }
