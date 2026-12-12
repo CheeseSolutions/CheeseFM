@@ -163,10 +163,10 @@
         <TextBlock Text="{Binding StatusText}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
     </StackPanel>
-    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0" DataContext="{Binding AppMenu}" x:DataType="vm:AppMenuViewModel"
-                IsVisible="{Binding CanAddToMenu}">
-      <Button Classes="ghost" Command="{Binding AddToMenuCommand}">Add to applications menu</Button>
-      <TextBlock Text="{Binding MenuText}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0" DataContext="{Binding AppMenu}" x:DataType="cs:DesktopEntryViewModel"
+                IsVisible="{Binding CanRegister}">
+      <Button Classes="ghost" Command="{Binding RegisterCommand}">Add to applications menu</Button>
+      <TextBlock Text="{Binding Prompt}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
     </StackPanel>
   </StackPanel>
   </ScrollViewer>
