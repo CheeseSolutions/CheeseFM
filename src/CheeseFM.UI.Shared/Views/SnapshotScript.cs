@@ -119,8 +119,8 @@ public static class SnapshotScript
             else if (update == "whatsnew")
             {
                 // As after an update: the notes the download kept, for the running version.
-                await vm.Host.History.SetAsync(HostUpdateState.NotesKey, SnapshotUpdateService.SnapshotNotes);
-                await vm.Host.History.SetAsync(HostUpdateState.NotesVersionKey, vm.Updater.CurrentVersion);
+                await vm.Host.History.SetAsync(KeyValueUpdateState.NotesKey, SnapshotUpdateService.SnapshotNotes);
+                await vm.Host.History.SetAsync(KeyValueUpdateState.NotesVersionKey, vm.Updater.CurrentVersion);
                 vm.Updater.ShowWhatsNewIfUpdated();
             }
             else

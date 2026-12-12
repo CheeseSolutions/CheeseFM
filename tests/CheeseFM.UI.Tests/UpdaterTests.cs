@@ -11,35 +11,8 @@ namespace CheeseFM.UI.Tests;
 /// </summary>
 public sealed class UpdaterTests
 {
-    private sealed class FakeUpdates(UpdateMode mode = UpdateMode.InApp) : IUpdateService
-    {
-        public UpdateMode Mode => mode;
-        public AvailableUpdate? Latest { get; set; } = new("1.2.0", "- New things", "https://example.invalid/1.2.0");
-        public Exception? CheckFails { get; set; }
-        public Exception? DownloadFails { get; set; }
-        public List<string> Calls { get; } = [];
-
-        public Task<AvailableUpdate?> CheckAsync(CancellationToken ct = default)
-        {
-            Calls.Add("check");
-            return CheckFails is { } e ? Task.FromException<AvailableUpdate?>(e) : Task.FromResult(Latest);
-        }
-
-        public Task DownloadAsync(AvailableUpdate update, Action<int> progress, CancellationToken ct = default)
-        {
-            Calls.Add("download " + update.Version);
-            return DownloadFails is { } e ? Task.FromException(e) : Task.CompletedTask;
-        }
-
-        public Exception? ApplyFails { get; set; }
-
-        public void ApplyAndRestart(AvailableUpdate update)
-        {
-            if (ApplyFails is { } e) throw e;
-            Calls.Add("restart " + update.Version);
-        }
-        public void ApplyOnExit(AvailableUpdate update) => Calls.Add("on-quit " + update.Version);
-    }
+    private static CannedUpdateService FakeUpdates(UpdateMode mode = UpdateMode.InApp) =>
+        new(mode, new AvailableUpdate("1.2.0", "- New things", "https://example.invalid/1.2.0"));
 
     private sealed class FakeHost : IUpdaterHost
     {
@@ -71,13 +44,13 @@ public sealed class UpdaterTests
         }
     }
 
-    private static UpdateBannerViewModel Create(FakeHost host, FakeUpdates updates, string version = "1.1.0") =>
+    private static UpdateBannerViewModel Create(FakeHost host, CannedUpdateService updates, string version = "1.1.0") =>
         AppUpdates.CreateBanner(host, updates, version);
 
     [Fact]
     public async Task Startup_check_offers_a_newer_version()
     {
-        var vm = Create(new FakeHost(), new FakeUpdates());
+        var vm = Create(new FakeHost(), FakeUpdates());
         await vm.CheckOnStartAsync();
         Assert.True(vm.ShowBanner);
         Assert.Equal("CheeseFM 1.2.0 is available", vm.BannerText);
@@ -87,15 +60,15 @@ public sealed class UpdaterTests
     [Fact]
     public async Task Startup_check_respects_the_setting_and_the_skipped_version()
     {
-        var off = new FakeUpdates();
+        var off = FakeUpdates();
         var host = new FakeHost();
-        host.Store[HostUpdateState.CheckKey] = "0";
+        host.Store[KeyValueUpdateState.CheckKey] = "0";
         await Create(host, off).CheckOnStartAsync();
         Assert.Empty(off.Calls);
 
-        var skipped = new FakeUpdates();
+        var skipped = FakeUpdates();
         var host2 = new FakeHost();
-        host2.Store[HostUpdateState.SkippedKey] = "1.2.0";
+        host2.Store[KeyValueUpdateState.SkippedKey] = "1.2.0";
         var vm = Create(host2, skipped);
         await vm.CheckOnStartAsync();
         Assert.False(vm.ShowBanner);
@@ -106,7 +79,8 @@ public sealed class UpdaterTests
     [Fact]
     public async Task A_failed_startup_check_is_silent_but_a_manual_one_says_why()
     {
-        var updates = new FakeUpdates { CheckFails = new HttpRequestException("offline") };
+        var updates = FakeUpdates();
+        updates.CheckFails = new HttpRequestException("offline");
         var host = new FakeHost();
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
@@ -124,16 +98,16 @@ public sealed class UpdaterTests
     [Fact]
     public async Task When_I_quit_downloads_keeps_the_notes_and_hands_over_to_velopack()
     {
-        var updates = new FakeUpdates();
+        var updates = FakeUpdates();
         var host = new FakeHost();
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
         await vm.WhenIQuitCommand.ExecuteAsync();
-        Assert.Equal(["check", "download 1.2.0", "on-quit 1.2.0"], updates.Calls);
+        Assert.Equal(["check", "download 1.2.0", "on-exit 1.2.0"], updates.Calls);
         Assert.False(vm.ShowBanner);
         Assert.True(vm.ReadyOnExit);
-        Assert.Equal("- New things", host.Store[HostUpdateState.NotesKey]);
-        Assert.Equal("1.2.0", host.Store[HostUpdateState.NotesVersionKey]);
+        Assert.Equal("- New things", host.Store[KeyValueUpdateState.NotesKey]);
+        Assert.Equal("1.2.0", host.Store[KeyValueUpdateState.NotesVersionKey]);
         Assert.Empty(host.Calls); // the music plays on
         await vm.CheckNowCommand.ExecuteAsync();
         Assert.False(vm.ShowBanner); // not offered twice
@@ -142,7 +116,7 @@ public sealed class UpdaterTests
     [Fact]
     public async Task Restart_now_saves_the_music_first_and_asks_to_resume()
     {
-        var updates = new FakeUpdates();
+        var updates = FakeUpdates();
         var host = new FakeHost { IsPlaying = true };
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
@@ -155,7 +129,7 @@ public sealed class UpdaterTests
     [Fact]
     public async Task Restart_is_not_offered_in_a_vibe()
     {
-        var updates = new FakeUpdates();
+        var updates = FakeUpdates();
         var host = new FakeHost { InVibe = true };
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
@@ -172,7 +146,8 @@ public sealed class UpdaterTests
     [Fact]
     public async Task A_failed_download_keeps_the_banner_and_says_why()
     {
-        var updates = new FakeUpdates { DownloadFails = new IOException("disk full") };
+        var updates = FakeUpdates();
+        updates.DownloadFails = new IOException("disk full");
         var host = new FakeHost();
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
@@ -180,27 +155,27 @@ public sealed class UpdaterTests
         Assert.True(vm.ShowBanner);
         Assert.False(vm.IsDownloading);
         Assert.Equal("Could not download the update: disk full", Assert.Single(host.Notices));
-        Assert.DoesNotContain(HostUpdateState.NotesVersionKey, host.Store.Keys);
+        Assert.DoesNotContain(KeyValueUpdateState.NotesVersionKey, host.Store.Keys);
     }
 
     [Fact]
     public async Task Skip_remembers_the_version_and_dismiss_does_not()
     {
         var host = new FakeHost();
-        var vm = Create(host, new FakeUpdates());
+        var vm = Create(host, FakeUpdates());
         await vm.CheckOnStartAsync();
         vm.DismissCommand.Execute(null);
         Assert.False(vm.ShowBanner);
-        Assert.DoesNotContain(HostUpdateState.SkippedKey, host.Store.Keys);
+        Assert.DoesNotContain(KeyValueUpdateState.SkippedKey, host.Store.Keys);
         await vm.CheckOnStartAsync();
         vm.SkipCommand.Execute(null);
-        Assert.Equal("1.2.0", host.Store[HostUpdateState.SkippedKey]);
+        Assert.Equal("1.2.0", host.Store[KeyValueUpdateState.SkippedKey]);
     }
 
     [Fact]
     public async Task Notice_only_builds_never_download()
     {
-        var updates = new FakeUpdates(UpdateMode.NoticeOnly);
+        var updates = FakeUpdates(UpdateMode.NoticeOnly);
         var host = new FakeHost();
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
@@ -215,7 +190,7 @@ public sealed class UpdaterTests
     [Fact]
     public async Task Uninstalled_copies_never_check()
     {
-        var updates = new FakeUpdates(UpdateMode.None);
+        var updates = FakeUpdates(UpdateMode.None);
         var vm = Create(new FakeHost(), updates);
         await vm.CheckOnStartAsync();
         Assert.False(vm.CanCheck);
@@ -227,15 +202,15 @@ public sealed class UpdaterTests
     public void Whats_new_shows_once_for_the_installed_version()
     {
         var host = new FakeHost();
-        host.Store[HostUpdateState.NotesKey] = "- New things";
-        host.Store[HostUpdateState.NotesVersionKey] = "1.2.0";
-        var vm = Create(host, new FakeUpdates(), "1.2.0");
+        host.Store[KeyValueUpdateState.NotesKey] = "- New things";
+        host.Store[KeyValueUpdateState.NotesVersionKey] = "1.2.0";
+        var vm = Create(host, FakeUpdates(), "1.2.0");
         vm.ShowWhatsNewIfUpdated();
         Assert.True(vm.WhatsNewOpen);
         Assert.Equal("- New things", vm.WhatsNew);
         Assert.Equal("What's new in 1.2.0", vm.WhatsNewTitle);
 
-        var again = Create(host, new FakeUpdates(), "1.2.0");
+        var again = Create(host, FakeUpdates(), "1.2.0");
         again.ShowWhatsNewIfUpdated();
         Assert.False(again.WhatsNewOpen);
     }
@@ -244,21 +219,22 @@ public sealed class UpdaterTests
     public void Whats_new_waits_for_the_install_and_drops_stale_notes()
     {
         var host = new FakeHost();
-        host.Store[HostUpdateState.NotesKey] = "- New things";
-        host.Store[HostUpdateState.NotesVersionKey] = "1.2.0";
-        Create(host, new FakeUpdates(), "1.1.0").ShowWhatsNewIfUpdated(); // not installed yet (still waiting for the quit)
-        Assert.Equal("1.2.0", host.Store[HostUpdateState.NotesVersionKey]);
+        host.Store[KeyValueUpdateState.NotesKey] = "- New things";
+        host.Store[KeyValueUpdateState.NotesVersionKey] = "1.2.0";
+        Create(host, FakeUpdates(), "1.1.0").ShowWhatsNewIfUpdated(); // not installed yet (still waiting for the quit)
+        Assert.Equal("1.2.0", host.Store[KeyValueUpdateState.NotesVersionKey]);
 
-        var later = Create(host, new FakeUpdates(), "1.3.0"); // 1.2.0 never installed; a later version did
+        var later = Create(host, FakeUpdates(), "1.3.0"); // 1.2.0 never installed; a later version did
         later.ShowWhatsNewIfUpdated();
         Assert.False(later.WhatsNewOpen);
-        Assert.Equal("", host.Store[HostUpdateState.NotesVersionKey]);
+        Assert.Equal("", host.Store[KeyValueUpdateState.NotesVersionKey]);
     }
 
     [Fact]
     public async Task A_failed_restart_does_not_resume_the_music_next_time()
     {
-        var updates = new FakeUpdates { ApplyFails = new IOException("locked") };
+        var updates = FakeUpdates();
+        updates.ApplyFails = new IOException("locked");
         var host = new FakeHost { IsPlaying = true };
         var vm = Create(host, updates);
         await vm.CheckOnStartAsync();
