@@ -22,33 +22,22 @@ jobs:
   ci:
     # Of the labels, only no-changelog changes what CI does.
     if: ${{ !contains(fromJSON('["labeled", "unlabeled"]'), github.event.action) || github.event.label.name == 'no-changelog' }}
-    uses: CheeseSolutions/CheeseHub/.github/workflows/app-ci.yml@v0.19.0
+    uses: CheeseSolutions/CheeseHub/.github/workflows/app-ci.yml@v0.20.0
     with:
       timeout-minutes: 60
-      # The ffmpeg command line makes the test fixtures (the app itself uses the bundled libraries); xvfb for the UI
-      # tests on Linux.
+      # The ffmpeg command line makes the test fixtures (the app itself uses the bundled libraries).
       setup-command: |
         case "$RUNNER_OS" in
-          Linux) sudo apt-get update && sudo apt-get install -y ffmpeg xvfb ;;
+          Linux) sudo apt-get update && sudo apt-get install -y ffmpeg ;;
           macOS) brew install ffmpeg ;;
           Windows) choco install ffmpeg -y --no-progress ;;
         esac
-      # xUnit v3 on Microsoft.Testing.Platform, one suite at a time: dotnet test ignores --minimum-expected-tests for
-      # a whole solution, and a suite whose tests fail to start still exits 0. Each floor is a little under the
-      # suite's count (some tests skip on some OSes); raise them as the suites grow. --long-running with
-      # --xunit-diagnostics names a test still running after 5 minutes; --timeout stops the suite. A third column adds
-      # options: Desktop's only test (MPRIS) skips off Linux, and MTP exits 8 ("zero tests ran") when every test
-      # skipped.
-      test-command: |
-        run=""
-        [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
-        status=0
-        while read -r suite minimum extra; do
-          echo "::group::$suite"
-          $run dotnet test --project "tests/$suite" --minimum-expected-tests "$minimum" \
-            --long-running 300 --xunit-diagnostics on --timeout 10m $extra || status=1
-          echo "::endgroup::"
-        done <<'SUITES'
+      # The UI tests need a display on Linux.
+      xvfb: true
+      # One suite per line with its minimum test count (app-ci.yml). Each floor is a little under the suite's count
+      # (some tests skip on some OSes); raise them as the suites grow. Desktop's only test (MPRIS) skips off Linux, and
+      # MTP exits 8 ("zero tests ran") when every test skipped.
+      test-suites: |
         CheeseFM.App.Tests 23
         CheeseFM.Desktop.Tests 1 --ignore-exit-code 8
         CheeseFM.Ingest.Tests 21
@@ -57,5 +46,3 @@ jobs:
         CheeseFM.Playback.Tests 31
         CheeseFM.UI.Tests 17
         CheeseFM.Vibe.Tests 55
-        SUITES
-        exit $status
