@@ -4,7 +4,7 @@
 pkgname=cheesefm-bin
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc='Play your own music, with everything there is to know about it'
+pkgdesc='@SUMMARY@'
 arch=('x86_64' 'aarch64')
 url='https://github.com/CheeseSolutions/CheeseFM'
 license=('GPL-3.0-or-later' 'LGPL-2.1-or-later')

@@ -2,8 +2,7 @@
   "app": {
     "project": "src/CheeseFM.UI",
     "id": "io.github.CheeseSolutions.CheeseFM",
-    "packId": "LocalFM",
-    "categories": "AudioVideo"
+    "packId": "LocalFM"
   },
   "sizeBudgetMB": { "linux-x64": 60, "win-x64": 70, "osx-arm64": 60 },
   "distroProperties": { "CheeseUpdater": "false" },
