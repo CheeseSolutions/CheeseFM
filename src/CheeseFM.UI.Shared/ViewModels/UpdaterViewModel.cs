@@ -8,7 +8,7 @@ namespace CheeseFM.UI.ViewModels;
 
 /// <summary>
 /// What the updater needs from CheeseFM (MainViewModel; a fake in tests): the suite's <see cref="IUpdateHost"/> plus the
-/// library's settings, where the update state lives under CheeseFM's keys (<see cref="HostUpdateState"/>).
+/// library's settings, where the update state lives under CheeseFM's keys (CheeseSolutions.Updater <see cref="KeyValueUpdateState"/>).
 /// </summary>
 public interface IUpdaterHost : IUpdateHost
 {

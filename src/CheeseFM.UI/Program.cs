@@ -1,4 +1,5 @@
 using Avalonia;
+using CheeseSolutions.Avalonia.Desktop;
 
 namespace CheeseFM.UI;
 
@@ -40,6 +41,8 @@ internal static class Program
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
-            .With(new X11PlatformOptions { WmClass = CheeseFM.Core.CheeseApp.Id, OverlayPopups = SnapshotPath is not null })
+            // The window's WM_CLASS / Wayland app id is the app id (MPRIS' DesktopEntry and the desktop file use it too);
+            // snapshot runs keep popups in the window's overlay layer, so the capture includes them.
+            .UseCheeseDesktop(CheeseFM.Core.CheeseApp.Id, overlayPopups: SnapshotPath is not null)
             .LogToTrace();
 }

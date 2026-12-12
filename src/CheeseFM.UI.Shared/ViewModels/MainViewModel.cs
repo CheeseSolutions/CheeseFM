@@ -59,7 +59,7 @@ public sealed partial class MainViewModel : ObservableObject
         Vibe = new VibeViewModel(this);
         Share = new ShareViewModel(this);
         var updaterHost = new UpdaterHost(this);
-        Updater = AppUpdates.CreateBanner(updaterHost, CreateUpdateService(HostUpdateState.ParseNightly(host.History.Get(HostUpdateState.NightlyKey))), CheeseApp.Version);
+        Updater = AppUpdates.CreateBanner(updaterHost, CreateUpdateService(KeyValueUpdateState.ParseNightly(host.History.Get(KeyValueUpdateState.NightlyKey))), CheeseApp.Version);
         AppMenu = new AppMenuViewModel(updaterHost);
         // One side panel at a time: lyrics, the vibe, or What's new.
         Lyrics.PropertyChanged += (_, e) =>
@@ -442,7 +442,7 @@ public sealed partial class MainViewModel : ObservableObject
     private static IUpdateService CreateUpdateService(bool? nightlyBuilds) =>
         // quit/restart press the real buttons (against CHEESEFM_UPDATE_SOURCE): the local update round trip.
         Environment.GetEnvironmentVariable("CHEESEFM_SNAPSHOT_UPDATE") is { Length: > 0 } shot and not ("quit" or "restart")
-            ? new SnapshotUpdateService(shot == "notice" ? UpdateMode.NoticeOnly : UpdateMode.InApp) { StallDownload = shot == "downloading" }
+            ? SnapshotUpdateService.Create(shot == "notice" ? UpdateMode.NoticeOnly : UpdateMode.InApp, stallDownload: shot == "downloading")
             : App.Platform?.CreateUpdateService(nightlyBuilds) ?? new NoUpdateService();
 
     /// <summary>The app as the updater sees it.</summary>

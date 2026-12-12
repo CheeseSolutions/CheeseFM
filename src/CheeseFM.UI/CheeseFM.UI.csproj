@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="CheeseSolutions.Avalonia.Desktop" />
     <PackageReference Include="CheeseSolutions.Updater.Velopack" />
   </ItemGroup>
   <!-- Distro packages (deb, rpm, AUR, Flatpak) are updated by the system: -p:CheeseUpdater=false (cheese.json) makes the
