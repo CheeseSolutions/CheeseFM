@@ -24,7 +24,7 @@ public partial class MainWindow : Window
         CheeseWindowChrome.ResizeGrips(this, RootPanel);
         CheeseWindowChrome.Outline(this, Frame);
         View.MiniPlayerRequested += () => MiniPlayerRequested?.Invoke();
-        using (var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://CheeseFM/Assets/icon.png")))
+        using (var icon = CheeseSolutions.Avalonia.AppIcon.Open(CheeseFM.Core.CheeseApp.Name))
             View.SetBrandIcon(new Bitmap(icon));
     }
 

@@ -93,7 +93,7 @@ public sealed class AppHost : IDisposable
             Log.Warn("Session", $"No log file in {paths.LogsDir}", ex);
         }
         // AppLog records crashes and unobserved task errors (and flushes on a crash).
-        Log.Info("Session", $"CheeseFM {AppInfo.Version} started (pid {Environment.ProcessId}), " +
+        Log.Info("Session", $"CheeseFM {CheeseApp.Version} started (pid {Environment.ProcessId}), " +
                             $"{System.Runtime.InteropServices.RuntimeInformation.OSDescription} " +
                             $"{System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}, .NET {Environment.Version}, data {paths.Root}");
         if (paths.MigrationNote is { } note) Log.Info("Session", note);

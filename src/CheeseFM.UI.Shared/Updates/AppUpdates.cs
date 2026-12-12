@@ -7,7 +7,7 @@ namespace CheeseFM.UI.Updates;
 /// <summary>CheeseFM's names for the suite updater (CheeseSolutions.Updater; docs/release.md).</summary>
 public static class AppUpdates
 {
-    public static UpdaterOptions Options { get; } = new("CheeseFM", "CheeseSolutions/CheeseFM", AppInfo.Version);
+    public static UpdaterOptions Options { get; } = new(CheeseApp.Name, CheeseApp.Repository, CheeseApp.Version);
 
     /// <summary>Set by "Restart now": the next start resumes playback (AppHost.Start).</summary>
     public const string ResumeKey = "update.resume";
@@ -25,9 +25,9 @@ public static class AppUpdates
     /// The entry and icon LocalFM registered under its old app id are removed when it is written.
     /// </summary>
     public static DesktopEntryInfo DesktopEntry { get; } = new(
-        AppInfo.AppId,
-        AppInfo.AppId + ".desktop",
-        "CheeseFM",
+        CheeseApp.Id,
+        CheeseApp.Id + ".desktop",
+        CheeseApp.Name,
         "Music player",
         "Play your own music, with everything there is to know about it",
         "AudioVideo;Audio;Player;",

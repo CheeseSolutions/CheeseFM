@@ -104,7 +104,7 @@ public sealed class MprisSession : IPathMethodHandler, IDisposable
         ["CanRaise"] = true,
         ["HasTrackList"] = false,
         ["Identity"] = "CheeseFM",
-        ["DesktopEntry"] = CheeseFM.Core.AppInfo.AppId,
+        ["DesktopEntry"] = CheeseFM.Core.CheeseApp.Id,
         ["SupportedUriSchemes"] = VariantValue.Array(UriSchemes),
         ["SupportedMimeTypes"] = VariantValue.Array(Array.Empty<string>()),
     };

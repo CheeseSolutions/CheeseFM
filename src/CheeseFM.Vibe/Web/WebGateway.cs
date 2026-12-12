@@ -248,7 +248,7 @@ public sealed class WebGateway : IAsyncDisposable
             w.WriteStartObject();
             w.WriteString("app", "CheeseFM");
             w.WriteString("name", HostName);
-            w.WriteString("version", AppInfo.Version);
+            w.WriteString("version", CheeseApp.Version);
             w.WriteNumber("protocol", Wire.Version);
             w.WriteEndObject();
         }
