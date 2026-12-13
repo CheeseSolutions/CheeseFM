@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file. The format is b
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It is generated from `changes/unreleased/` at each
 release (`dotnet cheese changes release`).
 
+## [0.5.1] - 2026-12-13
+
+### Fixed
+- Closing the main window with its close button no longer crashes CheeseFM, and the window now reopens where you left it.
+- Importing a YouTube Music album no longer cuts song titles short in the preview. A title with a dash inside it, like "Crossfire (2015 - Remaster)", was split into an artist and a title, and the album's artist was missing from the heading.
+
 ## [0.5.0] - 2026-12-11
 
 ### Changed
