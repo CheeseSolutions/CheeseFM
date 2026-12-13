@@ -46,15 +46,21 @@ public sealed class DesktopShell : IDisposable
         desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         var icon = MakeIcon();
         if (icon is not null) main.Icon = icon;
+        if (Program.SnapshotPath is null)
+        {
+            // The window reopens where it was (CheeseSolutions.Avalonia; snapshots set their own size).
+            // Tracked before the Closed handler below: Closed handlers run in order, and Quit() disposes the
+            // library, so the placement must be queued for writing first.
+            WindowPlacement.Track(main, ParsePlacement(host.History.Get(PlacementKey)),
+                p => _ = host.History.SetAsync(PlacementKey, FormatPlacement(p)));
+        }
+
         main.Closing += OnMainClosing;
         main.Closed += (_, _) => { if (!_quitting) Quit(); };
         main.MiniPlayerRequested += ShowMini;
 
         if (Program.SnapshotPath is null)
         {
-            // The window reopens where it was (CheeseSolutions.Avalonia; snapshots set their own size).
-            WindowPlacement.Track(main, ParsePlacement(host.History.Get(PlacementKey)),
-                p => _ = host.History.SetAsync(PlacementKey, FormatPlacement(p)));
             CreateTray(icon);
             if (OperatingSystem.IsLinux()) _ = StartMprisAsync();
             // While music plays the computer does not fall asleep on its own.
