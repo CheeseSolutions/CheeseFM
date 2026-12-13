@@ -1,12 +1,13 @@
 # CheeseFM: guidance for AI sessions
 
+@.claude/suite.md
+
 CheeseFM is a local-first music player and music knowledge base: Native AOT .NET 11 + Avalonia 12 for the desktop
 (Linux, Windows, macOS) and Android, FFmpeg for decoding, and miniaudio for output through a small C layer
 (`native/cheesefm_native`). The library is a SQLite knowledge base. "Vibe together" syncs playback between machines.
 
-This app follows the CheeseSolutions suite standards in [CheeseHub](https://github.com/CheeseSolutions/CheeseHub)
-(`docs/standards/requirements.md`). Suite-wide work happens in the hub. The hub's checklist for this app is
-`work/migrations/cheesefm.md` there.
+The suite's rules for working here (git and GitHub, the checks before pushing, CI, releases) are in
+`.claude/suite.md`, imported above. The hub's checklist for this app is `work/migrations/cheesefm.md` there.
 
 ## Commands
 ```sh
@@ -50,8 +51,6 @@ For UI changes, use the `ui-review` skill: a synthetic test library plus headles
 - **Names from before the LocalFM → CheeseFM rename are kept on purpose**: the Velopack `packId` (`LocalFM`, the
   update identity of released builds), `AppInfo.Legacy`, `KnowledgeBundle.LegacyFormat`, and the packages'
   `replaces`. Don't rename them.
-- **Commits** need a DCO sign-off (`git commit -s`). User-visible changes add `changes/unreleased/<slug>.md`. PRs are
-  squash-merged.
 - The Vibe session tests depend on network timing and sometimes fail on macOS CI (tracked in the hub).
 
 ## Docs
