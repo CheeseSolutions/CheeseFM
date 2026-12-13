@@ -1,4 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>CheeseSolutions/CheeseHub//renovate/app.json"]
+  "extends": ["github>CheeseSolutions/CheeseHub//renovate/app.json"],
+  "packageRules": [
+    {
+      "description": "The Android build needs JDK 21, not newer (docs/android.md): no major JDK bumps in android.yml.",
+      "matchFileNames": [".github/workflows/android.yml"],
+      "matchDepNames": ["java-jdk"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "android.yml stays on its Ubuntu runner until a newer one is tried by hand with the Android SDK, NDK and JDK 21.",
+      "matchFileNames": [".github/workflows/android.yml"],
+      "matchDatasources": ["github-runners"],
+      "enabled": false
+    }
+  ]
 }

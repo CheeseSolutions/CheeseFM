@@ -7,7 +7,7 @@ each under its own license. Their license texts follow the table.
 |---|---|---|
 | FFmpeg 8.1.3 (libavformat, libavcodec, libavutil, libswresample; audio-only build) | LGPL-2.1-or-later | https://ffmpeg.org |
 | miniaudio 0.11.23 | Unlicense OR MIT-0 (used under the Unlicense) | https://miniaud.io |
-| Avalonia 12.1.6 (and its platform packages) | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia 12.2.1 (and its platform packages) | MIT | https://github.com/AvaloniaUI/Avalonia |
 | ANGLE (Avalonia.Angle.Windows.Natives, Windows only) | BSD-3-Clause | https://chromium.googlesource.com/angle/angle |
 | Inter font (Avalonia.Fonts.Inter) | OFL-1.1 | https://github.com/rsms/inter |
 | Lucide icons 1.89.0 (in CheeseSolutions.Avalonia) | ISC (Feather-derived icons: MIT) | https://lucide.dev |
@@ -24,6 +24,8 @@ each under its own license. Their license texts follow the table.
 | Tmds.DBus.Protocol 0.94.1 (Linux only) | MIT | https://github.com/tmds/Tmds.DBus |
 | Velopack 1.2.161 | MIT | https://github.com/velopack/velopack |
 | AndroidX libraries (Xamarin.AndroidX.*, Android only) | Apache-2.0 (bindings: MIT) | https://github.com/dotnet/android-libraries |
+| NWayland 0.11.0 (Linux only) | MIT | https://github.com/kekekeks/NWayland |
+| Serilog 4.4.2 (with Serilog.Extensions.Logging 11.0.1, Serilog.Sinks.Async 2.2.0, Serilog.Sinks.File 8.0.0; in CheeseSolutions.Platform) | Apache-2.0 | https://github.com/serilog/serilog |
 
 ## FFmpeg 8.1.3 (libavformat, libavcodec, libavutil, libswresample; audio-only build)
 
@@ -37,7 +39,7 @@ License: Unlicense OR MIT-0 (used under the Unlicense). Source: https://miniaud.
 
 Compiled into `cheesefm_native`.
 
-## Avalonia 12.1.6 (and its platform packages)
+## Avalonia 12.2.1 (and its platform packages)
 
 License: MIT. Source: https://github.com/AvaloniaUI/Avalonia
 
@@ -777,3 +779,39 @@ DEALINGS IN THE SOFTWARE.
 License: Apache-2.0 (bindings: MIT). Source: https://github.com/dotnet/android-libraries
 
 Apache-2.0 text: see SQLitePCLRaw above.
+
+## NWayland 0.11.0 (Linux only)
+
+License: MIT. Source: https://github.com/kekekeks/NWayland
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2014 Steven Kirk
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Serilog 4.4.2 (with Serilog.Extensions.Logging 11.0.1, Serilog.Sinks.Async 2.2.0, Serilog.Sinks.File 8.0.0; in CheeseSolutions.Platform)
+
+License: Apache-2.0. Source: https://github.com/serilog/serilog
+
+Copyright © Serilog Contributors
+
+Apache-2.0 text: see SQLitePCLRaw 2.1.13 above.
