@@ -137,9 +137,11 @@ public sealed class RemoteMediaTests : IDisposable
             var fa = cache.Add(host.Add("a", a), host.Length("a"));
             cache.SetPriority(["a", "b"]);
             await fb.WaitAsync(0, fb.Length, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            Assert.True(fa.IsComplete);
             List<string> order;
             lock (host.Requests) order = host.Requests.Select(r => r.Id).ToList();
+            // All of a was asked for by now. Its last chunks may still be on their way: several are fetched at once.
+            Assert.Equal(10, order.Count(id => id == "a"));
+            await fa.WaitAsync(0, fa.Length, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             // b was asked for (urgently, by the wait) but otherwise a went first
             var lastA = order.LastIndexOf("a");
             Assert.True(order.Take(lastA).Count(id => id == "b") <= 4, string.Join(",", order));
