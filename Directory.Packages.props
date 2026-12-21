@@ -4,7 +4,7 @@
   <Import Project="CheeseSolutions.Packages.props" Sdk="CheeseSolutions.Sdk" />
   <ItemGroup>
     <!-- Keep in step with the baseline's Avalonia version. -->
-    <PackageVersion Include="Avalonia.Android" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Android" Version="12.2.2" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageVersion Include="System.IO.Hashing" Version="10.0.7" />
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
